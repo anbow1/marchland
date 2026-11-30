@@ -83,7 +83,7 @@ describe.runIf(HAS_RIVER)('over a ford', () => {
 describe.runIf(HAS_RIVER)('over the causeway from both banks', () => {
   it('regiments meeting at the causeway from either side all get across (no one waits for ever)', { timeout: 120_000 }, () => {
     const world = quiet();
-    const kinds: UnitKind[] = ['swordsmen', 'pikemen', 'crossbowmen', 'heavyCavalry', 'halberdiers', 'archers'];
+    const kinds: UnitKind[] = ['swordsmen', 'pikemen', 'crossbowmen', 'heavyCavalry', 'landsknechts', 'archers'];
     const sent = kinds.map((kind, i) => {
       const from = i % 2 === 0 ? -1 : 1;
       const [x0, z0] = at(from * (40 + Math.floor(i / 2) * 18), (i - 2.5) * 12);
@@ -111,7 +111,7 @@ describe('through a gate', () => {
     const gz = townZ(PLAYER) - 20;
     expect(cmdBuildWall(world, PLAYER, x, townZ(PLAYER) - 90, x, townZ(PLAYER) + 50)).toBe('ok');
     expect(cmdBuildGate(world, PLAYER, x, gz)).toBe('ok');
-    const kinds: UnitKind[] = ['swordsmen', 'pikemen', 'heavyCavalry', 'halberdiers'];
+    const kinds: UnitKind[] = ['swordsmen', 'pikemen', 'heavyCavalry', 'landsknechts'];
     const sent = kinds.map((kind, i) => {
       const r = spawnRegiment(world, PLAYER, kind, x - 30 - (i % 2) * 20, gz - 30 + i * 20, Math.PI / 2);
       fillRegiment(r, kind === 'heavyCavalry' ? 12 : 40);

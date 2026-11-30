@@ -11,7 +11,7 @@ Paczkę składa skrypt `marchland/tools/pack-assets.mjs` (`node tools/pack-asset
 
 | Katalog | Zawartość |
 |---|---|
-| `models/soldiers/` | miecznik, halabardnik, pikinier, łucznik, kusznik, milicjant z włócznią i małą tarczą (każdy ze szkieletem, bronią i 8–10 klipami), koń z chodem, galopem, postojem, skubaniem trawy i upadkiem, jeździec w siodle, starszy rycerz i koń bez szkieletu |
+| `models/soldiers/` | miecznik, lancknecht (ciężki pikinier), pikinier, łucznik, kusznik, milicjant z włócznią i małą tarczą (każdy ze szkieletem, bronią i 8–10 klipami), koń z chodem, galopem, postojem, skubaniem trawy i upadkiem, jeździec w siodle, starszy rycerz i koń bez szkieletu |
 | `models/people/` | czterech mieszczan i trzy mieszczanki (po 11 klipów pracy: noszenie skrzyni, kopanie, połów, rąbanie, młot, żniwa, podnoszenie i odkładanie, marsz, postój), kowal z własną animacją pracy |
 | `models/props/` | armata, moździerz, wóz, taczka (gra przechyla ją do rąk tragarza: `PLAYBOOK.md` §4.5), świnia; towary do noszenia i stosów (deski, kamień, worek, beczka, skrzynia, chleb, mięso, strzały) |
 | `models/buildings/` | 20 budynków po 3 poziomy (chata, młyn, piekarnia, kuźnia, koszary, wieża…), zamek, odcinek muru i brama |

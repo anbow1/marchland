@@ -192,7 +192,7 @@ na prawdziwe czasy dostaw. Przełącznik w `config.ts`, oba tryby pod testami.
 ## 6. Wojsko
 
 Skład (zrobione; balisty i trebusz zastąpiły armaty i moździerz): milicja, pikinierzy, łucznicy, miecznicy,
-halabardnicy, kusznicy, lekka jazda, rycerze, armaty, moździerz; w epoce 2 muszkieterowie, kirasjerzy, dragoni,
+lancknechci (ciężcy pikinierzy; do 30.11 halabardnicy), kusznicy, lekka jazda, rycerze, armaty, moździerz; w epoce 2 muszkieterowie, kirasjerzy, dragoni,
 falkonety, kolubryny; w epoce 3 piechota liniowa, strzelcy, huzarzy, działa konne, armaty polowe. Liczby:
 [UNITS.md](UNITS.md). Dochodzi:
 
@@ -223,7 +223,7 @@ jednostka nie wygrywa z każdą inną; każda ma kontrę tańszą od siebie.
   lekka jazda na pola i drwali), *Rycerz* (szybki 3. poziom zamku, ciężka
   jazda i machiny). Charakter losuje ziarno; trudność go nie zmienia.
 - **Kontry**: co minutę liczy klasy wojska gracza i przesuwa werbunek (dużo
-  jazdy → piki i halabardy; dużo kolczug → kusze i działa; dużo strzelców →
+  jazdy → piki i lancknechci; dużo kolczug → kusze i działa; dużo strzelców →
   jazda).
 - **Taktyka w polu**: linia piechoty, strzelcy za nią, jazda na skrzydle, odwód
   z jednego oddziału; jazda czeka na związanie linii i uderza w bok; machiny

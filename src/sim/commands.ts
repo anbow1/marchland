@@ -138,7 +138,7 @@ export function cmdFormation(world: World, regimentId: number, formation: Format
   return 'ok';
 }
 
-/** A shield wall (only men who carry shields), a pike wall (only pikemen and halberdiers), or neither. */
+/** A shield wall (only men who carry shields), a pike wall (only pikemen and landsknechts), or neither. */
 export function cmdStance(world: World, regimentId: number, stance: Stance): CommandResult {
   const r = commandable(world, regimentId);
   if (typeof r === 'string') return r;

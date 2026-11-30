@@ -123,7 +123,7 @@ const BUILD_ORDER: readonly BuildingKind[] = [
 
 // The later ages' kinds wait at the end: until the barracks stands at 4 or 5 they are skipped, so the medieval
 // rota runs as it always did.
-const RECRUIT_ROTA: readonly UnitKind[] = ['pikemen', 'archers', 'pikemen', 'lightCavalry', 'swordsmen', 'crossbowmen', 'halberdiers', 'cannon', 'heavyCavalry', 'archers', 'mortar', 'swordsmen', 'musketeers', 'cuirassiers', 'musketeers', 'dragoons', 'lineInfantry', 'riflemen', 'lineInfantry', 'hussars'];
+const RECRUIT_ROTA: readonly UnitKind[] = ['pikemen', 'archers', 'pikemen', 'lightCavalry', 'swordsmen', 'crossbowmen', 'landsknechts', 'cannon', 'heavyCavalry', 'archers', 'mortar', 'swordsmen', 'musketeers', 'cuirassiers', 'musketeers', 'dragoons', 'lineInfantry', 'riflemen', 'lineInfantry', 'hussars'];
 
 /**
  * What the computer raises in a later age, first: the age's own arms, the musket (or rifle) and the new horse,
@@ -131,7 +131,7 @@ const RECRUIT_ROTA: readonly UnitKind[] = ['pikemen', 'archers', 'pikemen', 'lig
  */
 const AGE_ROTA: readonly (readonly UnitKind[])[] = [
   [],
-  ['musketeers', 'pikemen', 'cuirassiers', 'musketeers', 'dragoons', 'halberdiers', 'falconets', 'culverins'],
+  ['musketeers', 'pikemen', 'cuirassiers', 'musketeers', 'dragoons', 'landsknechts', 'falconets', 'culverins'],
   ['lineInfantry', 'riflemen', 'lineInfantry', 'hussars', 'cuirassiers', 'horseGuns', 'fieldGuns'],
 ];
 
@@ -449,7 +449,7 @@ function enemyWithin(world: World, side: Side, x: number, z: number, radiusM: nu
 }
 
 /** What the computer re-arms its militia as, best first: whichever it has the barracks and the arms for. */
-const REARM_PREFERENCE: readonly UnitKind[] = ['lineInfantry', 'musketeers', 'swordsmen', 'pikemen', 'halberdiers', 'crossbowmen', 'archers'];
+const REARM_PREFERENCE: readonly UnitKind[] = ['lineInfantry', 'musketeers', 'swordsmen', 'pikemen', 'landsknechts', 'crossbowmen', 'archers'];
 
 /**
  * In a later age, what the computer re-arms an older regiment as, best first (only kinds of a later age than its
@@ -458,7 +458,7 @@ const REARM_PREFERENCE: readonly UnitKind[] = ['lineInfantry', 'musketeers', 'sw
 const MODERNISE: Partial<Record<UnitKind, readonly UnitKind[]>> = {
   pikemen: ['lineInfantry', 'musketeers'],
   swordsmen: ['lineInfantry', 'musketeers'],
-  halberdiers: ['lineInfantry', 'musketeers'],
+  landsknechts: ['lineInfantry', 'musketeers'],
   archers: ['riflemen', 'musketeers'],
   crossbowmen: ['riflemen', 'musketeers'],
   musketeers: ['lineInfantry'],

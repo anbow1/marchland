@@ -480,11 +480,11 @@ export const REARM = {
    * cuirassiers, dragoons and hussars. The barracks' level (UNITS[to].barracksLevel) says when.
    */
   paths: {
-    militia: ['pikemen', 'archers', 'swordsmen', 'halberdiers', 'crossbowmen', 'musketeers', 'lineInfantry', 'riflemen'],
-    pikemen: ['halberdiers', 'swordsmen', 'musketeers', 'lineInfantry'],
+    militia: ['pikemen', 'archers', 'swordsmen', 'landsknechts', 'crossbowmen', 'musketeers', 'lineInfantry', 'riflemen'],
+    pikemen: ['landsknechts', 'swordsmen', 'musketeers', 'lineInfantry'],
     archers: ['crossbowmen', 'musketeers', 'riflemen'],
-    swordsmen: ['halberdiers', 'musketeers', 'lineInfantry'],
-    halberdiers: ['swordsmen', 'musketeers', 'lineInfantry'],
+    swordsmen: ['landsknechts', 'musketeers', 'lineInfantry'],
+    landsknechts: ['swordsmen', 'musketeers', 'lineInfantry'],
     crossbowmen: ['musketeers', 'riflemen'],
     lightCavalry: ['heavyCavalry', 'dragoons', 'hussars'],
     heavyCavalry: ['cuirassiers', 'hussars'],
@@ -543,7 +543,7 @@ export interface UnitDef {
   damage: number;
   reachM: number;
   attackIntervalS: number;
-  /** Added to attack against mounted men (pikes, halberds). */
+  /** Added to attack against mounted men (pikes). */
   bonusVsCavalry: number;
   /** Added to attack for the first seconds of a charge, and the morale shock to whoever receives it. */
   chargeBonus: number;
@@ -618,9 +618,10 @@ export const UNITS: Record<UnitKind, UnitDef> = {
   archers: { ...FOOT, armourClass: 'leather', barracksLevel: 1, goldCost: 50, equipment: { bow: 1, leatherArmor: 1 }, hp: 24, attack: 3, defence: 3, armour: 0.2, damage: 3, reachM: 1.4, attackIntervalS: 1.6, chargeBonus: 0, chargeShock: 0, missileRangeM: 80, missileDamage: 20, missileSpeedMs: 45, missileSiegeDamage: 1.5, reloadS: 6, morale: 50, runSpeedMs: 3.1, bounty: 2 },
   // Heavy: sword, shield and full armour: the line that wins a straight fight on foot and stands under shot.
   swordsmen: { ...FOOT, armourClass: 'heavy', barracksLevel: 2, goldCost: 90, equipment: { weapon: 1, mailArmor: 1 }, hp: 36, attack: 9, defence: 9, armour: 0.45, damage: 7, attackIntervalS: 1.4, chargeBonus: 2, chargeShock: 3, missileBlock: 0.4, shieldDefence: 1.5, morale: 75, runSpeedMs: 2.6, bounty: 3 },
-  // Heavy: landsknechts (called halberdiers): a long pike and a large shield, in armour. They outreach every
-  // other foot, stop horses dead and stand under arrows; slower to turn a blow into a kill than swordsmen.
-  halberdiers: { ...FOOT, armourClass: 'heavy', barracksLevel: 2, goldCost: 100, equipment: { weapon: 1, mailArmor: 1 }, hp: 34, attack: 9, defence: 7, armour: 0.4, damage: 8, reachM: 3.4, bonusVsCavalry: 8, chargeBonus: 2, chargeShock: 3, missileBlock: 0.45, shieldDefence: 2, morale: 72, runSpeedMs: 2.6, bounty: 3 },
+  // Heavy: landsknechts, heavy pikemen in the Swiss manner (they were halberdiers until 2026-11-30): a long pike in
+  // both hands and half-armour, no shield. They outreach every other foot and stop horses dead; only the armour keeps
+  // off arrows, and they are slower to turn a blow into a kill than swordsmen.
+  landsknechts: { ...FOOT, armourClass: 'heavy', barracksLevel: 2, goldCost: 100, equipment: { weapon: 1, mailArmor: 1 }, hp: 34, attack: 9, defence: 8, armour: 0.5, damage: 8, reachM: 3.6, bonusVsCavalry: 9, chargeBonus: 2, chargeShock: 3, morale: 74, runSpeedMs: 2.6, bounty: 3 },
   // Slow to span, flat-shooting, and a bolt goes through mail.
   crossbowmen: { ...FOOT, armourClass: 'leather', barracksLevel: 2, goldCost: 80, equipment: { bow: 1, leatherArmor: 1, wood: 1 }, hp: 26, attack: 4, defence: 5, armour: 0.2, damage: 4, reachM: 1.4, chargeBonus: 0, chargeShock: 0, missileBlock: 0.3, missileRangeM: 70, missileDamage: 30, missilePierce: 0.6, missileSpeedMs: 60, missileSiegeDamage: 2, reloadS: 10, morale: 55, runSpeedMs: 2.9, bounty: 3 },
   // In leather: spear, sword and shield on a fast horse.
@@ -865,9 +866,9 @@ export const CAMPAIGN = {
   /** Where the invader camps: this far along the line from the player's keep to the far one. */
   campAlong: 0.64,
   /** The invader's host in mission 1 (full regiments of CAMPAIGN.regimentMaxMen): two hundred men. */
-  invaders: ['heavyCavalry', 'heavyCavalry', 'swordsmen', 'swordsmen', 'swordsmen', 'halberdiers', 'halberdiers', 'crossbowmen', 'crossbowmen', 'crossbowmen'],
+  invaders: ['heavyCavalry', 'heavyCavalry', 'swordsmen', 'swordsmen', 'swordsmen', 'landsknechts', 'landsknechts', 'crossbowmen', 'crossbowmen', 'crossbowmen'],
   /** Mission 2: what is left in the camp once he has scattered to plunder, and the foragers who come back. */
-  campGarrison: ['swordsmen', 'halberdiers', 'crossbowmen'],
+  campGarrison: ['swordsmen', 'landsknechts', 'crossbowmen'],
   foragers: ['lightCavalry', 'swordsmen'],
   foragersBackEveryS: 300,
   /** Mission 1: won once every regiment of the host has been fleeing this long without a break. */
@@ -877,7 +878,7 @@ export const CAMPAIGN = {
    * crossbowmen in its watchtower, how far the garrison goes out to fight, and the relief, when it comes
    * and how long it waits at a settlement still his before his whole force marches on the town.
    */
-  settlementGarrison: ['swordsmen', 'pikemen', 'halberdiers', 'crossbowmen', 'archers'],
+  settlementGarrison: ['swordsmen', 'pikemen', 'landsknechts', 'crossbowmen', 'archers'],
   towerCrossbowmen: 4,
   garrisonReachM: 140,
   reliefAtS: 720,
@@ -892,7 +893,7 @@ export const CAMPAIGN = {
   raids: [
     { atS: 480, kinds: ['lightCavalry', 'swordsmen'] },
     { atS: 960, kinds: ['lightCavalry', 'swordsmen', 'crossbowmen'] },
-    { atS: 1440, kinds: ['heavyCavalry', 'swordsmen', 'halberdiers', 'crossbowmen'] },
+    { atS: 1440, kinds: ['heavyCavalry', 'swordsmen', 'landsknechts', 'crossbowmen'] },
   ],
   /**
    * Mission 5, the fortress (map layout 'fortress'), in metres about the computer's keep: across (`halfWidthM`
@@ -922,7 +923,7 @@ export const CAMPAIGN = {
   fortressRecruits: ['swordsmen', 'crossbowmen', 'pikemen'],
   fortressKeepHp: 1000000,
   /** Mission 5: who holds the fortress — between the rings, at the outer gate (they sally at the guns), and the lord's guard in the inner yard. */
-  fortressGarrison: ['crossbowmen', 'swordsmen', 'pikemen', 'halberdiers'],
+  fortressGarrison: ['crossbowmen', 'swordsmen', 'pikemen', 'landsknechts'],
   sally: ['heavyCavalry', 'swordsmen'],
   guard: ['heavyCavalry', 'heavyCavalry'],
   /** The sally goes out when a gun or mortar of the player's comes this near the outer gate, at most this often, and back after this long. */
@@ -944,7 +945,7 @@ export const DEFENCE = {
   waveEveryS: 240,
   lengthS: 1800,
   /** The regiments of each wave in turn, cycling, and how many the first wave has (one more every second wave). */
-  rota: ['pikemen', 'archers', 'swordsmen', 'lightCavalry', 'crossbowmen', 'halberdiers', 'heavyCavalry'],
+  rota: ['pikemen', 'archers', 'swordsmen', 'lightCavalry', 'crossbowmen', 'landsknechts', 'heavyCavalry'],
   firstWaveRegiments: 1,
 } as const;
 

@@ -394,7 +394,7 @@ const KITS: Record<Exclude<UnitKind, GunKind>, Kit> = {
   pikemen: { tunic: LEATHER, head: 'helmet', mail: false, weapon: 'pike', shield: false },
   archers: { tunic: TUNIC_GREEN, head: 'hood', mail: false, weapon: 'bow', shield: false },
   swordsmen: { tunic: LEATHER, head: 'helmet', mail: true, weapon: 'sword', shield: true },
-  halberdiers: { tunic: LEATHER, head: 'helmet', mail: true, weapon: 'halberd', shield: false },
+  landsknechts: { tunic: LEATHER, head: 'helmet', mail: true, weapon: 'halberd', shield: false },
   crossbowmen: { tunic: TUNIC_GREEN, head: 'helmet', mail: false, weapon: 'crossbow', shield: false },
   lightCavalry: { tunic: LEATHER, head: 'helmet', mail: false, weapon: 'spear', shield: true },
   heavyCavalry: { tunic: LEATHER, head: 'helmet', mail: true, weapon: 'lance', shield: true },

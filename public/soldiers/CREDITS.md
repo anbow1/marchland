@@ -10,10 +10,11 @@
   triangles, colours from its textures. The sword and the heater shield in the side's colour are the game's own.
   The strike, guard, idle, walk, run, flinch and two deaths are motion from **Mixamo** (Adobe), retargeted and
   baked into bone matrices; the raw animation files are not part of this repository.
-- `halberdier.json` — the halberdiers, from **"knight for game project (old)"** by **Thomas.Osterhammel**
-  (https://sketchfab.com/3d-models/knight-for-game-project-old), licensed **CC BY 4.0**, thinned to about 3 400
-  triangles, with the game's own halberd (`rigged.py --arms halberd`), striking with Mixamo's "Upward Thrust",
-  "Great Sword Attack" and "Great Sword Slash" by turns.
+- `landsknecht.json` — the landsknechts (heavy pikemen; until 30.11.2026 they were halberdiers), from **"knight for
+  game project (old)"** by **Thomas.Osterhammel** (https://sketchfab.com/3d-models/knight-for-game-project-old),
+  licensed **CC BY 4.0**, thinned to about 3 400 triangles (`rigged.py --arms pike --two-hand-clips stab`), the pike
+  held in both hands, then given the pikemen's **"Pike"** by **Simon** (`tools/weapons.py polearm --pick middle`, see
+  `props/CREDITS.md`). Motion from Mixamo, as the pikemen's ("Bayonet Stab", "Rifle Walk" and the sword-and-shield set).
 - `militia.json` — the militia (the levy), made by `tools/blender/rigged.py --arms spear --shield small
   --two-hand-clips stab --team Image_3` from **"Virtual model wool tunic Svend"** by **ChamberSu1996**
   (Sketchfab), licensed **CC BY 4.0**: on Unreal's skeleton, read as Mixamo's; a 2.4 m spear held in both hands, a

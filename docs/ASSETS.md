@@ -15,7 +15,7 @@ Paczka wszystkich gotowych assetów do nowej gry: `node tools/pack-assets.mjs` (
 | Co | Źródło | Licencja | Gdzie |
 |---|---|---|---|
 | Rycerz w zbroi płytowej | „Rigged Knight in Armor”, Xali, Blendswap | CC0 | zapas: gdy brak postaci ze szkieletem (`public/soldiers/knight.json`) |
-| Rycerz ciężki, szkielet Mixamo, ~9 tys. tr. | „knight for game project (old)”, Thost, Sketchfab | CC BY 4.0 | w grze: halabardnicy z halabardą (`halberdier.json`) |
+| Rycerz ciężki, szkielet Mixamo, ~9 tys. tr. | „knight for game project (old)”, Thost, Sketchfab | CC BY 4.0 | w grze: lancknechci (ciężcy pikinierzy) z piką; do 30.11 halabardnicy z halabardą (`halberdier.json`) |
 | Wojownik w skórze/przeszywanicy, szkielet Mixamo | „.Fuse Warrior”, Leonardo Carvalho, Sketchfab | CC BY 4.0 | w grze: pikinierzy (`pikeman.json`) |
 | Rycerz w płycie z płaszczem (bez szkieletu) | „Medieval knight”, 3dUVpro, Sketchfab | CC BY 4.0 | dowódca / jeździec |
 | Koń w zbroi (bez szkieletu) | „Armored Horse”, naminoff, Sketchfab | CC BY 4.0 | zapas: gdy brak `warhorse.json` (`public/soldiers/horse.json`) |
@@ -62,8 +62,8 @@ Paczka wszystkich gotowych assetów do nowej gry: `node tools/pack-assets.mjs` (
 | Oficer gwardii konnej, szeregowy gwardii litewskiej (figury stojące) | 1812panorama | CC BY 4.0 | w zapasie: do `autorig.py` (np. dragoni pieszo) |
 | Hełmy: burgonet (XVI w.), zischägge (XVII w.) | ernst52, Sketchfab | CC BY 4.0 | w zapasie: hełm muszkieterów / kirasjerów zamiast kapelusza |
 | „Hussar of Xth regiment” | rkgalery, Blendswap | **CC BY-SA 3.0** | odrzucony: licencja „na tych samych warunkach” (przyjmujemy CC0 i CC BY) |
-| Animacje miecz i tarcza: cięcie, blok, postawa, marsz, bieg, trafienie, śmierć ×2 | Mixamo | Mixamo | w grze (miecznicy, halabardnicy) |
-| Upward Thrust (pchnięcie) | Mixamo | Mixamo | w grze: cios halabardników |
+| Animacje miecz i tarcza: cięcie, blok, postawa, marsz, bieg, trafienie, śmierć ×2 | Mixamo | Mixamo | w grze (miecznicy, lancknechci) |
+| Upward Thrust (pchnięcie) | Mixamo | Mixamo | był ciosem halabardników; od 30.11 nieużywany (lancknechci pchają piką jak pikinierzy: Bayonet Stab) |
 | Bayonet Stab | Mixamo | Mixamo | w grze: cios pikinierów (oburącz z biodra) |
 | Stabbing | Mixamo | Mixamo | w zapasie (dawny cios pikinierów, znad głowy) |
 | Double Dagger Stab, Standing Aim Walk Forward/Right, Idle 1–2, Block (drugi) | Mixamo | Mixamo | w zapasie |
@@ -121,8 +121,7 @@ i kobieta), koń z chodem i galopem, jeździec, budynki, wozy, działa. Zostały
 4. Towary do obejść w stylu KayKit: ryby w koszu, winogrona w koszu, sztabki żelaza, ruda, snopki zboża.
 
 5. **Epoki 2 i 3** (zasady już w grze, wygląd zastępczy): muszkieter, kirasjer, dragon, piechota liniowa,
-   strzelec, huzar z animacjami; broń i tarcze (mała tarcza pikiniera, długa pika i duża tarcza halabardnika,
-   kopia, muszkiet, szabla); budynki: rusznikarnia, prochownia, katedra, ratusz, manufaktura i domy w wyglądzie
+   strzelec, huzar z animacjami; broń i tarcze (są od 30.11: tarcze, pika, kopia, włócznia, szabla); budynki: rusznikarnia, prochownia, katedra, ratusz, manufaktura i domy w wyglądzie
    epok; kłus konia. Pełna lista z wymaganiami: [AGES.md §4](AGES.md).
 
 Animacje z Mixamo: FBX, **Without Skin** (albo ze skórą, jeśli chodzi też o postać), 30 kl./s, przy ruchu
@@ -178,7 +177,7 @@ robione z nich przez `tools/encode_surfaces.mjs`).
 | `soldiers/crossbowman.json` | szkielet | 3443 | 24 | recoil (36), draw (27), block_1 (18), idle (154), walk (40), run (22), impact (22), death (118), death_1 (70) |
 | `soldiers/lineman.json` | szkielet | 3453 | 24 | recoil (36), draw (27), block_1 (18), idle (227), walk (40), run (22), impact (22), death (118), death_1 (70) |
 | `soldiers/rifleman.json` | szkielet | 3441 | 24 | jak wyżej |
-| `soldiers/halberdier.json` | szkielet | 3449 | 24 | upward_thrust (71), chop (37), greatslash (56), block_1 (18), idle (227), walk (34), run (22), impact (22), death (118), death_1 (70) |
+| `soldiers/landsknecht.json` | szkielet | 3500 | 24 | stab (99), block_1 (18), idle (227), walk (40), run (22), impact (22), death (118), death_1 (70) |
 | `soldiers/horse.json` | koń bez szkieletu (części) | 3591 | — | — |
 | `soldiers/knight.json` | ciało z częściami (limbs) | 3189 | — | jedna poza |
 | `soldiers/militia.json` | szkielet | 1683 | 24 | stab (99), block_1 (18), idle (227), walk (40), run (22), impact (22), death (118), death_1 (70) |

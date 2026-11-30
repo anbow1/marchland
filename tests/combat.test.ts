@@ -233,9 +233,9 @@ describe('archery', () => {
 });
 
 describe('the wider roster', () => {
-  it('halberdiers stop a charge of light cavalry that rides down swordsmen less easily than archers', () => {
-    const result = duel('halberdiers', 'lightCavalry', (world, halberds, cavalry) => {
-      cmdAttackRegiment(world, cavalry.id, halberds.id);
+  it('landsknechts stop a charge of light cavalry that rides down swordsmen less easily than archers', () => {
+    const result = duel('landsknechts', 'lightCavalry', (world, pikes, cavalry) => {
+      cmdAttackRegiment(world, cavalry.id, pikes.id);
     });
     expect(result.a).toBeGreaterThan(result.b + 3);
   });

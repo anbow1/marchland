@@ -93,7 +93,7 @@ export const UNIT_KINDS = [
   'pikemen',
   'archers',
   'swordsmen',
-  'halberdiers',
+  'landsknechts',
   'crossbowmen',
   'lightCavalry',
   'heavyCavalry',

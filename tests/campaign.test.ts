@@ -104,7 +104,7 @@ describe('campaign', () => {
           expect(cmdBuildWall(world, PLAYER, kx + d, 339, kx + d, kz - d)).toBe('ok');
           expect(cmdBuildWall(world, PLAYER, kx + d, kz - d, -339, kz - d)).toBe('ok');
         }
-        const kinds: UnitKind[] = ['heavyCavalry', 'swordsmen', 'halberdiers', 'pikemen', 'crossbowmen', 'crossbowmen', 'crossbowmen', 'mortar', 'mortar', 'cannon'];
+        const kinds: UnitKind[] = ['heavyCavalry', 'swordsmen', 'landsknechts', 'pikemen', 'crossbowmen', 'crossbowmen', 'crossbowmen', 'mortar', 'mortar', 'cannon'];
         kinds.forEach((kind, i) => {
           const r = spawnRegiment(world, PLAYER, kind, rallyX(PLAYER) + ((i % 4) - 1.5) * 16 - 20, rallyZ(PLAYER) + Math.floor(i / 4) * 14 + 20, facingToEnemy(PLAYER));
           campaignRegiment(r);
@@ -220,7 +220,7 @@ describe('campaign, missions 3 and 4', () => {
   const tries: { won: boolean; atS: number; left: number }[] = [];
   for (const seed of [1, 2, 3]) {
     it(`mission 3: a seasoned army takes the settlement back (seed ${seed})`, { timeout: 120_000 }, async () => {
-      const carried = (['swordsmen', 'pikemen', 'halberdiers', 'crossbowmen', 'crossbowmen', 'heavyCavalry'] as UnitKind[]).map((kind) => ({ kind, men: kind === 'heavyCavalry' ? 12 : 20, xp: 0.3 }));
+      const carried = (['swordsmen', 'pikemen', 'landsknechts', 'crossbowmen', 'crossbowmen', 'heavyCavalry'] as UnitKind[]).map((kind) => ({ kind, men: kind === 'heavyCavalry' ? 12 : 20, xp: 0.3 }));
       const world = mission(3, seed, carried);
       const village = settlement(world);
       for (let t = 0; t < 1500 && world.winner === -1; t += 5) {
@@ -253,7 +253,7 @@ describe('campaign, missions 3 and 4', () => {
     // The army and the keep raised: won.
     for (const r of world.regiments) if (r.side === COMPUTER) for (const s of r.soldiers) s.alive = false;
     for (const r of world.regiments) if (r.side === COMPUTER) r.aliveMen = 0;
-    const kinds: UnitKind[] = ['swordsmen', 'pikemen', 'halberdiers', 'crossbowmen', 'swordsmen', 'pikemen', 'halberdiers', 'crossbowmen', 'archers', 'heavyCavalry'];
+    const kinds: UnitKind[] = ['swordsmen', 'pikemen', 'landsknechts', 'crossbowmen', 'swordsmen', 'pikemen', 'landsknechts', 'crossbowmen', 'archers', 'heavyCavalry'];
     for (const kind of kinds) {
       const r = spawnRegiment(world, PLAYER, kind, rallyX(PLAYER), rallyZ(PLAYER) + 30, facingToEnemy(PLAYER));
       campaignRegiment(r);

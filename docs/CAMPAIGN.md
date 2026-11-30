@@ -20,7 +20,7 @@ Zasada: kampania nie dokłada nowych jednostek, budynków ani grafiki. Dokłada 
 - **Żądanie:** 600 złota, 200 chleba i 40 sztuk broni w ciągu 30 minut, pasek odliczania u góry.
   Trybut wpłaca się przyciskiem w panelu zamku, gdy wszystko leży w magazynie.
 - **Wygrana:** trybut zapłacony. **Gdy czas minie:** obóz (200 ludzi: 2 rycerze, 3 miecznicy,
-  2 halabardnicy, 3 kusznicy) rusza na miasto. Misję można wtedy jeszcze wygrać: gdy wszystkie jego
+  2 lancknechci, 3 kusznicy) rusza na miasto. Misję można wtedy jeszcze wygrać: gdy wszystkie jego
   oddziały uciekają przez 3 minuty (`CAMPAIGN.routWinS`) albo giną; przegrana, gdy padnie zamek.
 - **Obrona (pomiar, tests/campaign.test.ts):** mniejsza armia (1 konnica, 3 piechoty, 3 kusznicy,
   2 moździerze, 1 działo) za murem z 3 wieżami obsadzonymi kusznikami wygrywa (6/6 w pomiarze, 4/4 w teście),
@@ -46,7 +46,7 @@ Zasada: kampania nie dokłada nowych jednostek, budynków ani grafiki. Dokłada 
 > **Stan (19.11):** grywalna na *Dolinie* (`MARCHLAND_MAP=valley`, zamek w drugim miejscu): dwa grzbiety gór wzdłuż
 > drogi między zamkami (szczyt co 52 m, 175 m od osi), przełęcz przy drugim końcu, skąd idzie odsiecz. Osada to
 > wieś w środku mapy (trzy domy, 274 m od zamku), trzymana przez 5 pełnych oddziałów (miecznicy, pikinierzy,
-> halabardnicy, kusznicy, łucznicy) i wieżę z 4 kusznikami. Odsiecz (rycerze, miecznicy, kusznicy) w 12.
+> lancknechci, kusznicy, łucznicy) i wieżę z 4 kusznikami. Odsiecz (rycerze, miecznicy, kusznicy) w 12.
 > minucie; jeśli zastanie osadę w rękach wroga, po 3 minutach wszystko rusza na miasto. Pomiar: 6 pełnych
 > oddziałów (112 ludzi) wygrywa 4/4 w 3–6 minut, tracąc 50–75 ludzi; 4 oddziały po 15 przegrywają 4/4.
 
@@ -89,7 +89,7 @@ Zasada: kampania nie dokłada nowych jednostek, budynków ani grafiki. Dokłada 
 > Donżon to środek modelu „Medieval Castle” (wycięty w kodzie, `cutOut` w `townView.ts`).
 >
 > Załoga i odsiecz:
-> - między murami: kusznicy, miecznicy, pikinierzy, halabardnicy;
+> - między murami: kusznicy, miecznicy, pikinierzy, lancknechci;
 > - przy bramie wypad (rycerze, miecznicy): wychodzi, gdy działo lub moździerz gracza podejdzie na 230 m,
 >   bije w działa i po 150 s wraca;
 > - na dziedzińcu gwardia: 2 oddziały rycerzy;

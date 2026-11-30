@@ -177,7 +177,8 @@ function upgrade(world: World): World {
     }
   }
   // Ballistae and trebuchets became cannon and mortars (2026-11-16): an old save's engines are cast anew.
-  const renamed: Record<string, UnitKind> = { ballista: 'cannon', trebuchet: 'mortar' };
+  // Halberdiers became landsknechts, heavy pikemen (2026-11-30).
+  const renamed: Record<string, UnitKind> = { ballista: 'cannon', trebuchet: 'mortar', halberdiers: 'landsknechts' };
   for (const town of world.towns) {
     for (const order of town.recruitQueue) order.kind = renamed[order.kind] ?? order.kind;
     town.trained = town.trained.map((k) => renamed[k] ?? k);

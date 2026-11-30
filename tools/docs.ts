@@ -97,7 +97,7 @@ const BUILDING_EN: Record<BuildingKind, { name: string; role: string }> = {
   ironMine: { name: 'Iron Mine', role: 'Digs iron ore from an ore outcrop. A timbered adit in a knoll of rock, rails, an ore tub and the ore heap.' },
   smelter: { name: 'Smelter', role: 'A bloomery: smelts iron ore into iron, burning timber as charcoal. A squat stone furnace, bellows, smoking charcoal and heaps of slag.' },
   smithy: { name: 'Smithy', role: 'Forges weapons from iron, burning timber. Open to the street: the glowing hearth and the anvil are seen from afar.' },
-  armourer: { name: 'Armourer', role: 'Makes mail from iron for swordsmen, halberdiers and knights. Armour stands, a rack of polearms and shields in the town\'s colour outside.' },
+  armourer: { name: 'Armourer', role: 'Makes mail from iron for swordsmen, landsknechts and knights. Armour stands, a rack of polearms and shields in the town\'s colour outside.' },
   fletcher: { name: 'Fletcher', role: 'Makes bows and crossbows from timber.' },
   stable: { name: 'Stable', role: 'Raises war horses on grain.' },
   tower: { name: 'Watchtower', role: `A stone tower for up to ${TOWER.maxGarrison} shooters of one kind (any shooting regiment but the guns; +${TOWER.garrisonPerLevel} a level above the first), who shoot ${TOWER.rangeBonusM} m further from its top than from the ground (+${TOWER.rangePerLevelM} m a level). Shooters of another kind sent in relieve the garrison. It may stand anywhere: by the town, an outlying mine or a village.` },
@@ -251,7 +251,7 @@ Woodcutter's Lodge ──timber──► buildings, Sawmill ──planks──�
 Quarry ──stone──► buildings, roads, walls, gates, mortars, Powder Mill
 Iron Mine ──ore──► Smelter (+ timber) ──iron──► Smithy (+ timber) ──weapons──► every armed regiment
                                          ├─► Gun Foundry (+ timber, stone, powder) ──► cannon, mortars, falconets, culverins, horse guns, field guns
-                                         ├─► Armourer ──mail──► swordsmen, halberdiers, heavy cavalry
+                                         ├─► Armourer ──mail──► swordsmen, landsknechts, heavy cavalry
                                          └─► Gunsmith (+ timber) ──muskets──► musketeers, dragoons, line infantry, riflemen
 Powder Mill (2 timber + stone) ──powder──► every musket regiment and the second and third ages' guns
 Fletcher ──bows──► archers, crossbowmen
@@ -391,7 +391,7 @@ export const UNIT_PL: Record<UnitKind, { name: string; use: string }> = {
   pikemen: { name: 'Pikinierzy', use: 'Skórzana zbroja, pika i mała tarcza. Las pik zatrzymuje jazdę, zwłaszcza szarżę od czoła; od strzał chroni słabo.' },
   archers: { name: 'Łucznicy', use: 'Skórzana zbroja i łuk: daleki, szybki ostrzał lekko zbrojnych. W zwarciu giną; trzymać za linią.' },
   swordsmen: { name: 'Miecznicy', use: 'Ciężkozbrojni: pełna zbroja, miecz i tarcza. Wygrywają zwykłą walkę pieszą i znoszą ostrzał (strzały prawie nie szkodzą; na nich kusze).' },
-  halberdiers: { name: 'Halabardnicy', use: 'Ciężkozbrojni lancknechci: długa pika (3,4 m) i duża tarcza. Sięgają dalej niż każda piechota, zatrzymują jazdę i znoszą strzały; w prostej walce słabsi od mieczników.' },
+  landsknechts: { name: 'Lancknechci', use: 'Ciężcy pikinierzy na wzór szwajcarski: długa pika w obu rękach (zasięg 3,6 m) i półzbroja, bez tarczy. Sięgają dalej niż każda piechota i zatrzymują jazdę; od strzał chroni ich tylko zbroja; w prostej walce słabsi od mieczników.' },
   crossbowmen: { name: 'Kusznicy', use: 'Skórzana zbroja i kusza: wolno ładują, bełt przebija zbroję: odpowiedź na ciężkozbrojnych.' },
   lightCavalry: { name: 'Lekka jazda', use: 'Skórzana zbroja, włócznia, miecz i tarcza. Najszybsza: zagony na wsie, strzelców i machiny, pościg za uciekającymi.' },
   heavyCavalry: { name: 'Rycerze', use: 'Ciężkozbrojni rycerze: kopia do szarży, która łamie linię, potem miecz i tarcza. Nie na piki od czoła.' },
@@ -459,7 +459,7 @@ zmień konfigurację (albo tekst w \`tools/docs.ts\`) i wygeneruj ponownie.*
 
 Docelowy skład: **milicja** (włócznia i tarcza, bez zbroi), **skórzane** (pikinierzy z piką i małą tarczą,
 łucznicy, kusznicy, lekka jazda z włócznią, mieczem i tarczą), **ciężkozbrojne** (miecznicy w pełnej zbroi z
-mieczem i tarczą, halabardnicy-lancknechci z długą piką i dużą tarczą, rycerze z kopią, mieczem i tarczą).
+mieczem i tarczą, lancknechci — ciężcy pikinierzy z długą piką i w półzbroi, bez tarczy, rycerze z kopią, mieczem i tarczą).
 Zbroja skórzana to towar „zbroje skórzane”, ciężka to „kolczugi” z płatnerza. Epoka 2 i 3 (zamek 4 i 5): muszkieterowie,
 kirasjerzy i dragoni, potem piechota liniowa, strzelcy i huzarzy — broń palna to „muszkiety” z rusznikarni i „proch”
 z prochowni. Broń na modelach to osobne modele (ASSETS.md): włócznia i okrągła tarcza (milicja), pika i tarcza (pikinierzy),
@@ -511,9 +511,9 @@ Konni zostają konnymi, machin się nie przezbraja.
 
 ## 6. Kto kogo bije
 
-- **Piki i halabardy** zatrzymują **jazdę**; jazda nie szarżuje na nie od czoła.
+- **Piki** (pikinierzy, lancknechci) zatrzymują **jazdę**; jazda nie szarżuje na nie od czoła.
 - **Jazda** rozjeżdża **strzelców** i **machiny** oraz dobija uciekających.
-- **Strzelcy** wykrwawiają **pikinierów** i **halabardników** (brak tarcz); **kusze** biją **kolczugi**.
+- **Strzelcy** wykrwawiają **pikinierów** i **lancknechtów** (brak dużych tarcz); **kusze** biją **kolczugi**.
 - **Miecznicy** wygrywają z każdą piechotą w zwarciu i znoszą ostrzał za tarczą.
 - **Armaty** i **działa** biją na wprost: kula przebija każdą zbroję i toczy się przez kolumnę; **moździerz** stromym
   torem rozbija szyk za murem i burzy mury. Wszystkie bezradne, gdy wróg dojdzie — osłaniać piechotą.

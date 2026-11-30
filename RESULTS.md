@@ -5,6 +5,21 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-11-30 · Halabardnicy ustępują lancknechtom (ciężkim pikinierom)
+
+Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok pik na wzór szwajcarski. Zmiana:
+- **Jednostka:** `halberdiers` → `landsknechts` („Lancknechci”, *Landsknechts*): pika w obu rękach i półzbroja, bez
+  tarczy. Wartości: zasięg 3,6 m (było 3,4), +9 do ataku przeciw jeździe (było +8), obrona 8 (7), zbroja 50 % (40 %),
+  morale 74 (72). Bez tarczy nie mają `missileBlock` i `shieldDefence`, więc nie mogą stanąć w ścianie tarcz.
+  Koszt, koszary 2, ekwipunek (broń + kolczuga) i drogi przezbrojenia bez zmian. Znak w HUD: ⇞.
+- **Model:** ten sam rycerz (Thomas.Osterhammel) wypieczony od nowa: `rigged.py --arms pike --two-hand-clips stab`
+  z ruchem pikinierów (Bayonet Stab, Rifle Walk, zestaw miecz i tarcza), potem `weapons.py polearm` z piką Simona.
+  Plik `soldiers/landsknecht.json` (3 425 trójkątów) zastępuje `halberdier.json`.
+- **Stare zapisy i kampania:** `save.ts` zamienia `halberdiers` na `landsknechts` w oddziałach, kolejce koszar i liście
+  wyszkolonych; `campaignStore.ts` tak samo w armii przenoszonej między misjami.
+- Testy walki i epok przechodzą (lancknechci zatrzymują lekką jazdę i dalej biją kirasjerów). Dokumenty poprawione: UNITS,
+  RULES, MANUAL, AGES, ASSETS, BLENDER, CAMPAIGN, GAMEPLAY, PLAN, README, CREDITS i asset-pack.
+
 ## 2026-11-30 · Dokumentacja dogoniła grę
 
 - **Generowane z `src/config.ts`** (`npm run docs`, pilnuje `tests/docs.test.ts`):

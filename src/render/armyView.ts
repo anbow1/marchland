@@ -27,7 +27,7 @@ function teamColour(teams: readonly [Color, Color, Color], side: Node<'float'>):
 }
 
 const ARMOUR_ROUGHNESS = 0.52;
-const PLATE_KINDS: readonly UnitKind[] = ['swordsmen', 'halberdiers'];
+const PLATE_KINDS: readonly UnitKind[] = ['swordsmen', 'landsknechts'];
 
 /** Men of one kind on the field at once: both sides at the limit, plus the fallen still shown. */
 const CAPACITY = 2 * Math.max(ARMY.maxSoldiersPerSide, CAMPAIGN.maxSoldiersPerSide) + 40;
@@ -403,7 +403,7 @@ export function skinnedMaterial(bones: DataTexture, mounted = false): MeshStanda
 /** The kinds on a skinned body, and the file each one's body comes from. */
 const SKINNED_KINDS: readonly [UnitKind, string][] = [
   ['swordsmen', 'soldiers/swordsman.json'],
-  ['halberdiers', 'soldiers/halberdier.json'],
+  ['landsknechts', 'soldiers/landsknecht.json'],
   ['pikemen', 'soldiers/pikeman.json'],
   ['militia', 'soldiers/militia.json'],
   ['archers', 'soldiers/archer.json'],
@@ -1091,7 +1091,7 @@ export class ArmyView {
       return death ? at(death, s.deadS) : sk.guard;
     }
     // Each man his own blow, by his place in the ranks; the whole blow fits between two blows (a long one,
-    // the halberd's thrust, is played faster).
+    // the pike's thrust, is played faster).
     const blow = sk.strikes[s.slot % sk.strikes.length] as Clip;
     const strikeS = Math.min(blow.frames / sk.fps, s.regiment.def.attackIntervalS * 0.9);
     if (s.sinceAttackS < strikeS) {

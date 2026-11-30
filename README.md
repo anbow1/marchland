@@ -96,7 +96,7 @@ house ─ tax in gold        keep ─ a small income
 
 | Age | Keep | Foot | Horse | Guns (gun foundry) |
 |---|---|---|---|---|
-| Middle ages | 1–3 | militia, pikemen, archers, swordsmen, halberdiers, crossbowmen | light cavalry, knights | cannon, mortar |
+| Middle ages | 1–3 | militia, pikemen, archers, swordsmen, landsknechts (heavy pikemen), crossbowmen | light cavalry, knights | cannon, mortar |
 | Early modern | 4 | musketeers | cuirassiers, dragoons | falconets, culverins |
 | 19th century | 5 | line infantry, riflemen | hussars | horse guns, field guns |
 

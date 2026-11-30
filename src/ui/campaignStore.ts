@@ -20,7 +20,12 @@ export function loadProgress(): CampaignProgress {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const p = JSON.parse(raw) as Partial<CampaignProgress>;
-      return { unlocked: p.unlocked ?? 1, stars: p.stars ?? [0, 0, 0, 0, 0], carryInto: p.carryInto ?? {} };
+      const carryInto = p.carryInto ?? {};
+      // Halberdiers became landsknechts (2026-11-30): an army carried from before keeps its men.
+      for (const into of Object.values(carryInto)) {
+        for (const c of into.carried) if ((c.kind as string) === 'halberdiers') c.kind = 'landsknechts';
+      }
+      return { unlocked: p.unlocked ?? 1, stars: p.stars ?? [0, 0, 0, 0, 0], carryInto };
     }
   } catch {
     // Private mode or blocked storage: start from the beginning.

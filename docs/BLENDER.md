@@ -168,7 +168,7 @@ przesuwania postaci):
 | `attack` | 1,0–1,4 s | cios albo pchnięcie; trafienie w 40 % długości |
 | `shoot` | łuk 1,5 s; kusza 1,0 s | tylko strzelcy: naciągnięcie i strzał |
 | `reload` | 3 s | tylko kusznicy: napinanie |
-| `brace` | 1 klatka | tylko pikinierzy i halabardnicy: broń pochylona na wroga |
+| `brace` | 1 klatka | tylko pikinierzy i lancknechci: pika pochylona na wroga |
 | `die` | 1,2–1,8 s | upada i leży; ostatnia klatka to poza leżąca |
 
 Jazda (jeden plik: koń + jeździec, jeden szkielet albo dwa): `idle`, `walk`
@@ -183,7 +183,7 @@ Robotnik: `idle`, `walk`, `carry` (chód z workiem na plecach), `work`
 ### A1. Piechota — 6 plików
 
 `assets-src/units/militia.glb`, `pikemen.glb`, `archers.glb`, `swordsmen.glb`,
-`halberdiers.glb`, `crossbowmen.glb`
+`landsknechts.glb`, `crossbowmen.glb`
 
 Ciała: MPFB (MakeHuman, CC0) — w repo jest gotowy tor:
 `docs/new-game-AAA-lite/tools/assets/people/build_people_mpfb.py` i jego
@@ -195,7 +195,7 @@ README. Ubiór XIII–XIV wieku, bez jednolitych mundurów:
 | Pikinierzy | przeszywanica (`cloth`), kapalin, pika 4,6 m trzymana oburącz, bez tarczy |
 | Łucznicy | tunika i kaptur (`cloth`), łuk 1,8 m, kołczan u pasa, puginał |
 | Miecznicy | kolczuga do kolan z kapturem kolczym, tunika herbowa (`team`), hełm łebka albo kapalin, tarcza trójkątna (`shield`), miecz |
-| Halabardnicy | kolczuga, brygantyna albo płaty (własna tekstura), kapalin, halabarda 2,4 m, bez tarczy |
+| Lancknechci (ciężcy pikinierzy) | półzbroja z płatów (własna tekstura), kapalin albo morion, pika 5 m w obu rękach, bez tarczy |
 | Kusznicy | przeszywanica (`cloth`), kapalin, kusza, pawęż na plecach (`shield`), kołczan bełtów |
 
 Kryterium: z kamery 45° z góry z 40 m każdy z sześciu daje się nazwać po

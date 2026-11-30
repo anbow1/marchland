@@ -21,7 +21,7 @@ Wybrane z właścicielem projektu: **dobudować epoki** do istniejącej gry (dot
 
 | Epoka | Zamek | Budynki | Jednostki (poziom koszar) | Wielka budowla |
 |---|---|---|---|---|
-| 1 · Średniowiecze | 1–3 | 1–3 | milicja; skórzane: pikinierzy, łucznicy, kusznicy, lekka jazda; ciężkozbrojne: miecznicy, halabardnicy, rycerze (1–3) | **Katedra** (zamek 3): +8 morale wszystkim oddziałom, domy zapełniają się o ¼ szybciej |
+| 1 · Średniowiecze | 1–3 | 1–3 | milicja; skórzane: pikinierzy, łucznicy, kusznicy, lekka jazda; ciężkozbrojne: miecznicy, lancknechci (ciężcy pikinierzy), rycerze (1–3) | **Katedra** (zamek 3): +8 morale wszystkim oddziałom, domy zapełniają się o ¼ szybciej |
 | 2 · Wczesna nowożytność | 4 | 4 · rusznikarnia, prochownia | muszkieterowie, kirasjerzy, dragoni (4) | **Ratusz**: +25% złota z domów |
 | 3 · XIX wiek | 5 | 5 | piechota liniowa, strzelcy, huzarzy (5) | **Manufaktura**: każdy warsztat o 20% szybciej |
 
@@ -85,8 +85,8 @@ dostaje wypieczony ruch). Animacje Mixamo: FBX, *Without Skin* (albo ze skórą,
 
 **Broń i tarcze** (same modele, bez szkieletu; dopnę do dłoni):
 
-8. Mała okrągła tarcza pikiniera; długa pika (5–6 m) i duża tarcza halabardnika; kopia rycerza; tarcza
-   lekkiej jazdy; muszkiet; szabla.
+8. ~~Mała okrągła tarcza pikiniera; długa pika (5–6 m); kopia rycerza; tarcza lekkiej jazdy; muszkiet; szabla~~ —
+   są (30.11). Halabarda niepotrzebna: halabardników zastąpili lancknechci, ciężcy pikinierzy.
 
 **Budynki** (styl zgodny z obecnymi; ok. 2–10 tys. trójkątów, jeden materiał albo atlas):
 

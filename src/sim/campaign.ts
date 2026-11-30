@@ -315,7 +315,7 @@ function layFortress(world: World, c: CampaignState): void {
   for (const [id, n] of Object.entries(CAMPAIGN.fortressStock)) town.stock[id as ResourceId] += n;
   c.recruitNextS = CAMPAIGN.fortressRecruitEveryS;
   c.recruited = 0;
-  // Between the rings: crossbowmen and swordsmen in the gate yard, pikes and halberds in the side yards; the sally by the gate.
+  // Between the rings: crossbowmen and swordsmen in the gate yard, pikes in the side yards; the sally by the gate.
   const garrison = posted(world, CAMPAIGN.fortressGarrison, [[-30, front], [30, front], [-side, 0], [side, 0]]);
   c.campIds = garrison.ids;
   c.posts = garrison.posts;
@@ -474,7 +474,7 @@ export function setupCampaign(world: World, setup: CampaignSetup): CampaignState
     player.stock.iron += 40;
     player.stock.bread += 250;
     layFortress(world, c);
-    bringArmy(world, setup.carried, ['swordsmen', 'swordsmen', 'pikemen', 'halberdiers', 'crossbowmen', 'crossbowmen', 'heavyCavalry', 'heavyCavalry']);
+    bringArmy(world, setup.carried, ['swordsmen', 'swordsmen', 'pikemen', 'landsknechts', 'crossbowmen', 'crossbowmen', 'heavyCavalry', 'heavyCavalry']);
     // The siege train: guns for the gates, mortars for the walls.
     const facing = facingToEnemy(PLAYER);
     CAMPAIGN.siegeTrain.forEach((kind, i) => {

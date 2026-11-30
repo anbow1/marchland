@@ -21,7 +21,7 @@ zmień konfigurację (albo tekst w `tools/docs.ts`) i wygeneruj ponownie.*
 
 Docelowy skład: **milicja** (włócznia i tarcza, bez zbroi), **skórzane** (pikinierzy z piką i małą tarczą,
 łucznicy, kusznicy, lekka jazda z włócznią, mieczem i tarczą), **ciężkozbrojne** (miecznicy w pełnej zbroi z
-mieczem i tarczą, halabardnicy-lancknechci z długą piką i dużą tarczą, rycerze z kopią, mieczem i tarczą).
+mieczem i tarczą, lancknechci — ciężcy pikinierzy z długą piką i w półzbroi, bez tarczy, rycerze z kopią, mieczem i tarczą).
 Zbroja skórzana to towar „zbroje skórzane”, ciężka to „kolczugi” z płatnerza. Epoka 2 i 3 (zamek 4 i 5): muszkieterowie,
 kirasjerzy i dragoni, potem piechota liniowa, strzelcy i huzarzy — broń palna to „muszkiety” z rusznikarni i „proch”
 z prochowni. Broń na modelach to osobne modele (ASSETS.md): włócznia i okrągła tarcza (milicja), pika i tarcza (pikinierzy),
@@ -37,7 +37,7 @@ Cena obejmuje cały regiment. Atak / obrona to punkty; pancerz to część ciosu
 | **Pikinierzy** | skórzane | 1 | 12 | 50 zł + 12 zbroja skórzana, 12 broń | 30 | 6 / 7 | 20 % | 5 | 60 | 1.4 / 2.9 |
 | **Łucznicy** | skórzane | 1 | 12 | 50 zł + 12 zbroja skórzana, 12 łuk | 24 | 3 / 3 | 20 % | 3 | 50 | 1.4 / 3.1 |
 | **Miecznicy** | ciężkozbrojne | 2 | 12 | 90 zł + 12 broń, 12 kolczuga | 36 | 9 / 9 | 45 % | 7 | 75 | 1.4 / 2.6 |
-| **Halabardnicy** | ciężkozbrojne | 2 | 12 | 100 zł + 12 broń, 12 kolczuga | 34 | 9 / 7 | 40 % | 8 | 72 | 1.4 / 2.6 |
+| **Lancknechci** | ciężkozbrojne | 2 | 12 | 100 zł + 12 broń, 12 kolczuga | 34 | 9 / 8 | 50 % | 8 | 74 | 1.4 / 2.6 |
 | **Kusznicy** | skórzane | 2 | 12 | 80 zł + 12 drewno, 12 zbroja skórzana, 12 łuk | 26 | 4 / 5 | 20 % | 4 | 55 | 1.4 / 2.9 |
 | **Lekka jazda** | skórzane | 2 | 8 | 100 zł + 8 zbroja skórzana, 8 broń, 8 koń | 40 | 7 / 5 | 20 % | 6 | 65 | 3.6 / 8.5 |
 | **Rycerze** | ciężkozbrojne | 3 | 8 | 160 zł + 8 broń, 8 kolczuga, 8 koń | 52 | 10 / 9 | 45 % | 8 | 85 | 3.6 / 7.5 |
@@ -96,7 +96,7 @@ o 2 m ani gdy cel jest już w zasięgu. Zaprzęg idzie stępa albo kłusem; arma
 - **Pikinierzy** — Skórzana zbroja, pika i mała tarcza. Las pik zatrzymuje jazdę, zwłaszcza szarżę od czoła; od strzał chroni słabo. *(+8 do ataku przeciw jeździe; 35 % szans zatrzymania pocisku; zasięg broni 3 m)*
 - **Łucznicy** — Skórzana zbroja i łuk: daleki, szybki ostrzał lekko zbrojnych. W zwarciu giną; trzymać za linią.
 - **Miecznicy** — Ciężkozbrojni: pełna zbroja, miecz i tarcza. Wygrywają zwykłą walkę pieszą i znoszą ostrzał (strzały prawie nie szkodzą; na nich kusze). *(40 % szans zatrzymania pocisku)*
-- **Halabardnicy** — Ciężkozbrojni lancknechci: długa pika (3,4 m) i duża tarcza. Sięgają dalej niż każda piechota, zatrzymują jazdę i znoszą strzały; w prostej walce słabsi od mieczników. *(+8 do ataku przeciw jeździe; 45 % szans zatrzymania pocisku; zasięg broni 3.4 m)*
+- **Lancknechci** — Ciężcy pikinierzy na wzór szwajcarski: długa pika w obu rękach (zasięg 3,6 m) i półzbroja, bez tarczy. Sięgają dalej niż każda piechota i zatrzymują jazdę; od strzał chroni ich tylko zbroja; w prostej walce słabsi od mieczników. *(+9 do ataku przeciw jeździe; zasięg broni 3.6 m)*
 - **Kusznicy** — Skórzana zbroja i kusza: wolno ładują, bełt przebija zbroję: odpowiedź na ciężkozbrojnych. *(30 % szans zatrzymania pocisku)*
 - **Lekka jazda** — Skórzana zbroja, włócznia, miecz i tarcza. Najszybsza: zagony na wsie, strzelców i machiny, pościg za uciekającymi. *(szarża +8 do ataku, wstrząs 9; 20 % szans zatrzymania pocisku)*
 - **Rycerze** — Ciężkozbrojni rycerze: kopia do szarży, która łamie linię, potem miecz i tarcza. Nie na piki od czoła. *(szarża +13 do ataku, wstrząs 15; 35 % szans zatrzymania pocisku)*
@@ -121,11 +121,11 @@ tylko za to, czego jeszcze nie mają: ekwipunek nowego rodzaju minus ten, który
 oraz różnicę w złocie, jeśli nowy rodzaj jest droższy. Wydawanie broni trwa 20 s; oddział stoi.
 Wymagany poziom koszar jak przy werbunku.
 
-- **Milicja z tarczami** → Pikinierzy, Łucznicy, Miecznicy, Halabardnicy, Kusznicy, Muszkieterowie, Piechota liniowa, Strzelcy
-- **Pikinierzy** → Halabardnicy, Miecznicy, Muszkieterowie, Piechota liniowa
+- **Milicja z tarczami** → Pikinierzy, Łucznicy, Miecznicy, Lancknechci, Kusznicy, Muszkieterowie, Piechota liniowa, Strzelcy
+- **Pikinierzy** → Lancknechci, Miecznicy, Muszkieterowie, Piechota liniowa
 - **Łucznicy** → Kusznicy, Muszkieterowie, Strzelcy
-- **Miecznicy** → Halabardnicy, Muszkieterowie, Piechota liniowa
-- **Halabardnicy** → Miecznicy, Muszkieterowie, Piechota liniowa
+- **Miecznicy** → Lancknechci, Muszkieterowie, Piechota liniowa
+- **Lancknechci** → Miecznicy, Muszkieterowie, Piechota liniowa
 - **Kusznicy** → Muszkieterowie, Strzelcy
 - **Lekka jazda** → Rycerze, Dragoni, Huzarzy
 - **Rycerze** → Kirasjerzy, Huzarzy
@@ -139,9 +139,9 @@ Konni zostają konnymi, machin się nie przezbraja.
 
 ## 6. Kto kogo bije
 
-- **Piki i halabardy** zatrzymują **jazdę**; jazda nie szarżuje na nie od czoła.
+- **Piki** (pikinierzy, lancknechci) zatrzymują **jazdę**; jazda nie szarżuje na nie od czoła.
 - **Jazda** rozjeżdża **strzelców** i **machiny** oraz dobija uciekających.
-- **Strzelcy** wykrwawiają **pikinierów** i **halabardników** (brak tarcz); **kusze** biją **kolczugi**.
+- **Strzelcy** wykrwawiają **pikinierów** i **lancknechtów** (brak dużych tarcz); **kusze** biją **kolczugi**.
 - **Miecznicy** wygrywają z każdą piechotą w zwarciu i znoszą ostrzał za tarczą.
 - **Armaty** i **działa** biją na wprost: kula przebija każdą zbroję i toczy się przez kolumnę; **moździerz** stromym
   torem rozbija szyk za murem i burzy mury. Wszystkie bezradne, gdy wróg dojdzie — osłaniać piechotą.

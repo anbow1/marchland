@@ -74,7 +74,7 @@ What each is for:
 - **Iron Mine** — Digs iron ore from an ore outcrop. A timbered adit in a knoll of rock, rails, an ore tub and the ore heap.
 - **Smelter** — A bloomery: smelts iron ore into iron, burning timber as charcoal. A squat stone furnace, bellows, smoking charcoal and heaps of slag.
 - **Smithy** — Forges weapons from iron, burning timber. Open to the street: the glowing hearth and the anvil are seen from afar.
-- **Armourer** — Makes mail from iron for swordsmen, halberdiers and knights. Armour stands, a rack of polearms and shields in the town's colour outside.
+- **Armourer** — Makes mail from iron for swordsmen, landsknechts and knights. Armour stands, a rack of polearms and shields in the town's colour outside.
 - **Fletcher** — Makes bows and crossbows from timber.
 - **Stable** — Raises war horses on grain.
 - **Barracks** — Townspeople called up walk here, take their equipment and form a regiment. Its level decides which units can be trained.
@@ -200,7 +200,7 @@ Woodcutter's Lodge ──timber──► buildings, Sawmill ──planks──�
 Quarry ──stone──► buildings, roads, walls, gates, mortars, Powder Mill
 Iron Mine ──ore──► Smelter (+ timber) ──iron──► Smithy (+ timber) ──weapons──► every armed regiment
                                          ├─► Gun Foundry (+ timber, stone, powder) ──► cannon, mortars, falconets, culverins, horse guns, field guns
-                                         ├─► Armourer ──mail──► swordsmen, halberdiers, heavy cavalry
+                                         ├─► Armourer ──mail──► swordsmen, landsknechts, heavy cavalry
                                          └─► Gunsmith (+ timber) ──muskets──► musketeers, dragoons, line infantry, riflemen
 Powder Mill (2 timber + stone) ──powder──► every musket regiment and the second and third ages' guns
 Fletcher ──bows──► archers, crossbowmen

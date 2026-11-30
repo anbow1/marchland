@@ -28,7 +28,7 @@ jednostkowymi macierzami odwrotnymi kości i `bone.matrixWorld` ustawianym z `fr
 `loader/marchland-assets.js`. Gra robi to samo w shaderze: macierze wszystkich klatek leżą w teksturze
 (3 teksele RGBA na kość, wiersz na klatkę), każda instancja ma swój numer klatki (`docs/PLAYBOOK.md` §4).
 
-Broń żołnierzy (miecz, tarcza, halabarda, pika, łuk, kusza) jest **wpieczona w model** i jeździ na kościach
+Broń żołnierzy (miecz, tarcza, pika, łuk, kusza) jest **wpieczona w model** i jeździ na kościach
 `Sword_joint` / `Shield_joint` albo na dłoni. Narzędzia mieszczan (siekiera, młot) są wpieczone tak samo, a w
 klipach, w których ich nie ma, ich kość jest ściśnięta do zera.
 
@@ -99,7 +99,7 @@ Skany Poly Haven (CC0), po 1024 px: `color.jpg` (sRGB), `normal.jpg` (konwencja 
 | `props/wagon.json` | bryła (prop) | 1200 | — | — |
 | `soldiers/archer.json` | szkielet | 3477 | 24 | recoil (22), draw (31), block_1 (18), idle (154), walk (32), run (22), impact (22), death (118), death_1 (70) |
 | `soldiers/crossbowman.json` | szkielet | 3443 | 24 | recoil (36), draw (27), block_1 (18), idle (154), walk (40), run (22), impact (22), death (118), death_1 (70) |
-| `soldiers/halberdier.json` | szkielet | 3449 | 24 | upward_thrust (71), chop (37), greatslash (56), block_1 (18), idle (227), walk (34), run (22), impact (22), death (118), death_1 (70) |
+| `soldiers/landsknecht.json` | szkielet | 3500 | 24 | stab (99), block_1 (18), idle (227), walk (40), run (22), impact (22), death (118), death_1 (70) |
 | `soldiers/horse.json` | koń bez szkieletu (części) | 3591 | — | — |
 | `soldiers/knight.json` | ciało z częściami (limbs) | 3189 | — | jedna poza |
 | `soldiers/militia.json` | szkielet | 1683 | 24 | stab (99), block_1 (18), idle (227), walk (40), run (22), impact (22), death (118), death_1 (70) |

@@ -145,7 +145,7 @@ describe('the later ages', () => {
     run(world, REARM.seconds + 1);
     expect(r.kind).toBe('lineInfantry');
     // Every medieval kind has a way into a later age, the foot to the musket and the horse to the new horse.
-    for (const kind of ['pikemen', 'archers', 'swordsmen', 'halberdiers', 'crossbowmen', 'lightCavalry', 'heavyCavalry'] as const) {
+    for (const kind of ['pikemen', 'archers', 'swordsmen', 'landsknechts', 'crossbowmen', 'lightCavalry', 'heavyCavalry'] as const) {
       expect(REARM.paths[kind].some((to) => UNITS[to].barracksLevel >= 4)).toBe(true);
       for (const to of REARM.paths[kind]) expect(UNITS[to].cavalry).toBe(UNITS[kind].cavalry);
     }
@@ -171,13 +171,13 @@ describe('the later ages', () => {
       return sum / 3;
     };
     // Muskets beat the pike and the bow; the line beats the musket; the rifle the line; the cuirassier the
-    // musket and the halberd the cuirassier; the hussar rides down the archers.
+    // musket and the pike the cuirassier; the hussar rides down the archers.
     expect(edge('musketeers', 'pikemen')).toBeGreaterThan(0);
     expect(edge('musketeers', 'archers')).toBeGreaterThan(0);
     expect(edge('lineInfantry', 'musketeers')).toBeGreaterThan(0);
     expect(edge('riflemen', 'lineInfantry')).toBeGreaterThan(0);
     expect(edge('cuirassiers', 'musketeers')).toBeGreaterThan(0);
-    expect(edge('halberdiers', 'cuirassiers')).toBeGreaterThan(0);
+    expect(edge('landsknechts', 'cuirassiers')).toBeGreaterThan(0);
     expect(edge('hussars', 'archers')).toBeGreaterThan(0);
   });
 

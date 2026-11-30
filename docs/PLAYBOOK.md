@@ -199,7 +199,7 @@ Grubość drzewca jest skalowana osobno (najwyżej 7 cm), bo modele mają propor
 - **Wybór klatki** (`skinnedFrame`): upadek (klip śmierci, każdy żołnierz inny), cios trwający dokładnie
   między dwoma ciosami (długi przyspieszony), drgnięcie po trafieniu, marsz albo bieg zgrany z przebytą
   drogą (`travelM`, bez ślizgania), garda z tarczą, postawa z bronią wycelowaną we wroga, spoczynek z
-  przesuniętą fazą (szereg nie oddycha jednocześnie). **Klatka zasięgu** pikinierów i halabardników (szyk z
+  przesuniętą fazą (szereg nie oddycha jednocześnie). **Klatka zasięgu** pikinierów i lancknechtów (szyk z
   opuszczonymi pikami) jest wybierana przy wczytaniu: ta, w której grot jest najdalej z przodu i nie wyżej
   niż pierś.
 - **Koń i jeździec**: koń gra swoje klipy (galop powyżej 1,8 m/s, chód, postój, skubanie trawy co trzeciego

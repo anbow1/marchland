@@ -24,7 +24,7 @@ Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](..
 |---|---|---|
 | W0 | Pages ✔ (https://anbow1.github.io/marchland/ odświeża się po każdym pushu); Marchland.exe ✔ (27.11, https://github.com/anbow1/marchland/releases/tag/marchland-windows). Zostało: `anbow1/FPS` na prywatne, jeśli jeszcze nie jest | porządek |
 | W1 | ~~Działa z XVII w. i obsługa~~ — zrobione 27.11: falkonet, kolubryna (hongipo), działa konne (12-funtówka); obsługa z artylerzysty 1815 | — |
-| W2 | ~~Broń i tarcze~~ — zrobione 30.11 (pika, włócznia, kopia, szabla, dwie tarcze); brakuje jeszcze **halabardy** | halabardnicy mają halabardę z prostopadłościanów |
+| W2 | ~~Broń i tarcze~~ — zrobione 30.11 (pika, włócznia, kopia, szabla, dwie tarcze); halabarda niepotrzebna: halabardników zastąpili lancknechci z piką (30.11) | — |
 | W3 | **Budynki epok**: rusznikarnia, prochownia, ratusz, manufaktura (katedra ✔ 27.11); domy i warsztaty w wyglądzie epoki 2 i 3 | dziś bryły z kodu i podmiana materiałów |
 | W4 | ~~Kłus konia i przodek~~ — zrobione 30.11 (z mediveal-village) | — |
 | W5 | Pomiar na prawdziwym telefonie i karcie graficznej (przycisk Benchmark, gdy będzie) | liczby klatek są dziś z programowego GPU |

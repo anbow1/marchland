@@ -349,7 +349,7 @@ const pl: Strings = {
     ironMine: { name: 'Kopalnia', about: 'Ruda żelaza dla huty. Musi stać przy rudonośnej skale.' },
     smelter: { name: 'Huta', about: 'Wytapia żelazo z rudy w dymarce, paląc drewno.' },
     smithy: { name: 'Kuźnia', about: 'Kuje broń z żelaza, pali drewnem.' },
-    armourer: { name: 'Płatnerz', about: 'Kolczugi dla mieczników, halabardników i rycerstwa.' },
+    armourer: { name: 'Płatnerz', about: 'Kolczugi i półzbroje dla mieczników, lancknechtów i rycerstwa.' },
     fletcher: { name: 'Łuczarz', about: 'Łuki i kusze z drewna.' },
     stable: { name: 'Stajnia', about: 'Hoduje konie; karmi je zbożem.' },
     tower: { name: 'Wieża strażnicza', about: 'Kamienna wieża na najwyżej 4 łuczników albo kuszników: strzelają z góry dalej niż z ziemi. Zaznacz strzelców i kliknij wieżę prawym przyciskiem. Można ją postawić wszędzie, np. przy dalekiej kopalni.' },
@@ -360,7 +360,7 @@ const pl: Strings = {
     pikemen: { name: 'Pikinierzy', about: 'Skórzana zbroja, pika i mała tarcza. Stojąc w szyku, zatrzymują szarżę jazdy; od strzał chroni ich niewiele.' },
     archers: { name: 'Łucznicy', about: 'Skórzana zbroja i łuk: strzelają na 80 m. W zwarciu giną.' },
     swordsmen: { name: 'Miecznicy', about: 'Ciężkozbrojni: pełna zbroja, miecz i tarcza. Wygrywają prostą walkę piechoty i znoszą ostrzał.' },
-    halberdiers: { name: 'Halabardnicy', about: 'Ciężkozbrojni lancknechci: długa pika i duża tarcza. Sięgają dalej niż każda piechota, zatrzymują konie i znoszą strzały.' },
+    landsknechts: { name: 'Lancknechci', about: 'Ciężcy pikinierzy na wzór szwajcarski: pięciometrowa pika w obu rękach i półzbroja, bez tarczy. Sięgają dalej niż każda piechota i zatrzymują konie; od strzał chroni ich tylko zbroja.' },
     crossbowmen: { name: 'Kusznicy', about: 'Skórzana zbroja i kusza: wolno napinają, strzelają płasko na 70 m; bełt przebija zbroję.' },
     lightCavalry: { name: 'Lekka jazda', about: 'Skórzana zbroja, włócznia, miecz i tarcza na szybkim koniu. Na łuczników, machiny i w pościg; nie na piki.' },
     heavyCavalry: { name: 'Rycerze', about: 'Ciężkozbrojni rycerze: kopia do szarży, która łamie szyk, potem miecz i tarcza.' },
@@ -447,7 +447,7 @@ const pl: Strings = {
     {
       title: 'Trybut',
       briefing:
-        'Najeźdźca stanął obozem za rzeką: dwustu ludzi, ciężka jazda, miecznicy, halabardnicy i kusznicy. Żąda trybutu: 600 złota, 200 chleba i 40 sztuk broni w ciągu 30 minut. Zapłać, a odejdzie. Jeśli nie zapłacisz, uderzy na miasto. Obronisz je za murem z wieżami obsadzonymi kusznikami, z kusznikami, moździerzami i działem za plecami piechoty: z trudem i kosztem strat. W otwartym polu potrzeba armii równej jego. Wygrywasz, gdy wszystkie jego oddziały uciekają przez 3 minuty. Broń trzeba zamówić w zakładce Produkcja, bo kuźnia czeka na zamówienie. Trybut wpłacasz przyciskiem na pasku u góry. Druga gwiazdka: w chwili zapłaty masz co najmniej 4 oddziały.',
+        'Najeźdźca stanął obozem za rzeką: dwustu ludzi, ciężka jazda, miecznicy, lancknechci i kusznicy. Żąda trybutu: 600 złota, 200 chleba i 40 sztuk broni w ciągu 30 minut. Zapłać, a odejdzie. Jeśli nie zapłacisz, uderzy na miasto. Obronisz je za murem z wieżami obsadzonymi kusznikami, z kusznikami, moździerzami i działem za plecami piechoty: z trudem i kosztem strat. W otwartym polu potrzeba armii równej jego. Wygrywasz, gdy wszystkie jego oddziały uciekają przez 3 minuty. Broń trzeba zamówić w zakładce Produkcja, bo kuźnia czeka na zamówienie. Trybut wpłacasz przyciskiem na pasku u góry. Druga gwiazdka: w chwili zapłaty masz co najmniej 4 oddziały.',
     },
     {
       title: 'Obóz za rzeką',
@@ -457,7 +457,7 @@ const pl: Strings = {
     {
       title: 'Odbicie osady',
       briefing:
-        'W czasie wojny wróg zajął Twoją osadę: wieś w środku doliny. Trzymają ją cztery pełne oddziały (miecznicy, pikinierzy, halabardnicy, kusznicy), a przed wsią stoi wieża strażnicza z czterema kusznikami. Zbierz wojsko i odbij ją: osada jest Twoja, gdy Twój oddział stoi 20 s na rynku, a w promieniu 30 m nie ma wroga. W 12. minucie od skraju mapy nadejdzie odsiecz: ciężka jazda, miecznicy i kusznicy. Jeśli zastanie osadę w rękach swoich, po 3 minutach wszyscy ruszą na Twoje miasto. Druga gwiazdka: osada odbita przed nadejściem odsieczy.',
+        'W czasie wojny wróg zajął Twoją osadę: wieś w środku doliny. Trzymają ją cztery pełne oddziały (miecznicy, pikinierzy, lancknechci, kusznicy), a przed wsią stoi wieża strażnicza z czterema kusznikami. Zbierz wojsko i odbij ją: osada jest Twoja, gdy Twój oddział stoi 20 s na rynku, a w promieniu 30 m nie ma wroga. W 12. minucie od skraju mapy nadejdzie odsiecz: ciężka jazda, miecznicy i kusznicy. Jeśli zastanie osadę w rękach swoich, po 3 minutach wszyscy ruszą na Twoje miasto. Druga gwiazdka: osada odbita przed nadejściem odsieczy.',
     },
     {
       title: 'Odbudowa i wielka armia',
@@ -675,11 +675,11 @@ const pl: Strings = {
     militia: 'Tania obrona domu. Słaba na każde regularne wojsko.',
     pikemen: 'Dobrzy na: jazdę. Słabi na: łuczników, kuszników, mieczników.',
     archers: 'Dobrzy na: piechotę bez tarcz z daleka. Słabi na: jazdę, kuszników.',
-    swordsmen: 'Dobrzy na: pikinierów, łuczników wręcz. Słabi na: halabardników, kuszników.',
-    halberdiers: 'Dobrzy na: jazdę, mieczników. Słabi na: łuczników i kuszników.',
+    swordsmen: 'Dobrzy na: pikinierów, łuczników wręcz. Słabi na: lancknechtów, kuszników.',
+    landsknechts: 'Dobrzy na: jazdę, mieczników. Słabi na: łuczników i kuszników.',
     crossbowmen: 'Dobrzy na: opancerzonych (kolczuga). Słabi na: lekką jazdę.',
-    lightCavalry: 'Dobra na: strzelców, machiny, uciekających. Słaba na: pikinierów, halabardników.',
-    heavyCavalry: 'Dobra na: mieczników, strzelców. Słaba na: pikinierów, halabardników, kuszników.',
+    lightCavalry: 'Dobra na: strzelców, machiny, uciekających. Słaba na: pikinierów, lancknechtów.',
+    heavyCavalry: 'Dobra na: mieczników, strzelców. Słaba na: pikinierów, lancknechtów, kuszników.',
     cannon: 'Dobre na: oddziały z daleka, mury i budynki. Słabe na: każdego, kto podejdzie blisko.',
     mortar: 'Dobry na: mury, budynki, zbite szyki. Słaby na: wszystko z bliska.',
     falconets: 'Dobre na: piechotę w szyku, strzelców. Słabe na: mury, jazdę z bliska.',
@@ -810,7 +810,7 @@ const en: Strings = {
     ironMine: { name: 'Iron mine', about: 'Ore for the smelter. Must stand by an ore outcrop.' },
     smelter: { name: 'Smelter', about: 'Smelts iron from ore in a bloomery, burning wood.' },
     smithy: { name: 'Smithy', about: 'Forges weapons from iron, burning wood.' },
-    armourer: { name: 'Armourer', about: 'Mail for swordsmen, halberdiers and knights.' },
+    armourer: { name: 'Armourer', about: 'Mail for swordsmen, landsknechts and knights.' },
     fletcher: { name: 'Fletcher', about: 'Bows and crossbows from wood.' },
     stable: { name: 'Stable', about: 'Breeds horses on grain.' },
     tower: { name: 'Watchtower', about: 'A stone tower for up to 4 archers or crossbowmen, who shoot further from its top. Select shooters and right-click the tower. It can stand anywhere, by a far mine for one.' },
@@ -821,7 +821,7 @@ const en: Strings = {
     pikemen: { name: 'Pikemen', about: 'Leather armour, a pike and a small shield. Standing in formation they stop a cavalry charge; little keeps arrows off them.' },
     archers: { name: 'Archers', about: 'Shoot to 80 m. Die in melee.' },
     swordsmen: { name: 'Swordsmen', about: 'Heavy foot: full armour, sword and shield. They win a straight fight on foot and stand under shot.' },
-    halberdiers: { name: 'Halberdiers', about: 'Heavy landsknechts: a long pike and a large shield. They outreach any foot, stop horses and stand under arrows.' },
+    landsknechts: { name: 'Landsknechts', about: 'Heavy pikemen in the Swiss manner: a five-metre pike in both hands and half-armour, no shield. They outreach any foot and stop horses; only their armour keeps off arrows.' },
     crossbowmen: { name: 'Crossbowmen', about: 'Slow to span, flat-shooting to 70 m; a bolt goes through mail.' },
     lightCavalry: { name: 'Light cavalry', about: 'Leather armour, spear, sword and shield on a fast horse. For archers, engines and pursuit; not for pikes.' },
     heavyCavalry: { name: 'Knights', about: 'Heavy knights: a lance for the charge that breaks a line, then sword and shield.' },
@@ -908,7 +908,7 @@ const en: Strings = {
     {
       title: 'Tribute',
       briefing:
-        'The invader has camped across the river: two hundred men, knights, swordsmen, halberdiers and crossbowmen. He demands a tribute: 600 gold, 200 bread and 40 weapons within 30 minutes. Pay, and he goes. If you do not, he falls on the town. A wall with watchtowers manned by crossbowmen, with crossbows, mortars and a gun behind the foot, holds it, hardly and at a price; in the open field you need an army as large as his. You win when all his regiments have been fleeing for 3 minutes. Weapons must be ordered on the Production tab: the smithy waits for an order. Pay with the button on the bar at the top. Second star: four regiments or more when you pay.',
+        'The invader has camped across the river: two hundred men, knights, swordsmen, landsknechts and crossbowmen. He demands a tribute: 600 gold, 200 bread and 40 weapons within 30 minutes. Pay, and he goes. If you do not, he falls on the town. A wall with watchtowers manned by crossbowmen, with crossbows, mortars and a gun behind the foot, holds it, hardly and at a price; in the open field you need an army as large as his. You win when all his regiments have been fleeing for 3 minutes. Weapons must be ordered on the Production tab: the smithy waits for an order. Pay with the button on the bar at the top. Second star: four regiments or more when you pay.',
     },
     {
       title: 'The camp across the river',
@@ -918,7 +918,7 @@ const en: Strings = {
     {
       title: 'The settlement retaken',
       briefing:
-        'In the war the enemy took your settlement, the village in the middle of the valley. Four full regiments hold it (swordsmen, pikemen, halberdiers, crossbowmen), and a watchtower with four crossbowmen stands before it. Raise an army and take it back: it is yours when a regiment of yours stands 20 s on its market with no enemy within 30 m. In the 12th minute his relief comes from the edge of the map: heavy horse, swordsmen and crossbowmen. If it finds the settlement still his, after 3 minutes they all march on your town. Second star: the settlement taken before the relief comes.',
+        'In the war the enemy took your settlement, the village in the middle of the valley. Four full regiments hold it (swordsmen, pikemen, landsknechts, crossbowmen), and a watchtower with four crossbowmen stands before it. Raise an army and take it back: it is yours when a regiment of yours stands 20 s on its market with no enemy within 30 m. In the 12th minute his relief comes from the edge of the map: heavy horse, swordsmen and crossbowmen. If it finds the settlement still his, after 3 minutes they all march on your town. Second star: the settlement taken before the relief comes.',
     },
     {
       title: 'Rebuilding and a great army',
@@ -1136,11 +1136,11 @@ const en: Strings = {
     militia: 'Cheap home defence. Poor against any regular troops.',
     pikemen: 'Good against: horse. Poor against: archers, crossbowmen, swordsmen.',
     archers: 'Good against: foot without shields, from afar. Poor against: horse, crossbowmen.',
-    swordsmen: 'Good against: pikemen, archers in melee. Poor against: halberdiers, crossbowmen.',
-    halberdiers: 'Good against: horse, swordsmen. Poor against: archers and crossbowmen.',
+    swordsmen: 'Good against: pikemen, archers in melee. Poor against: landsknechts, crossbowmen.',
+    landsknechts: 'Good against: horse, swordsmen. Poor against: archers and crossbowmen.',
     crossbowmen: 'Good against: armoured men (mail). Poor against: light horse.',
-    lightCavalry: 'Good against: shooters, engines, men running away. Poor against: pikemen, halberdiers.',
-    heavyCavalry: 'Good against: swordsmen, shooters. Poor against: pikemen, halberdiers, crossbowmen.',
+    lightCavalry: 'Good against: shooters, engines, men running away. Poor against: pikemen, landsknechts.',
+    heavyCavalry: 'Good against: swordsmen, shooters. Poor against: pikemen, landsknechts, crossbowmen.',
     cannon: 'Good against: regiments from afar, buildings. Poor against: anyone who comes close.',
     mortar: 'Good against: walls, buildings, packed ranks. Poor against: anything close.',
     falconets: 'Good against: infantry in formation, shooters. Poor against: walls, cavalry close up.',

@@ -136,7 +136,7 @@ ruda, żelazo, broń, kolczugi, łuki, konie). Każdy to ikona, nazwa i liczba w
 Nad chorągwią każdego oddziału (swojego i wroga) wisi karta:
 
 - **znak rodzaju** na tle barwy strony (ramka też w barwie strony): ⛨ milicja, ↟ pikinierzy, ➶ łucznicy,
-  ⚔ miecznicy, ⚒ halabardnicy, ⌖ kusznicy, ♞ lekka jazda, ♛ rycerze (ciężka jazda), ⇶ armata, ☄ moździerz;
+  ⚔ miecznicy, ⇞ lancknechci, ⌖ kusznicy, ♞ lekka jazda, ♛ rycerze (ciężka jazda), ⇶ armata, ☄ moździerz;
 - **gwiazdki** doświadczenia (★ zaprawieni, ★★ weterani);
 - **pasek siły** (żywi / skład początkowy) w kolorze morale: zielony — dobrze, żółty — słabnie, czerwony —
   bliski ucieczki; karta oddziału, który ucieka, jest przygaszona, a pasek szary;
@@ -270,7 +270,7 @@ szybsze strzały łuczników z murów i wyższe koszary (60 s budowy).
 - **Połącz** (kampania): przy dwóch lub więcej oddziałach tego samego rodzaju.
 - **Tempo:** Marsz · Bieg. **Szeregi:** 2 · 3 · 4 · 6 (piechota). **Szyk:** Prostokąt · Klin (jazda) ·
   Luźny (piechota). **Postawa:** Zwykła · Tarcze (milicja, pikinierzy, miecznicy, kusznicy) · Ściana pik
-  (pikinierzy, halabardnicy). **Strzelanie:** Dowolne · Na rozkaz (strzelcy i działa).
+  (pikinierzy, lancknechci). **Strzelanie:** Dowolne · Na rozkaz (strzelcy i działa).
 - Jeden zaznaczony oddział: **Uzupełnij** (koszt i ilu brakuje) i **Przezbrój** (na co, koszt; tylko przy
   koszarach).
 - Działa: notka, jak nimi strzelać.
@@ -502,7 +502,7 @@ różnicę sprzętu i po kilku sekundach zmienia rodzaj („przezbraja się → 
 | warsztaty i zbieracze (tempo cyklu) | × 1 | × 1,6 | × 2,3 | × 2,9 | × 3,5 |
 | chata (mieszkańców) | 8 | 12 | 16 | 20 | 24 |
 | zagroda, winnica (obrabianych pasków pola) | 4 | 8 | 12 | 12 | 12 |
-| koszary (milicja szkoli się przy zamku, bez koszar) | pikinierzy, łucznicy | + miecznicy, halabardnicy, kusznicy, lekka jazda | + rycerze | + muszkieterowie, kirasjerzy, dragoni | + piechota liniowa, strzelcy, huzarzy |
+| koszary (milicja szkoli się przy zamku, bez koszar) | pikinierzy, łucznicy | + miecznicy, lancknechci, kusznicy, lekka jazda | + rycerze | + muszkieterowie, kirasjerzy, dragoni | + piechota liniowa, strzelcy, huzarzy |
 | ludwisarnia | armata | + moździerz | — | + falkonety, kolubryny | + działa konne, armaty polowe |
 | targ (sprzedaż / kupno, % wartości) | 60 / 160 | 68 / 145 | 76 / 132 | 82 / 122 | 88 / 114 |
 | kaplica (morale wszystkich oddziałów) | +6 | +8 | +10 | +12 | +14 |
@@ -582,7 +582,7 @@ i przy wozach chodzą i skubią trawę.
 ### 8.2 Żołnierze
 
 Postój (każdy w innej fazie), marsz i bieg (dopasowane do prędkości, bez ślizgania stóp), cios (miecz:
-cięcie; pika i milicja: pchnięcie; halabarda: trzy różne ciosy rozdane po szeregach), zastawa tarczą (postawa
+cięcie; pika (pikinierzy, lancknechci) i milicja: pchnięcie), zastawa tarczą (postawa
 „Tarcze”), broń wysunięta (ściana pik, gotowość do walki), trafienie, dwie różne śmierci. Łucznik: naciąganie
 przed strzałem i łuk w spoczynku; kusznik: podniesienie do strzału i opuszczenie. Jazda: koń (postój, stęp,
 galop, skubanie trawy, upadek) z jeźdźcem w siodle. Strzały i bełty lecą łukiem i wbijają się w ziemię.
