@@ -57,7 +57,7 @@ interface Kit {
   tunic: number;
   head: 'none' | 'hat' | 'helmet' | 'hood';
   mail: boolean;
-  weapon: 'spear' | 'pike' | 'halberd' | 'sword' | 'bow' | 'crossbow' | 'lance' | 'none';
+  weapon: 'spear' | 'pike' | 'halberd' | 'sword' | 'bow' | 'crossbow' | 'musket' | 'lance' | 'none';
   shield: boolean;
 }
 
@@ -204,6 +204,21 @@ function arms(f: Figure, kit: Kit, y0: number, limb: (part: Part) => Part): void
     b.box(-0.33, y0 + 0.62, -0.2, 0.012, 1.5, 0.012, STRAW);
     f.cloth();
     b.box(0.1, hip + 0.1, 0.19, 0.14, 0.6, 0.12, LEATHER);
+  } else if (kit.weapon === 'musket') {
+    // A musket or carbine held at the port across the chest: a long steel barrel on a wooden stock, the butt low
+    // at the right hip and the muzzle up past the left shoulder.
+    f.cloth();
+    for (let i = 0; i < 6; i++) {
+      const t = i / 5;
+      b.box(0.18 - 0.36 * t, hip + 0.05 + 0.75 * t, -0.2, 0.07, 0.16, 0.07, WOOD);
+    }
+    f.steel();
+    for (let i = 0; i < 6; i++) {
+      const t = i / 5;
+      b.box(0.1 - 0.42 * t, hip + 0.45 + 0.88 * t, -0.24, 0.035, 0.18, 0.035, STEEL);
+    }
+    f.cloth();
+    b.box(0.12, hip + 0.05, 0.19, 0.16, 0.3, 0.12, LEATHER);
   } else if (kit.weapon === 'crossbow') {
     // Held level at the chest: the stock points forward, the bow lies across it.
     f.cloth();
@@ -339,12 +354,12 @@ const KITS: Record<Exclude<UnitKind, GunKind>, Kit> = {
   crossbowmen: { tunic: TUNIC_GREEN, head: 'helmet', mail: false, weapon: 'crossbow', shield: false },
   lightCavalry: { tunic: LEATHER, head: 'helmet', mail: false, weapon: 'spear', shield: true },
   heavyCavalry: { tunic: LEATHER, head: 'helmet', mail: true, weapon: 'lance', shield: true },
-  // The later ages, until their own models come: the nearest medieval kit (a crossbow stands for a musket).
-  musketeers: { tunic: LEATHER, head: 'hood', mail: false, weapon: 'crossbow', shield: false },
+  // The later ages (their figures from code until a model loads, and the dragoons' carbine on their own rider).
+  musketeers: { tunic: LEATHER, head: 'hood', mail: false, weapon: 'musket', shield: false },
   cuirassiers: { tunic: LEATHER, head: 'helmet', mail: true, weapon: 'sword', shield: false },
-  dragoons: { tunic: TUNIC_GREEN, head: 'hood', mail: false, weapon: 'crossbow', shield: false },
-  lineInfantry: { tunic: TUNIC_BROWN, head: 'hood', mail: false, weapon: 'spear', shield: false },
-  riflemen: { tunic: TUNIC_GREEN, head: 'hood', mail: false, weapon: 'crossbow', shield: false },
+  dragoons: { tunic: TUNIC_GREEN, head: 'hood', mail: false, weapon: 'musket', shield: false },
+  lineInfantry: { tunic: TUNIC_BROWN, head: 'hood', mail: false, weapon: 'musket', shield: false },
+  riflemen: { tunic: TUNIC_GREEN, head: 'hood', mail: false, weapon: 'musket', shield: false },
   hussars: { tunic: TUNIC_BROWN, head: 'hood', mail: false, weapon: 'sword', shield: false },
 };
 

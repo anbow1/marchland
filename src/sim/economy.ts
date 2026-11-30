@@ -1,4 +1,4 @@
-import { ARMY, BUILDINGS, DEMOLISH_REFUND, GREAT, FIELDS, FOOD, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_COST, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PEOPLE, TOWN, TRANSPORT, UNITS, UPGRADE_SECONDS, VINES, WINE } from '../config.ts';
+import { ARMY, BUILDINGS, CHAPEL, DEMOLISH_REFUND, GREAT, FIELDS, FOOD, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_COST, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PEOPLE, TOWER, TOWN, TRANSPORT, UNITS, UPGRADE_SECONDS, VINES, WINE } from '../config.ts';
 import { type BuildingKind, type CommandResult, type Cost, RESOURCE_IDS, type ResourceId, type Side, type Stock, type UnitKind, WORKLESS } from './types.ts';
 
 // A town's economy. The keep is the storehouse (`stock`); every building has
@@ -135,7 +135,7 @@ export interface Town {
   /** The computer's difficulty handicap; 1 for the player. */
   productionFactor: number;
   /** Which great buildings stand finished (GREAT), worked out each step: absent in old saves. */
-  great?: { cathedral: boolean; townHall: boolean; manufactory: boolean };
+  great?: { cathedral: boolean; townHall: boolean; manufactory: boolean; cathedralLevel?: number; townHallLevel?: number; manufactoryLevel?: number };
   goldRemainder: number;
   /** Townspeople now serving as soldiers: they still count against the houses' room. */
   underArms: number;
@@ -632,20 +632,59 @@ function construct(town: Town, b: Building, plot: number, dtSeconds: number): vo
 function noteGreat(town: Town): void {
   const great = (town.great ??= { cathedral: false, townHall: false, manufactory: false });
   great.cathedral = great.townHall = great.manufactory = false;
+  great.cathedralLevel = great.townHallLevel = great.manufactoryLevel = 0;
   for (const b of town.plots) {
-    if (!b || b.constructionLeftS > 0 || b.ruin) continue;
-    if (b.kind === 'cathedral') great.cathedral = true;
-    else if (b.kind === 'townHall') great.townHall = true;
-    else if (b.kind === 'manufactory') great.manufactory = true;
+    if (!b || b.ruin) continue;
+    // Standing, or being raised (it works at its old level meanwhile).
+    const level = b.constructionLeftS > 0 ? b.level - 1 : b.level;
+    if (level < 1) continue;
+    if (b.kind === 'cathedral') {
+      great.cathedral = true;
+      great.cathedralLevel = level;
+    } else if (b.kind === 'townHall') {
+      great.townHall = true;
+      great.townHallLevel = level;
+    } else if (b.kind === 'manufactory') {
+      great.manufactory = true;
+      great.manufactoryLevel = level;
+    }
   }
+}
+
+/** The best standing level of a kind in the town (one being raised counts at its old level); 0 with none. */
+export function bestLevel(town: Town, kind: BuildingKind): number {
+  let best = 0;
+  for (const b of town.plots) {
+    if (!b || b.kind !== kind || b.ruin) continue;
+    const level = b.constructionLeftS > 0 ? b.level - 1 : b.level;
+    if (level > best) best = level;
+  }
+  return best;
+}
+
+/** Men a watchtower holds: one more for each level above the first. */
+export function towerPlaces(b: Building): number {
+  return TOWER.maxGarrison + TOWER.garrisonPerLevel * (b.level - 1);
+}
+
+/** The cathedral's morale for every regiment of the town: more for each level above the first; 0 without one. */
+export function cathedralMorale(town: Town): number {
+  const level = town.great?.cathedralLevel ?? (town.great?.cathedral ? 1 : 0);
+  return level > 0 ? GREAT.cathedralMorale + GREAT.cathedralMoralePerLevel * (level - 1) : 0;
+}
+
+/** The chapel's morale: the best chapel's level; 0 without one. */
+export function chapelMorale(town: Town): number {
+  const level = bestLevel(town, 'chapel');
+  return level > 0 ? CHAPEL.morale + CHAPEL.perLevel * (level - 1) : 0;
 }
 
 /** A workshop's pace from the great buildings: the town hall's gold (the houses' tax), the manufactory's workshops. */
 export function greatFactor(town: Town, kind: BuildingKind): number {
   const great = town.great;
   if (!great) return 1;
-  if (kind === 'house') return great.townHall ? GREAT.townHallGoldFactor : 1;
-  return great.manufactory ? GREAT.manufactoryProductionFactor : 1;
+  if (kind === 'house') return great.townHall ? GREAT.townHallGoldFactor + GREAT.townHallGoldPerLevel * ((great.townHallLevel ?? 1) - 1) : 1;
+  return great.manufactory ? GREAT.manufactoryProductionFactor + GREAT.manufactoryPerLevel * ((great.manufactoryLevel ?? 1) - 1) : 1;
 }
 
 export function stepEconomy(town: Town, dtSeconds: number, soldiers: number): void {

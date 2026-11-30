@@ -225,15 +225,15 @@
  },
  "windmill:1": {
   "file": "windmill_1.glb",
-  "triangles": 4788
+  "triangles": 6548
  },
  "windmill:2": {
   "file": "windmill_2.glb",
-  "triangles": 4876
+  "triangles": 6636
  },
  "windmill:3": {
   "file": "windmill_3.glb",
-  "triangles": 4964
+  "triangles": 6724
  },
  "winery:1": {
   "file": "winery_1.glb",

@@ -10,6 +10,8 @@ from parts import (ASHLAR, BARK, BEAM, BOARDS, BOARDS_DARK, BREAD, CHARCOAL, CLO
                    lean_to, log, log_stack, roof, sack, sawhorse, stump, window)
 
 ROCK = "rock"
+SAILCLOTH = "plaster#f4ead6"
+ROPE = "beam#b8a07a"
 
 
 def house(k, level):
@@ -179,8 +181,16 @@ def windmill(k, level):
         for j in range(12):
             z = 1.4 + (length - 1.4) * j / 11
             s.beam((-0.1, 0, z), (1.5, 0, z), 0.06, 0.06, BEAM)
-        # Canvas spread on the lattice.
-        s.slab([(0.1, 0.06, 1.5), (1.4, 0.06, 1.5), (1.4, 0.06, length - 0.1), (0.1, 0.06, length - 0.1)], 0.02, CLOTH)
+        # Canvas spread on the lattice: a weave (plaster's grain, bleached) on both faces.
+        s.slab([(0.1, 0.06, 1.5), (1.4, 0.06, 1.5), (1.4, 0.06, length - 0.1), (0.1, 0.06, length - 0.1)], 0.02, SAILCLOTH)
+        # The back: the stocks' rails and every other bar seen through, and the reef lines tying the canvas.
+        for rail in (0.35, 1.45):
+            s.beam((rail, 0.11, 1.4), (rail, 0.11, length), 0.07, 0.05, BEAM)
+        for j in range(0, 12, 2):
+            z = 1.4 + (length - 1.4) * j / 11
+            s.beam((0.0, 0.11, z), (1.5, 0.11, z), 0.05, 0.04, BEAM)
+        for x in (0.75, 1.1):
+            s.beam((x, 0.1, 1.6), (x, 0.1, length - 0.2), 0.02, 0.02, ROPE)
         s.move_since(m, Matrix.Rotation(a, 4, "Y"))
     s.cylinder(0, 0, -0.45, 0.45, 0.45, 0.9, 10, BEAM)
     return {"sails": (s, hub)}

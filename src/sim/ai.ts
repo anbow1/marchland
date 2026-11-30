@@ -1,8 +1,8 @@
-import { AI, AI_CHARACTERS, BUILDINGS, MARKET, type AiCharacter, AI_TUNING, DEFENCE, GATE, KEEP_LEVELS, POINTS, REARM, ROADS, TOWER, UNITS } from '../config.ts';
+import { AI, AI_CHARACTERS, BUILDINGS, MARKET, type AiCharacter, AI_TUNING, DEFENCE, GATE, KEEP_LEVELS, POINTS, REARM, ROADS, UNITS } from '../config.ts';
 import { squareAt } from './streets.ts';
 import { layTrack, pruneTracks, streetLaid, streetPlan, trackCells, trackFor } from './streetNet.ts';
 import { cmdAttackBuilding, cmdAttackRegiment, cmdBuild, cmdBuildStreet, streetCost, cmdTrade, cmdBuildGate, cmdBuildWall, cmdGarrison, cmdMove, cmdMoveGroup, cmdRearm, cmdRecruit, cmdReinforce, cmdStance, cmdUpgrade, cmdUpgradeKeep, cmdUpgradeTransport, lotPrice, missingMen, rearmCost, reinforceCost } from './commands.ts';
-import { barracksLevel, canAffordBuilding, eraOf, peopleFor, type Town } from './economy.ts';
+import { barracksLevel, bestLevel, canAffordBuilding, eraOf, peopleFor, towerPlaces, type Town } from './economy.ts';
 import { freePeople } from './people.ts';
 import { planSite } from './sitePlanner.ts';
 import { isArcher, isEngaged, type Regiment } from './regiment.ts';
@@ -219,7 +219,7 @@ function buyForKeep(world: World, ai: AiState): boolean {
   for (const good of RESOURCE_IDS) {
     if (good === 'gold' || town.stock[good] >= (cost[good] ?? 0)) continue;
     // Never into the gold the keep itself needs.
-    if (town.stock.gold - lotPrice(good, true) < (cost.gold ?? 0)) return false;
+    if (town.stock.gold - lotPrice(good, true, bestLevel(town, 'market')) < (cost.gold ?? 0)) return false;
     return cmdTrade(world, ai.side, good, true) === 'ok';
   }
   return false;
@@ -234,7 +234,7 @@ function keepPriceInGold(town: Town): number {
   for (const good of RESOURCE_IDS) {
     if (good === 'gold') continue;
     const short = (cost[good] ?? 0) - town.stock[good];
-    if (short > 0) gold += Math.ceil(short / MARKET.lot) * lotPrice(good, true);
+    if (short > 0) gold += Math.ceil(short / MARKET.lot) * lotPrice(good, true, bestLevel(town, 'market'));
   }
   return gold;
 }
@@ -612,7 +612,7 @@ function manTowers(world: World, ai: AiState, home: readonly Regiment[]): void {
   const town = world.towns[ai.side];
   for (let plot = 0; plot < town.plots.length; plot++) {
     const b = town.plots[plot];
-    if (!b || b.kind !== 'tower' || b.constructionLeftS > 0 || b.garrison >= TOWER.maxGarrison) continue;
+    if (!b || b.kind !== 'tower' || b.constructionLeftS > 0 || b.garrison >= towerPlaces(b)) continue;
     for (const r of home) {
       if (r.def.missileRangeM <= 0 || r.def.engine || r.garrisonPlot >= 0) continue;
       if (b.garrisonKind !== null && b.garrisonKind !== r.kind) continue;

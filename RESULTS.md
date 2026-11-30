@@ -5,6 +5,31 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-11-30 · Uwagi właściciela, cz. 1: budowanie, zamówienia, wieże, poziomy, zasięgi
+
+- **Podgląd budynku** pokazuje zajmowany kwadrat i żółty znacznik wejścia, obracane razem z budynkiem.
+- **Siatka** tylko ustawia budynek; nie kładzie już sama ulicy.
+- **Menu budowy:** licznik na przycisku (stoi / +w budowie).
+- **Zamek** stoi równo z siatką; wokół niego brukowany plac (kwadrat w kolorze ulic).
+- **Łopaty wiatraka:** płótno z fakturą, od tyłu listwy i linki.
+- **Górny pasek:** muszkiety i proch.
+- **Rusznikarnia i prochownia** gracza czekają na zamówienie (zaczynają od zera), jak inne warsztaty broni.
+- **Zamawianie uzbrojenia:** karty jednostek z ikonami sprzętu i licznikami zamówień; klik dodaje oddział.
+- **Wieże:** obsadzają je też muszkieterowie i strzelcy. Przyczyna kłopotu: reguła „jeden rodzaj naraz” odrzucała
+  ich, gdy w wieży byli kusznicy. Teraz nowi zmieniają starą załogę.
+- **Poziomy budynków coś dają:**
+  - targ: rozpiętość kursu od 60/160% do 88/114% wartości;
+  - kaplica: +2 morale na poziom;
+  - katedra: +2 morale na poziom;
+  - studnia: +10 m zasięgu na poziom;
+  - wieża: +1 miejsce i +4 m zasięgu na poziom;
+  - ratusz: +5% złota na poziom;
+  - manufaktura: +5% tempa na poziom.
+- **Zasięg po zaznaczeniu:** przerywany okrąg dla strzelców, klin ±15° dla dział.
+- **Dragoni** mają w zestawie karabin zamiast kuszy; figury piechoty z bronią palną też.
+- **Testy:** `tests/levels.test.ts` (targ, kaplica, katedra, ratusz, wieża) oraz wieża z muszkieterami i strzelcami
+  wraz ze zmianą załogi (`economy.test.ts`).
+
 ## 2026-11-27 · Katedra z zestawu Blendera zamiast modelu z zewnątrz
 
 - Właściciel: „katedry wyglądają źle, nieciągłe powłoki i jednorodne, nie pasują do reszty budynków”. Model

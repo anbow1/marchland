@@ -273,6 +273,9 @@ interface Strings {
   rearm: string;
   rearmed: string;
   rearmingState: string;
+  builtCount: string;
+  marketLevelNote: string;
+  risingCount: string;
   limberingState: string;
   unlimberingState: string;
   reinforce: string;
@@ -405,7 +408,7 @@ const pl: Strings = {
     fullStrength: 'Oddział ma pełny skład.',
     reinforcing: 'Uzupełnienie już idzie.',
     rearming: 'Oddział jest właśnie przezbrajany.',
-    cannotGarrison: 'Wieżę obsadzają tylko łucznicy albo kusznicy, jednego rodzaju naraz.',
+    cannotGarrison: 'Wieżę obsadzają tylko strzelcy: łucznicy, kusznicy, muszkieterowie, strzelcy (jeden rodzaj naraz; nowi zmieniają poprzednich).',
     towerFull: 'Wieża ma już pełną załogę.',
     notThisUnit: 'Ten oddział tego nie umie.',
     needsKeep: 'Najpierw rozbuduj zamek: koszary, budynki nowej epoki i ich wyższe poziomy wymagają odpowiedniego poziomu zamku.',
@@ -731,6 +734,9 @@ const pl: Strings = {
   rearm: 'Przezbrój',
   rearmed: 'Oddział przezbrojony',
   rearmingState: 'przezbraja się',
+  builtCount: 'stoi',
+  marketLevelNote: 'Każdy poziom targu zbliża cenę kupna i sprzedaży.',
+  risingCount: 'w budowie',
   limberingState: 'zaprzęga',
   unlimberingState: 'odprzęga',
   reinforce: 'Uzupełnij',
@@ -862,7 +868,7 @@ const en: Strings = {
     fullStrength: 'The regiment is at full strength.',
     reinforcing: 'New men are already on their way.',
     rearming: 'The regiment is being re-armed.',
-    cannotGarrison: 'Only archers or crossbowmen man a tower, one kind at a time.',
+    cannotGarrison: 'Only shooters man a tower: archers, crossbowmen, musketeers, riflemen (one kind at a time; newcomers relieve the others).',
     towerFull: 'The tower is fully manned.',
     notThisUnit: 'This regiment cannot do that.',
     needsKeep: 'Raise the keep first: the barracks, the new ages\' buildings and their higher levels need the keep at their level.',
@@ -1188,6 +1194,9 @@ const en: Strings = {
   rearm: 'Re-arm',
   rearmed: 'Regiment re-armed',
   rearmingState: 're-arming',
+  builtCount: 'standing',
+  marketLevelNote: 'Each level of the market brings the buying and selling prices closer.',
+  risingCount: 'being built',
   limberingState: 'limbering up',
   unlimberingState: 'unlimbering',
   reinforce: 'Reinforce',

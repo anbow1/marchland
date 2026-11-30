@@ -1,5 +1,5 @@
-import { ARMY, CAMPAIGN, GATE, PEOPLE, REARM, REINFORCE, ROADS, STREETS, TOWER, TOWN, UNITS, WALLS, MARKET } from '../config.ts';
-import { barracksLevel, canRecruit, demolish, isBuilt, peopleFor, startBuilding, startKeepUpgrade, startRebuild, startRecruit, startTransportUpgrade, startUpgrade, togglePaused } from './economy.ts';
+import { ARMY, CAMPAIGN, GATE, PEOPLE, REARM, REINFORCE, ROADS, STREETS, TOWN, UNITS, WALLS, MARKET } from '../config.ts';
+import { barracksLevel, canRecruit, demolish, isBuilt, peopleFor, startBuilding, startKeepUpgrade, startRebuild, startRecruit, startTransportUpgrade, startUpgrade, togglePaused, towerPlaces, bestLevel } from './economy.ts';
 import { cellX, cellZ, gateCells, layGate, layRoad, layWall, roadCells, stampBuilding, wallCellAt, wallCells } from './nav.ts';
 import { checkSite, doorOfX, doorOfZ, mayLayRoadAt, moreStrips } from './placement.ts';
 import { callUp, freePeople } from './people.ts';
@@ -230,10 +230,11 @@ export function hasMarket(world: World, side: Side): boolean {
   return world.towns[side].plots.some((b) => b !== null && b.kind === 'market' && isBuilt(b));
 }
 
-/** Gold a market lot of `good` fetches when sold, or costs when bought. */
-export function lotPrice(good: ResourceId, buying: boolean): number {
+/** Gold a market lot of `good` fetches when sold, or costs when bought, at a market of `level` (each level narrows the spread). */
+export function lotPrice(good: ResourceId, buying: boolean, level = 1): number {
   const value = MARKET.value[good] * MARKET.lot;
-  return buying ? Math.ceil(value * MARKET.buyShare) : Math.floor(value * MARKET.sellShare);
+  const i = Math.max(0, Math.min(MARKET.buyShareByLevel.length - 1, level - 1));
+  return buying ? Math.ceil(value * (MARKET.buyShareByLevel[i] as number)) : Math.floor(value * (MARKET.sellShareByLevel[i] as number));
 }
 
 /** Sells (or buys, `buying`) one lot of a good at the market. */
@@ -242,7 +243,7 @@ export function cmdTrade(world: World, side: Side, good: ResourceId, buying: boo
   if (good === 'gold') return 'notThisUnit';
   if (!hasMarket(world, side)) return 'needsMarket';
   const stock = world.towns[side].stock;
-  const price = lotPrice(good, buying);
+  const price = lotPrice(good, buying, bestLevel(world.towns[side], 'market'));
   if (buying) {
     if (stock.gold < price) return 'cannotAfford';
     stock.gold -= price;
@@ -809,14 +810,18 @@ export function cmdBuildGate(world: World, side: Side, x: number, z: number): Co
   return 'ok';
 }
 
-/** Sends archers or crossbowmen to man one of their side's watchtowers; up to its free places go in. */
+/**
+ * Sends shooters (bows, crossbows, muskets, rifles) to man one of their side's watchtowers: up to its free places
+ * go in. A tower holds one kind at a time, so another kind already inside comes out to make room for them.
+ */
 export function cmdGarrison(world: World, regimentId: number, plot: number): CommandResult {
   const r = commandable(world, regimentId);
   if (typeof r === 'string') return r;
   const b = plot >= 0 ? world.towns[r.side].plots[plot] : null;
   if (!b || b.kind !== 'tower' || b.constructionLeftS > 0) return 'cannotGarrison';
-  if (r.def.missileRangeM <= 0 || r.def.engine || (b.garrisonKind !== null && b.garrisonKind !== r.kind)) return 'cannotGarrison';
-  if (b.garrison >= TOWER.maxGarrison) return 'towerFull';
+  if (r.def.missileRangeM <= 0 || r.def.engine) return 'cannotGarrison';
+  // Another kind inside is relieved when these come (stepGarrisoning); the same kind only fills free places.
+  if (b.garrisonKind === r.kind && b.garrison >= towerPlaces(b)) return 'towerFull';
   const result = cmdMove(world, r.id, doorOfX(b), doorOfZ(b), null, false);
   if (result !== 'ok') return result;
   r.garrisonPlot = plot;

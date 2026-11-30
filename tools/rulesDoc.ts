@@ -1,6 +1,6 @@
 // docs/RULES.md: every rule of the game in one place (Polish), the numbers read from src/config.ts so the
 // document cannot drift from the game. Written by tools/docs.ts (npm run docs).
-import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, TOWER, TOWN, UNITS, VETERANS, WALLS } from '../src/config.ts';
+import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
 import { type ResourceId, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 import { GOOD_PL, UNIT_PL } from './docs.ts';
 
@@ -152,7 +152,7 @@ obrażenia ×${COMBAT.chargeDamageFactor}, a cel traci morale o „wstrząs szar
 ## 9. Morale, ucieczka, zbiórka
 
 - **Górna granica morale** = morale jednostki + ${VETERANS.moralePerRank} za stopień − ${CAPTAIN.moraleWithout} bez kapitana − ${FOOD.starvingMoralePenalty} przy głodzie −
-  ${PAY.unpaidMoralePenalty} bez żołdu + ${CHAPEL.morale} z kaplicą.
+  ${PAY.unpaidMoralePenalty} bez żołdu + ${CHAPEL.morale} z kaplicą (+${CHAPEL.perLevel} na poziom).
 - **Spada:** za każdego poległego ${MORALE.casualtyShock} (dla oddziału 12 ludzi, proporcjonalnie dla innych), cios z boku
   ${MORALE.flankHitShock}, od tyłu ${MORALE.rearHitShock}, strzała ${MORALE.arrowHitShock}, kula armatnia ${num(MORALE.arrowHitShock * 3)}, moździerz ${MORALE.stoneShock}, szarża (wstrząs
   jednostki), śmierć kapitana ${CAPTAIN.fallShock}, ucieczka sąsiedniego oddziału własnej strony w promieniu ${MORALE.contagionRadiusM} m
@@ -192,8 +192,14 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na ${AI.pikeWallAtM}
   ${WALLS.breakingShotMin} rozbija mur w promieniu ${WALLS.siegeRadiusM} m od upadku. Rozbita komórka to gruz, przez który się przechodzi (wyłom).
 - **Brama:** ${GATE.cells * 2} m, ${GATE.cost.wood} drewna i ${GATE.cost.stone} kamienia, wytrzymałość ${GATE.hp}; własna strona przechodzi (skrzydła otwierają się,
   gdy ktoś swój jest do ${GATE.openRadiusM} m), dla wroga to mur.
-- **Wieża:** do ${TOWER.maxGarrison} łuczników albo kuszników jednego rodzaju; strzelają z góry ${TOWER.rangeBonusM} m dalej. Gdy wieża padnie, załoga
-  ginie razem z nią.
+- **Wieża:** do ${TOWER.maxGarrison} strzelców jednego rodzaju (łucznicy, kusznicy, muszkieterowie, strzelcy), +${TOWER.garrisonPerLevel} na każdy poziom
+  wieży powyżej pierwszego; strzelają z góry ${TOWER.rangeBonusM} m dalej (+${TOWER.rangePerLevelM} m na poziom). Nowi strzelcy innego rodzaju zmieniają
+  załogę, która wychodzi przed drzwi. Gdy wieża padnie, załoga ginie razem z nią.
+- **Co daje poziom budynku:** warsztaty pracują szybciej (×${LEVEL_SPEED.join(' / ×')}), domy mieszczą więcej ludzi, gospodarstwa
+  i winnice uprawiają więcej pól, koszary i ludwisarnia szkolą wyższe jednostki; targ kupuje i sprzedaje bliżej wartości towaru (sprzedaż
+  ${MARKET.sellShareByLevel.map(pct).join(' / ')}, kupno ${MARKET.buyShareByLevel.map(pct).join(' / ')} wartości); kaplica daje +${CHAPEL.perLevel} morale
+  na poziom, studnia sięga ${WELL.reachPerLevelM} m dalej na poziom, katedra +${GREAT.cathedralMoralePerLevel} morale, ratusz +${pct(GREAT.townHallGoldPerLevel)} złota,
+  manufaktura +${pct(GREAT.manufactoryPerLevel)} szybkości na każdy poziom powyżej pierwszego.
 - **Budynki** wróg niszczy wręcz (${pct(COMBAT.siegeDamageFactor)} obrażeń ciosu) albo z machin; zburzony budynek znika (z załogą wieży).
 - Machiny (armata, moździerz) strzelają z miejsca; rozkaz ostrzału muru (prawy klik w mur) trwa, aż powstanie wyłom.
 

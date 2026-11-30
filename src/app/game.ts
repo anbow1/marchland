@@ -1,8 +1,7 @@
 import { AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POINTS, ROADS, TOWN } from '../config.ts';
 import { streetYaw } from '../sim/streets.ts';
-import { streetPlan } from '../sim/streetNet.ts';
 import { FixedLoop } from '../core/loop.ts';
-import { wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildStreet, streetCells, streetCost, cmdBuildWall, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost } from '../sim/commands.ts';
+import { wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost } from '../sim/commands.ts';
 import type { GameEvent } from '../sim/events.ts';
 import { type Formation, frontageM, type Regiment, type Stance } from '../sim/regiment.ts';
 import { cellX, cellZ, gateCells, roadCells, wallCellAt } from '../sim/nav.ts';
@@ -20,7 +19,7 @@ import type { Action } from './bindings.ts';
 import { Controls, type ControlTarget } from './controls.ts';
 import { groundHit, type Ray } from './picking.ts';
 import { RtsCamera } from './rtsCamera.ts';
-import type { GroundTiles } from '../render/markers.ts';
+import { type GroundTiles, TILE_KIND_DOOR, TILE_KIND_FOOTPRINT } from '../render/markers.ts';
 import type { Ghost, WorldView } from './worldView.ts';
 
 // One game from first step to the fall of a keep: owns the world, the camera,
@@ -728,13 +727,7 @@ export class Game implements ControlTarget {
       const yaw = this.yawOf(tool, bx, bz);
       const result = cmdBuild(this.world, PLAYER, tool.building, bx, bz, yaw);
       this.report(result);
-      // On the grid its street to the keep is laid with it, where there is stone for it (else the building alone).
-      const way = result === 'ok' && this.gridOn ? streetPlan(this.world, PLAYER, bx, bz, yaw) : null;
-      // Without the stone for it now, the street is laid by itself once the stone comes (layWantedStreets).
-      if (way && cmdBuildStreet(this.world, PLAYER, way) !== 'ok') {
-        const b = this.world.towns[PLAYER].plots.find((p) => p !== null && p.x === bx && p.z === bz);
-        if (b) b.streetWanted = true;
-      }
+      // The grid only places and turns the building to the blocks; the player lays the roads himself.
       if (result === 'ok' && !keep) this.dropTool();
       return;
     }
@@ -795,9 +788,17 @@ export class Game implements ControlTarget {
         this.tiles.values.push(strip.x, strip.z, FIELDS.stripLengthM, FIELDS.stripWidthM, yaw);
         levels.push(FIELDS.stripsPerLevel.findIndex((n) => k < n) + 1);
       });
+      // The ground it takes and its door, turning with it: so it is not set down across a road.
+      const reach = TOWN.buildingRadiusM;
+      this.tiles.values.push(gx, gz, reach * 2, reach * 2, yaw);
+      levels.push(TILE_KIND_FOOTPRINT);
+      const doorM = reach + 0.9;
+      this.tiles.values.push(gx + Math.sin(yaw) * doorM, gz + Math.cos(yaw) * doorM, 1.8, 1.4, yaw);
+      levels.push(TILE_KIND_DOOR);
+      this.tiles.values.push(gx + Math.sin(yaw) * (reach - 0.6), gz + Math.cos(yaw) * (reach - 0.6), 0.5, 1.6, yaw);
+      levels.push(TILE_KIND_DOOR);
       this.tiles.levels = levels;
-      this.tiles.count = check.site.strips.length;
-      let streetNote = '';
+      this.tiles.count = levels.length;
       if (this.gridOn) {
         // The neighbouring grid squares, faintly: where the next buildings of the block would go.
         for (let i = -2; i <= 2; i++) {
@@ -806,17 +807,6 @@ export class Game implements ControlTarget {
             this.tiles.values.push(gx + i * TOWN.gridM, gz + k * TOWN.gridM, 1.2, 1.2, 0);
             this.tiles.count++;
           }
-        }
-        // The street it would get, cell by cell, and what it costs.
-        const way = streetPlan(this.world, PLAYER, gx, gz, yaw);
-        if (way) {
-          const cells = streetCells(this.world, way, this.roadScratch);
-          for (let c = 0; c < cells; c++) {
-            this.tiles.values.push(cellX(this.roadScratch[c] as number), cellZ(this.roadScratch[c] as number), ROADS.cellM, ROADS.cellM, 0);
-            this.tiles.count++;
-          }
-          const cost = streetCost(this.world, way);
-          if (cost > 0) streetNote = ` · ${T.street} ${cost} ${T.roadCost}${this.world.towns[PLAYER].stock.stone < cost ? ` (${T.streetLater})` : ''}`;
         }
       }
       this.tiles.allowed = this.ghost.allowed;
@@ -827,7 +817,7 @@ export class Game implements ControlTarget {
         const fromBuilding = nearestOwnBuildingM(this.world, PLAYER, gx, gz);
         why += ` (${T.fromKeep} ${fromKeep} / ${Math.round(reachOf(tool.building, this.world.towns[PLAYER].keepLevel))} m${Number.isFinite(fromBuilding) ? ` · ${T.fromBuilding} ${Math.round(fromBuilding)} / ${TOWN.buildingReachM} m` : ''})`;
       }
-      this.setHint(`${T.buildings[tool.building].name}: ${why}${streetNote}`);
+      this.setHint(`${T.buildings[tool.building].name}: ${why}`);
       return 'ghost';
     }
     if (tool.kind === 'gate') {

@@ -1035,6 +1035,34 @@ describe('walls and watchtowers', () => {
     expect(out?.aliveMen).toBe(TOWER.maxGarrison);
   });
 
+  it('a watchtower takes musketeers and riflemen too, who shoot from its top', () => {
+    for (const kind of ['musketeers', 'riflemen'] as const) {
+      const world = rich(quietWorld());
+      const town = world.towns[PLAYER];
+      const tx = townX(PLAYER) + 60;
+      const tz = townZ(PLAYER) - 60;
+      expect(cmdBuild(world, PLAYER, 'tower', tx, tz, 0)).toBe('ok');
+      const plot = town.plots.findIndex((b) => b !== null && b.kind === 'tower');
+      runUntil(world, 300, () => finished(world, plot));
+      const tower = town.plots[plot];
+      if (!tower) throw new Error('no tower');
+      const shooters = spawnRegiment(world, PLAYER, kind, tx, tz + 25, 0);
+      expect(cmdGarrison(world, shooters.id, plot)).toBe('ok');
+      runUntil(world, 120, () => tower.garrison > 0);
+      expect(tower.garrison).toBe(TOWER.maxGarrison);
+      expect(tower.garrisonKind).toBe(kind);
+      const raiders = spawnRegiment(world, COMPUTER, 'pikemen', tx, tz - UNITS[kind].missileRangeM - 5, 0);
+      run(world, 90);
+      expect(raiders.aliveMen).toBeLessThan(UNITS.pikemen.men);
+      // Crossbowmen sent up relieve them: the musketeers or riflemen come out before the door.
+      const relief = spawnRegiment(world, PLAYER, 'crossbowmen', tx, tz + 25, 0);
+      expect(cmdGarrison(world, relief.id, plot)).toBe('ok');
+      runUntil(world, 120, () => tower.garrisonKind === 'crossbowmen');
+      expect(tower.garrison).toBe(TOWER.maxGarrison);
+      expect(world.regiments.some((r) => r.kind === kind && r.aliveMen === TOWER.maxGarrison)).toBe(true);
+    }
+  });
+
   it('woodcutters, quarries, mines and towers may stand anywhere; farms further than the town', () => {
     const world = rich(quietWorld());
     // Far beyond the town's own land, but not by the enemy keep.

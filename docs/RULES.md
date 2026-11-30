@@ -132,7 +132,7 @@ obrażenia ×1.5, a cel traci morale o „wstrząs szarży” jednostki. Klin ja
 ## 9. Morale, ucieczka, zbiórka
 
 - **Górna granica morale** = morale jednostki + 8 za stopień − 10 bez kapitana − 25 przy głodzie −
-  15 bez żołdu + 6 z kaplicą.
+  15 bez żołdu + 6 z kaplicą (+2 na poziom).
 - **Spada:** za każdego poległego 8.5 (dla oddziału 12 ludzi, proporcjonalnie dla innych), cios z boku
   0.5, od tyłu 1, strzała 0.6, kula armatnia 1.8, moździerz 6, szarża (wstrząs
   jednostki), śmierć kapitana 12, ucieczka sąsiedniego oddziału własnej strony w promieniu 35 m
@@ -172,8 +172,14 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na 55 m, i podnosi t
   10 rozbija mur w promieniu 2.5 m od upadku. Rozbita komórka to gruz, przez który się przechodzi (wyłom).
 - **Brama:** 10 m, 20 drewna i 12 kamienia, wytrzymałość 400; własna strona przechodzi (skrzydła otwierają się,
   gdy ktoś swój jest do 12 m), dla wroga to mur.
-- **Wieża:** do 4 łuczników albo kuszników jednego rodzaju; strzelają z góry 12 m dalej. Gdy wieża padnie, załoga
-  ginie razem z nią.
+- **Wieża:** do 4 strzelców jednego rodzaju (łucznicy, kusznicy, muszkieterowie, strzelcy), +1 na każdy poziom
+  wieży powyżej pierwszego; strzelają z góry 12 m dalej (+4 m na poziom). Nowi strzelcy innego rodzaju zmieniają
+  załogę, która wychodzi przed drzwi. Gdy wieża padnie, załoga ginie razem z nią.
+- **Co daje poziom budynku:** warsztaty pracują szybciej (×1 / ×1.6 / ×2.3 / ×2.9 / ×3.5), domy mieszczą więcej ludzi, gospodarstwa
+  i winnice uprawiają więcej pól, koszary i ludwisarnia szkolą wyższe jednostki; targ kupuje i sprzedaje bliżej wartości towaru (sprzedaż
+  60 % / 68 % / 76 % / 82 % / 88 %, kupno 160 % / 145 % / 132 % / 122 % / 114 % wartości); kaplica daje +2 morale
+  na poziom, studnia sięga 10 m dalej na poziom, katedra +2 morale, ratusz +5 % złota,
+  manufaktura +5 % szybkości na każdy poziom powyżej pierwszego.
 - **Budynki** wróg niszczy wręcz (50 % obrażeń ciosu) albo z machin; zburzony budynek znika (z załogą wieży).
 - Machiny (armata, moździerz) strzelają z miejsca; rozkaz ostrzału muru (prawy klik w mur) trwa, aż powstanie wyłom.
 

@@ -240,7 +240,11 @@ export const GATE = {
 
 /** A watchtower's garrison: archers or crossbowmen of one kind, shooting from the top. */
 export const TOWER = {
+  /** Men it holds at level 1, and one more a level. */
   maxGarrison: 4,
+  garrisonPerLevel: 1,
+  /** Reach added a level above the first (m). */
+  rangePerLevelM: 4,
   /** Height they shoot from, and the reach it adds. */
   topM: 9,
   rangeBonusM: 12,
@@ -986,18 +990,20 @@ export const TRANSPORT = [
  */
 export const MARKET = {
   lot: 10,
-  sellShare: 0.6,
-  buyShare: 1.6,
+  /** What a lot fetches (share of its value) and costs, by the market's level: each level narrows the spread. */
+  sellShareByLevel: [0.6, 0.68, 0.76, 0.82, 0.88],
+  buyShareByLevel: [1.6, 1.45, 1.32, 1.22, 1.14],
   value: { gold: 1, wood: 1, planks: 2, stone: 1.5, grain: 1, flour: 1.5, grapes: 1, wine: 4, ale: 2.5, bread: 2, fish: 2, meat: 2, sausage: 3, hide: 2, leatherArmor: 6, ironOre: 2, iron: 5, weapon: 8, mailArmor: 12, bow: 5, horse: 15, musket: 14, powder: 4 },
 } as const;
 
 /** A chapel: every regiment of the side, at home or away, fights with this much more heart while one stands. */
-export const CHAPEL = { morale: 6 } as const;
+/** A chapel: every regiment of the side fights with `morale` more heart while one stands, `perLevel` more a level above the first. */
+export const CHAPEL = { morale: 6, perLevel: 2 } as const;
 
 /** A well: houses within `reachM` of one take in newcomers this much sooner (their wait times `growFactor`). */
-export const WELL = { reachM: 40, growFactor: 0.75 } as const;
+export const WELL = { reachM: 40, reachPerLevelM: 10, growFactor: 0.75 } as const;
 
-export const ARMS_GOODS = ['weapon', 'bow', 'leatherArmor', 'mailArmor', 'horse'] as const;
+export const ARMS_GOODS = ['weapon', 'bow', 'leatherArmor', 'mailArmor', 'horse', 'musket', 'powder'] as const;
 
 /** How much a carrier's choice of errand leans towards (or away from) a good the player marked high (or low). */
 export const PRIORITY = { high: 1500, low: -900 } as const;
@@ -1110,4 +1116,8 @@ export const GREAT = {
   cathedralGrowthFactor: 0.75,
   townHallGoldFactor: 1.25,
   manufactoryProductionFactor: 1.2,
+  /** Each level above the first adds this: morale, and to the town hall's and manufactory's factors. */
+  cathedralMoralePerLevel: 2,
+  townHallGoldPerLevel: 0.05,
+  manufactoryPerLevel: 0.05,
 } as const;

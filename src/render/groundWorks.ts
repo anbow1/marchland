@@ -15,6 +15,9 @@ const WORKS_PX = 640;
 /** Least seconds between two redraws (corn grows slowly). */
 const REDRAW_GAP_S = 0.5;
 
+/** How far the paved square round a keep reaches past its walls (m). */
+const KEEP_SQUARE_M = 7;
+
 export class GroundWorks {
   readonly texture: DataTexture;
   private readonly data = new Uint8Array(WORKS_PX * WORKS_PX * 4);
@@ -49,6 +52,27 @@ export class GroundWorks {
         const d = Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / perM;
         if (d > radiusM) continue;
         const v = Math.round(value * 255 * Math.min(1, (radiusM - d) / fadeM));
+        const o = (py * WORKS_PX + px) * 4 + channel;
+        if (v > (this.data[o] as number)) this.data[o] = v;
+      }
+    }
+  }
+
+  /** Sets a channel inside a square `halfM` from the middle each way, along the map's axes (the town grid), fading over `fadeM`. */
+  private square(x: number, z: number, halfM: number, fadeM: number, channel: number, value: number): void {
+    const perM = WORKS_PX / MAP.sizeM;
+    const cx = this.toPx(x);
+    const cy = this.toPx(z);
+    const r = halfM * perM;
+    const x0 = Math.max(1, Math.floor(cx - r));
+    const x1 = Math.min(WORKS_PX - 2, Math.ceil(cx + r));
+    const y0 = Math.max(1, Math.floor(cy - r));
+    const y1 = Math.min(WORKS_PX - 2, Math.ceil(cy + r));
+    for (let py = y0; py <= y1; py++) {
+      for (let px = x0; px <= x1; px++) {
+        const d = Math.max(Math.abs(px + 0.5 - cx), Math.abs(py + 0.5 - cy)) / perM;
+        if (d > halfM) continue;
+        const v = Math.round(value * 255 * Math.min(1, (halfM - d) / fadeM));
         const o = (py * WORKS_PX + px) * 4 + channel;
         if (v > (this.data[o] as number)) this.data[o] = v;
       }
@@ -135,8 +159,9 @@ export class GroundWorks {
       this.disc(cellX(cell), cellZ(cell), ROADS.cellM * 0.85, 0.7, 3, 1);
     }
     for (const town of world.towns) {
-      // The keep's yard.
-      this.disc(townX(town.side), townZ(town.side), TOWN.keepRadiusM + 4, 4, 0, 0.9);
+      // The keep's square: paved like the streets, square to the town's grid, with a worn edge.
+      this.square(townX(town.side), townZ(town.side), TOWN.keepRadiusM + KEEP_SQUARE_M, 1.2, 0, 1);
+      this.square(townX(town.side), townZ(town.side), TOWN.keepRadiusM + KEEP_SQUARE_M - 0.6, 1.2, 3, 1);
       for (const b of town.plots) {
         if (!b) continue;
         // A farm's land: only the strips its level works, once they are broken.

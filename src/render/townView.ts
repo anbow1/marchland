@@ -105,7 +105,9 @@ export class TownView {
       keep.name = `keep ${side}`;
       keep.position.set(tx, heightAtM(tx, tz), tz);
       // Banner and gate towards the enemy.
-      keep.rotation.y = SIDE_COUNT === 3 ? facingToEnemy(side) - Math.PI / 2 : side === 0 ? Math.PI / 4 : -Math.PI * 0.75;
+      // Square to the town's grid (its streets run along the map's axes), turned the quarter nearest the enemy.
+      const towards = SIDE_COUNT === 3 ? facingToEnemy(side) - Math.PI / 2 : side === 0 ? Math.PI / 4 : -Math.PI * 0.75;
+      keep.rotation.y = Math.round(towards / (Math.PI / 2)) * (Math.PI / 2);
       keep.castShadow = true;
       keep.receiveShadow = true;
       scene.add(keep);

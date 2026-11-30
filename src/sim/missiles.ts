@@ -423,7 +423,7 @@ function stepTowers(world: World, dtSeconds: number): void {
       b.shotS -= dtSeconds;
       if (b.shotS > 0) continue;
       const def = UNITS[b.garrisonKind];
-      const victim = nearestEnemy(world, town.side, b.x, b.z, def.missileRangeM + TOWER.rangeBonusM);
+      const victim = nearestEnemy(world, town.side, b.x, b.z, def.missileRangeM + TOWER.rangeBonusM + TOWER.rangePerLevelM * (b.level - 1));
       if (!victim) {
         b.shotS = 0.3;
         continue;

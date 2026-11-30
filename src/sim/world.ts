@@ -5,13 +5,13 @@ import { Rng } from '../core/rng.ts';
 import { type AiState, createAiState, createDefence, type DefenceState, stepAi, stepDefence } from './ai.ts';
 import { campaignRegiment, type CampaignSetup, type CampaignState, setupCampaign, stepCampaign } from './campaign.ts';
 import { stepMelee, stepMorale } from './combat.ts';
-import { createTown, keepRules, stepEconomy, type Town } from './economy.ts';
+import { createTown, keepRules, stepEconomy, towerPlaces, type Town } from './economy.ts';
 import { EventQueue } from './events.ts';
 import { type Arrow, createArrowPool, stepMissiles } from './missiles.ts';
 import { SpatialGrid, stepAnchors, stepSoldiers } from './movement.ts';
 import { doorX, doorZ, KEEP, type Person, returnHome, spawnPerson, stepPeople } from './people.ts';
 import { assignSlots, createRegiment, forwardX, forwardZ, newSoldier, type Regiment } from './regiment.ts';
-import { cmdBuild, cmdMove, inHomeLand, stepQueues } from './commands.ts';
+import { cmdBuild, cmdMove, cmdUngarrison, inHomeLand, stepQueues } from './commands.ts';
 import { planSite } from './sitePlanner.ts';
 import { layWantedStreets, WANTED_EVERY_S } from './streetNet.ts';
 import { createNav, type Nav, stampBuilding } from './nav.ts';
@@ -189,12 +189,14 @@ function stepGarrisoning(world: World): void {
   for (const r of world.regiments) {
     if (r.garrisonPlot < 0 || r.aliveMen === 0) continue;
     const b = world.towns[r.side].plots[r.garrisonPlot];
-    if (!b || b.kind !== 'tower' || (b.garrisonKind !== null && b.garrisonKind !== r.kind) || b.garrison >= TOWER.maxGarrison) {
+    if (!b || b.kind !== 'tower' || (b.garrisonKind === r.kind && b.garrison >= towerPlaces(b))) {
       r.garrisonPlot = -1;
       continue;
     }
     if (hypot2(r.centreX - doorOfX(b), r.centreZ - doorOfZ(b)) > TOWER.enterRadiusM) continue;
-    let places = TOWER.maxGarrison - b.garrison;
+    // Another kind inside: it comes out before the door and these take its places.
+    if (b.garrisonKind !== null && b.garrisonKind !== r.kind && b.garrison > 0) cmdUngarrison(world, r.side, r.garrisonPlot);
+    let places = towerPlaces(b) - b.garrison;
     for (const s of r.soldiers) {
       if (places === 0) break;
       if (!s.alive) continue;

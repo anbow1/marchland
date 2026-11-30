@@ -178,13 +178,10 @@ czerwono). Dymek: do czego służy i co z czego robi. **Siatka (T)**: miasto w s
 mediveal-village). Budynki przyciągają się do działek co 16 m, zebranych w kwartały 2×2; między kwartałami
 biegną ulice szerokie na 4 m (dwa pasy drogi), a wokół zamku jego plac (kwartał 3×3 działki). Każda działka leży
 w narożniku kwartału, więc ma ulicę z dwóch stron: drzwi patrzą na tę bliższą kierunkowi do zamku, R wybiera
-drugą. Z budynkiem kładzie się jego ulica, zawsze **od skrzyżowania do skrzyżowania**: cały bok kwartału, na
-który patrzą drzwi, i dalej najkrótszą drogą przez ulice, które już leżą, do placu zamkowego i przez plac pod
-mur. Część, która już leży, nic nie kosztuje, więc nowa ulica przedłuża stare: miasto rośnie długimi prostymi
-ulicami, które przecinają się na skrzyżowaniach, bez urwanych kawałków w środku kwartału. Płaci się kamieniem
-jak za drogę. Podgląd pokazuje działki sąsiednie, pola ulicy i jej koszt („ulica N kamienia”); bez kamienia
-budynek stanie sam, a ulica położy się sama, gdy w zamku będzie kamień (ponad zapas 30). Komputer i gotowe miasta misji 1–2 budują się
-w ten sam sposób. Do budynków poza siatką (zagroda w polu, drwal, kamieniołom, rybak) komputer i gotowe miasta
+drugą. Siatka tylko ustawia budynek; **drogi gracz kładzie sam** (Droga, G). Podgląd pokazuje działki sąsiednie.
+Komputer i gotowe miasta misji 1–2 kładą ulice same, zawsze **od skrzyżowania do skrzyżowania**: cały bok
+kwartału, na który patrzą drzwi, i dalej najkrótszą drogą przez ulice, które już leżą, do placu zamkowego.
+Plac wokół zamku jest brukowany i stoi równo z siatką, tak jak zamek. Do budynków poza siatką (zagroda w polu, drwal, kamieniołom, rybak) komputer i gotowe miasta
 wydeptują **polną drogę**: prosto od drzwi do najbliższej ulicy, węższą i bez bruku, za darmo (idzie się nią
 1,2× szybciej, ulicą 1,4×). Gdy coś stanie na polnej drodze, jej odcięty kawałek zarasta i powstaje nowa.
 
@@ -194,7 +191,9 @@ poziomu 1, bursztynowe — od poziomu 2, jasne — od poziomu 3. Na mapie ziemia
 wydeptaną miedzę dookoła: jest zajęta, nic na niej nie stanie, a ulepszenie zawsze ma gdzie urosnąć.
 
 **Stawianie:** wybierz, wskaż miejsce, lewy klik stawia (z Shift — kolejne), R obraca (z siatką o 90°), prawy
-klik albo Esc anuluje. Na dotyku: stuknięcie stawia, ten sam budynek w menu anuluje; podgląd stoi na środku
+klik albo Esc anuluje. Podgląd pokazuje **obszar, który budynek zajmie** (jasny kwadrat, czerwony, gdy nie wolno),
+i **wejście** (żółty znacznik przed drzwiami): obraca się razem z budynkiem, żeby wejście nie trafiło na drogę ani
+w inny budynek. Na przyciskach budynków w menu jest **licznik**: ile ich stoi, a po „+” ile jest w budowie. Na dotyku: stuknięcie stawia, ten sam budynek w menu anuluje; podgląd stoi na środku
 mapy, przesuwanej palcem.
 
 **Droga (G) i mur:** odcinek od punktu do punktu: klik — początek, klik — koniec. Z Shift koniec jest
@@ -338,7 +337,10 @@ wyższego poziomu, a te — zamku. Siła, ceny i kto kogo bije: [UNITS.md](UNITS
 - **Atak** — prawy klik w oddział wroga (podchodzą biegiem; strzelcy stają w zasięgu i strzelają).
 - **Szturm budynku** — prawy klik w budynek albo zamek wroga.
 - **Ostrzał muru** — działa i moździerze: prawy klik w mur wroga; strzelają, aż powstanie wyłom.
-- **Załoga wieży** — łucznicy albo kusznicy: prawy klik we własną wieżę (do 4 ludzi, strzelają dalej).
+- **Załoga wieży** — strzelcy (łucznicy, kusznicy, muszkieterowie, strzelcy): prawy klik we własną wieżę (4 ludzi,
+  +1 na każdy poziom wieży; strzelają dalej). Strzelcy innego rodzaju zmieniają załogę.
+- **Zasięg:** zaznaczony oddział strzelców pokazuje na ziemi przerywany okrąg swojego zasięgu, a działo klin
+  ±15°, w który może strzelać, tak jak stoi (moździerz z najmniejszym zasięgiem).
 - **Kolejka** — z Shift rozkaz trafia na koniec kolejki; kolejne punkty widać na mapie.
 - **Stój** — H, „Stój (H)” w panelu albo ■ pod kartą.
 - **Aktywna pauza** — Spacja: wszystko staje, rozkazy można wydawać.
@@ -415,21 +417,24 @@ w zasięgu, ani o mniej niż 2 m: nie traci czasu na zaprzęganie.
 - **Zamówienia i priorytety** sterują, co się robi i co się nosi najpierw (§7.1–7.3).
 - **Pola**: zagroda obsiewa 4/8/12 pasków (poziomy 1–3) jeden po drugim, więc stoją w różnych fazach. Winnica
   podobnie. **Leśnik** sadzi przy pniach; drwal tnie tylko dorosłe drzewa.
-- **Targ** ratuje zatkany łańcuch, ale po złym kursie.
+- **Targ** ratuje zatkany łańcuch, ale po złym kursie; każdy poziom targu zbliża cenę kupna do ceny sprzedaży.
+- **Każde ulepszenie coś daje:** warsztaty szybciej, domy więcej ludzi, pola, wyższe jednostki, a także targ (kurs),
+  kaplica i katedra (morale), studnia (zasięg), wieża (miejsca i zasięg), ratusz (złoto), manufaktura (tempo); RULES §12.
 - Pełne liczby: [ECONOMY.md](ECONOMY.md), [BUILDINGS.md](BUILDINGS.md).
 
 ### 7.1 Zamówienia towarów i uzbrojenia
 
 - **Warsztaty uzbrojenia gracza stoją, dopóki czegoś nie zamówisz.** Dotyczy to broni, łuków, zbroi
-  skórzanych, kolczug i koni: w zakładce Produkcja mają zamówienie 0. Komputer pracuje bez limitu.
+  skórzanych, kolczug, koni, muszkietów i prochu (rusznikarnia i prochownia też): w zakładce Produkcja mają zamówienie 0. Komputer pracuje bez limitu.
 - **Zamówienie towaru** (Produkcja, kolumna „zamówione”): **−** i **+** zmieniają je o 12 sztuk (konie o 4),
   środkowy przycisk przełącza na **∞** (bez limitu). Warsztat robi, aż zamówienie spadnie do zera, i staje ze stanem
   „Zamówienie wykonane — czeka na następne”. Każda zrobiona sztuka zmniejsza zamówienie.
 - **Zamówienie pociąga za sobą łańcuch.** Zamówione 36 kolczug „chce” 72 sztuk żelaza, więc huta pracuje
   dalej, choć samo żelazo ma zamówienie 0; podobnie ruda dla huty. Łańcuch rusza sam od zamówionego wyrobu.
-- **Zamów uzbrojenie** (Werbunek) ×1 / ×2 / ×5 przy każdym rodzaju: dodaje do zamówień dokładnie tyle sprzętu,
-  ile potrzeba na tyle oddziałów (np. pikinierzy: 12 broni i 12 zbroi skórzanych na oddział). Dymek pokazuje
-  listę. Towar ustawiony na ∞ zostaje bez limitu. Drewno i złoto nie są zamawiane (drewno się ścina).
+- **Zamów uzbrojenie** (Werbunek): karta dla każdego rodzaju wojska, który miasto może dziś wystawić. Na górze
+  znak i nazwa, pod spodem ikony sprzętu (broń, zbroja, kolczuga, łuk, koń, muszkiet, proch) z tym, co jest teraz
+  zamówione. Każde kliknięcie karty dodaje sprzęt na jeden oddział (np. pikinierzy: 12 broni i 12 zbroi
+  skórzanych) i liczniki pod nią rosną. Towar ustawiony na ∞ zostaje bez limitu. Drewno i złoto nie są zamawiane.
 - **Wstrzymaj / Wznów** w panelu budynku zatrzymuje jeden warsztat niezależnie od zamówień.
 
 ### 7.2 Werbunek i kolejka szkolenia

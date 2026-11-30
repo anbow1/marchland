@@ -1,5 +1,5 @@
 import { Color, DoubleSide, DynamicDrawUsage, InstancedMesh, Matrix4, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, RingGeometry, type Scene, Vector3 } from 'three/webgpu';
-import { MAP, TOWN } from '../config.ts';
+import { GUNS, MAP, TOWN } from '../config.ts';
 import { reachOf } from '../sim/placement.ts';
 import { placeX, placeZ, type Regiment } from '../sim/regiment.ts';
 import { heightAtM, townX, townZ } from '../sim/terrain.ts';
@@ -26,11 +26,21 @@ const TILE_OK = new Color(0x9fe08a);
 const TILE_LEVEL2 = new Color(0xe0b040);
 const TILE_LEVEL3 = new Color(0xf1e6c0);
 const TILE_BAD = new Color(0xe0604a);
+/** A building being placed: the ground it takes (faint) and its door (bright), whether or not it may stand there. */
+const TILE_FOOTPRINT = new Color(0xd8e8ff);
+const TILE_DOOR = new Color(0xffd23a);
+/** `levels` codes for those two (a farm's strips use 1…3). */
+export const TILE_KIND_FOOTPRINT = 4;
+export const TILE_KIND_DOOR = 5;
 const MAX_TILES = 400;
 /** The outline of where the player may build: a dash every few metres round the land within reach. */
 const MAX_DASHES = 3000;
 const DASH_EVERY_M = 9;
 const REACH_COLOUR = new Color(0xf2d27a);
+/** A selected shooter's reach: a dashed circle (bows, muskets), a gun's the wedge it may fire into as it stands. */
+const RANGE_COLOUR = new Color(0xffa860);
+const MAX_RANGE_DASHES = 1600;
+const RANGE_DASH_EVERY_M = 5;
 const MAX_EDGE = MAP.halfM - 2;
 
 /** Flat rectangles to draw on the ground this frame: the road being drawn, a farm's fields-to-be. */
@@ -39,7 +49,8 @@ export interface GroundTiles {
   values: number[];
   count: number;
   allowed: boolean;
-  /** Per tile, which level of a farm its strip of land belongs to (1…3; absent: 1): drawn in that level's colour. */
+  /** Per tile, which level of a farm its strip of land belongs to (1…3; absent: 1): drawn in that level's colour;
+   * TILE_KIND_FOOTPRINT and TILE_KIND_DOOR mark a building's ground and door. */
   levels?: number[];
 }
 
@@ -50,6 +61,7 @@ export class Markers {
   private readonly plots: InstancedMesh;
   private readonly tiles: InstancedMesh;
   private readonly reach: InstancedMesh;
+  private readonly ranges: InstancedMesh;
   private readonly m = new Matrix4();
   private readonly p = new Vector3();
   private readonly q = new Quaternion();
@@ -92,7 +104,9 @@ export class Markers {
     this.tiles.name = 'ground tiles';
     this.reach = new InstancedMesh(new PlaneGeometry(5.5, 1.1).rotateX(-Math.PI / 2), flat, MAX_DASHES);
     this.reach.name = 'build reach';
-    for (const mesh of [...this.banners, this.rings, this.plots, this.tiles, this.reach]) {
+    this.ranges = new InstancedMesh(new PlaneGeometry(2.6, 0.45).rotateX(-Math.PI / 2), flat, MAX_RANGE_DASHES);
+    this.ranges.name = 'shooting ranges';
+    for (const mesh of [...this.banners, this.rings, this.plots, this.tiles, this.reach, this.ranges]) {
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.count = 0;
       mesh.frustumCulled = false;
@@ -104,6 +118,50 @@ export class Markers {
     this.plots.renderOrder = 2;
     this.tiles.renderOrder = 2;
     this.reach.renderOrder = 2;
+    this.ranges.renderOrder = 2;
+  }
+
+  /** A dash on the ground at (x, z), its long side turned by `yawRad` (0: along X). */
+  private rangeDash(n: number, x: number, z: number, yawRad: number): number {
+    if (n >= MAX_RANGE_DASHES || Math.abs(x) > MAX_EDGE || Math.abs(z) > MAX_EDGE) return n;
+    this.p.set(x, heightAtM(x, z) + 0.35, z);
+    this.q.setFromAxisAngle(this.up, yawRad);
+    this.s.set(1, 1, 1);
+    this.ranges.setMatrixAt(n, this.m.compose(this.p, this.q, this.s));
+    this.ranges.setColorAt(n, RANGE_COLOUR);
+    return n + 1;
+  }
+
+  /**
+   * How far a selected shooter reaches from where it stands: a dashed circle for bows, crossbows and muskets
+   * (they shoot all round), and for a gun the wedge of ±GUNS.arcRad it fires into as it faces now, from its
+   * least range (a mortar's) to its greatest.
+   */
+  private range(r: Regiment, n: number): number {
+    const far = r.def.missileRangeM;
+    if (far <= 0) return n;
+    const cx = r.centreX;
+    const cz = r.centreZ;
+    const arc = r.def.limberS ? GUNS.arcRad : Math.PI;
+    const near = r.def.missileMinRangeM;
+    for (const radius of near > 0 ? [near, far] : [far]) {
+      const steps = Math.max(4, Math.ceil((2 * arc * radius) / RANGE_DASH_EVERY_M));
+      for (let i = 0; i <= steps; i++) {
+        const a = r.facingRad - arc + (2 * arc * i) / steps;
+        n = this.rangeDash(n, cx + Math.sin(a) * radius, cz + Math.cos(a) * radius, a);
+      }
+    }
+    if (arc < Math.PI) {
+      // The wedge's two edges, from the least range out.
+      for (const a of [r.facingRad - arc, r.facingRad + arc]) {
+        const steps = Math.ceil((far - near) / RANGE_DASH_EVERY_M);
+        for (let i = 0; i <= steps; i++) {
+          const d = near + ((far - near) * i) / steps;
+          n = this.rangeDash(n, cx + Math.sin(a) * d, cz + Math.cos(a) * d, a + Math.PI / 2);
+        }
+      }
+    }
+    return n;
   }
 
   /**
@@ -162,6 +220,7 @@ export class Markers {
   update(world: World, selected: ReadonlySet<number>, selectedPlot: number, cameraYawRad: number, tiles: GroundTiles | null): void {
     const banners = [0, 0, 0];
     let rings = 0;
+    let rangeDashes = 0;
     for (const r of world.regiments) {
       if (r.aliveMen === 0) continue;
       const mesh = this.banners[r.side];
@@ -183,7 +242,11 @@ export class Markers {
         this.ring(rings++, s.x, s.z, scale, SELECT_COLOUR);
       }
       rings = this.ghosts(r, rings, scale);
+      if (r.side === PLAYER) rangeDashes = this.range(r, rangeDashes);
     }
+    this.ranges.count = rangeDashes;
+    this.ranges.instanceMatrix.needsUpdate = true;
+    if (this.ranges.instanceColor) this.ranges.instanceColor.needsUpdate = true;
     this.banners.forEach((mesh, side) => {
       mesh.count = banners[side] as number;
       mesh.instanceMatrix.needsUpdate = true;
@@ -223,7 +286,7 @@ export class Markers {
         this.s.set(tiles.values[i * 5 + 2] as number, 1, tiles.values[i * 5 + 3] as number);
         this.tiles.setMatrixAt(shown, this.m.compose(this.p, this.q, this.s));
         const level = tiles.levels?.[i] ?? 1;
-        this.tiles.setColorAt(shown, !tiles.allowed || level <= 1 ? colour : level === 2 ? TILE_LEVEL2 : TILE_LEVEL3);
+        this.tiles.setColorAt(shown, level === TILE_KIND_DOOR ? TILE_DOOR : level === TILE_KIND_FOOTPRINT ? (tiles.allowed ? TILE_FOOTPRINT : TILE_BAD) : !tiles.allowed || level <= 1 ? colour : level === 2 ? TILE_LEVEL2 : TILE_LEVEL3);
         shown++;
       }
     }

@@ -1,7 +1,7 @@
-import { BUILDINGS, FIELDS, FOOD, FORMATION, GATE, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PAY, PEOPLE, REARM, ROADS, TOWER, TRANSPORT, UNITS, WALLS, MARKET } from '../config.ts';
+import { BUILDINGS, FIELDS, FOOD, FORMATION, GATE, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PAY, PEOPLE, REARM, ROADS, TRANSPORT, UNITS, WALLS, MARKET } from '../config.ts';
 import { resourceIcon } from './icons.ts';
 import { canRearm, canReinforce, missingMen, orderedGoodsFor, rearmCost, reinforceCost, lotPrice } from '../sim/commands.ts';
-import { trainingLevel, type Building, buildingCost, canAffordBuilding, eraOf, rebuildCost, canAffordUnit, emptyStock, flowRates, keepRules, lackingInput, peopleFor, rationsIn, type Town, workState } from '../sim/economy.ts';
+import { trainingLevel, type Building, buildingCost, canAffordBuilding, eraOf, rebuildCost, canAffordUnit, emptyStock, flowRates, keepRules, lackingInput, peopleFor, rationsIn, type Town, towerPlaces, bestLevel, workState } from '../sim/economy.ts';
 import { freePeople } from '../sim/people.ts';
 import { hasCaptain, isEngaged, type Regiment, veteranRank } from '../sim/regiment.ts';
 import { type BuildingKind, BUILDING_KINDS, KEEP, PLAYER, type ResourceId, RESOURCE_IDS, type UnitKind, UNIT_KINDS, WORKLESS } from '../sim/types.ts';
@@ -85,7 +85,7 @@ export type Project = (x: number, y: number, z: number, out: { x: number; y: num
 const RESOURCE_GROUPS: readonly (readonly ResourceId[])[] = [
   ['gold', 'wood', 'planks', 'stone'],
   ['grain', 'flour', 'bread', 'fish', 'meat', 'sausage', 'grapes', 'wine', 'ale'],
-  ['hide', 'leatherArmor', 'ironOre', 'iron', 'weapon', 'mailArmor', 'bow', 'horse'],
+  ['hide', 'leatherArmor', 'ironOre', 'iron', 'weapon', 'mailArmor', 'bow', 'horse', 'musket', 'powder'],
 ];
 
 /** The build tab's groups: a short row at a time, so the panel leaves the map in view. */
@@ -531,11 +531,13 @@ export class Hud {
 
   /** The market's lots: every good with what selling ten fetches and what buying ten costs. */
   private marketHtml(town: Town): string {
-    let html = `<div class="status">${T.marketNote}</div><div class="row wrap">`;
+    // A better market buys dearer and sells cheaper: the spread narrows with its level.
+    const level = bestLevel(town, 'market');
+    let html = `<div class="status">${T.marketNote} ${T.marketLevelNote}</div><div class="row wrap">`;
     for (const id of RESOURCE_IDS) {
       if (id === 'gold') continue;
-      const sell = lotPrice(id, false);
-      const buy = lotPrice(id, true);
+      const sell = lotPrice(id, false, level);
+      const buy = lotPrice(id, true, level);
       const canSell = town.stock[id] >= MARKET.lot;
       const canBuy = town.stock.gold >= buy;
       html += `<span class="orderUnit" title="${T.resources[id]}"><span class="cost"><i class="ico">${resourceIcon(id)}</i>${town.stock[id]}</span>`;
@@ -563,17 +565,25 @@ export class Hud {
       html += `<button class="option${off}" data-act="recruit" data-arg="${kind}" data-tip="${T.units[kind].name}: ${T.units[kind].about} ${T.counters[kind]}${need}"><span class="glyph">${UNIT_GLYPH[kind]}</span><span class="name">${T.units[kind].name}</span><span class="costs">${locked ? need : unitCostHtml(town, kind)}</span></button>`;
     }
     html += '</div>';
-    // Ordering arms: the workshops make what so many regiments need and then stop.
-    html += `<div class="row wrap"><span class="label" data-tip="${T.orderTip}">${T.orderArms}</span>`;
+    // Ordering arms: a card a regiment kind (its sign and name, under them what it is armed with and how much of
+    // each is on order now); each click orders one regiment's worth more. The workshops make that and stop.
+    html += `<div class="row wrap"><span class="label" data-tip="${T.orderTip}">${T.orderArms}</span><div class="orderCards">`;
     for (const kind of UNIT_KINDS) {
+      const def = UNITS[kind];
       const goods = orderedGoodsFor(kind);
-      if (!RESOURCE_IDS.some((id) => (goods[id] ?? 0) > 0) || UNITS[kind].engine) continue;
-      const list = RESOURCE_IDS.filter((id) => (goods[id] ?? 0) > 0)
-        .map((id) => `${T.resources[id].toLowerCase()} ${goods[id]}`)
-        .join(', ');
-      html += `<span class="orderUnit"><span class="glyph">${UNIT_GLYPH[kind]}</span>${[1, 2, 5].map((n) => `<button class="choice" data-act="orderUnit" data-arg="${kind}:${n}" data-tip="${T.orderTip} ${T.units[kind].name} ×${n}: ${list}${n > 1 ? ` (×${n})` : ''}">×${n}</button>`).join('')}</span>`;
+      const ids = RESOURCE_IDS.filter((id) => (goods[id] ?? 0) > 0);
+      // Only what the town's age can raise (the medieval kinds always).
+      if (ids.length === 0 || def.engine || def.barracksLevel > Math.max(3, town.keepLevel)) continue;
+      const list = ids.map((id) => `${T.resources[id].toLowerCase()} ${goods[id]}`).join(', ');
+      const needs = ids
+        .map((id) => {
+          const order = town.orders[id];
+          return `<span class="need" title="${T.resources[id]}"><i class="ico">${resourceIcon(id)}</i><b>${order === undefined ? '∞' : order}</b></span>`;
+        })
+        .join('');
+      html += `<button class="orderCard" data-act="orderUnit" data-arg="${kind}:1" data-tip="${T.orderTip} ${T.units[kind].name}: ${list}"><span class="head"><span class="glyph">${UNIT_GLYPH[kind]}</span><span class="name">${T.units[kind].name}</span></span><span class="needs">${needs}</span></button>`;
     }
-    html += '</div>';
+    html += '</div></div>';
     if (town.recruitQueue.length > 0) {
       const first = town.recruitQueue[0];
       const names = town.recruitQueue.map((o) => T.units[o.kind].name).join(', ');
@@ -610,7 +620,12 @@ export class Hud {
       const on = tool === kind ? ' on' : '';
       const recipe = recipeText(kind);
       const costs = locked ? `<span class="small">${T.keep} ${needs}</span>` : costHtml(town, kind, 1);
-      html += `<button class="option${off}${on}" data-act="build" data-arg="${kind}" data-tip="${T.buildings[kind].name}: ${T.buildings[kind].about}${recipe ? ` (${recipe})` : ''}"><span class="name">${T.buildings[kind].name}</span><span class="costs">${costs}</span></button>`;
+      // How many the town has of it, standing or being built: a badge in the button's corner.
+      let built = 0;
+      let rising = 0;
+      for (const b of town.plots) if (b && b.kind === kind) b.constructionLeftS > 0 && b.level === 1 ? rising++ : built++;
+      const badge = built + rising > 0 ? `<span class="badge" title="${T.builtCount}: ${built}${rising > 0 ? ` · ${T.risingCount}: ${rising}` : ''}">${built}${rising > 0 ? `<small>+${rising}</small>` : ''}</span>` : '';
+      html += `<button class="option${off}${on}" data-act="build" data-arg="${kind}" data-tip="${T.buildings[kind].name}: ${T.buildings[kind].about}${recipe ? ` (${recipe})` : ''}">${badge}<span class="name">${T.buildings[kind].name}</span><span class="costs">${costs}</span></button>`;
     }
     if (group !== 'defence') {
       html += `<button class="option${this.gridOn ? ' on' : ''}" data-act="grid" data-tip="${T.gridTip}"><span class="name">${T.grid} (T)</span><span class="costs"><span class="small">${this.gridOn ? T.gridOn : T.gridOff}</span></span></button>`;
@@ -803,7 +818,7 @@ export class Hud {
     }
     if (b.kind === 'tower') {
       const kind = b.garrisonKind ? ` (${T.units[b.garrisonKind].name})` : '';
-      html += `<div class="status">${T.garrison}: ${b.garrison}/${TOWER.maxGarrison}${kind}</div>`;
+      html += `<div class="status">${T.garrison}: ${b.garrison}/${towerPlaces(b)}${kind}</div>`;
       if (b.garrison > 0) html += `<div class="row"><button class="option" data-act="ungarrison" data-tip="${T.ungarrison}"><span class="name">${T.ungarrison}</span></button></div>`;
     }
     if (b.kind === 'farm') {
