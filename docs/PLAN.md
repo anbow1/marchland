@@ -1,6 +1,6 @@
 # Marchland — pełny plan: co zostało
 
-Pisany ręcznie, stan na 27.11.2026 (po przeniesieniu do `anbow1/marchland`). Jedno miejsce z całą pracą, która została: co czeka na właściciela projektu,
+Pisany ręcznie, stan na 30.11.2026. Jedno miejsce z całą pracą, która została: co czeka na właściciela projektu,
 co można robić od razu i w jakiej kolejności. Szczegóły są w dokumentach, do których prowadzą odnośniki.
 Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](../RESULTS.md) (dziennik z pomiarami).
 
@@ -38,7 +38,7 @@ CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic
 
 ### 3.1 Z modeli, które już są (w zapasie, ASSETS.md)
 
-1. ~~Obsługa dział epoki 3~~ — zrobione 27.11 (artylerzysta 1815); przy działach epoki 2 wciąż mieszczanie (W1: obsługa z XVII w.).
+1. ~~Obsługa dział~~ — zrobione: artylerzysta 1815 przy działach epok 2 i 3 (30.11 także przy falkonetach i kolubrynach).
 2. ~~Armata epok 2–3~~ — zrobione 27.11: dwa działa na epokę (lekkie i ciężkie), epoka 3 z modelu działa 1815.
 3. ~~Dragoni~~ — zrobione 27.11.
 4. ~~Rycerze z joannity~~ — zrobione 27.11.
@@ -72,12 +72,14 @@ CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic
 
 | Etap | Zakres |
 |---|---|
-| 1 | §3.1: obsługa dział, armata 1815, dragoni, rycerze z joannity |
-| 2 | §3.3 pkt 1: cienie kontaktowe, trawa z bliska |
-| 3 | §3.2: taktyka z bronią palną, żelazo komputera, Trzech panów do końca, Obrona w epokach |
-| 4 | §3.4 pkt 1: przycisk Benchmark |
-| 5 | §3.3 pkt 2–3, §3.4 pkt 2–3, §3.5 |
-| — | po przyjściu W1–W4: kirasjerzy, broń i tarcze, budynki epok, kłus |
+| 1 | §3.2: taktyka z bronią palną, żelazo komputera, Trzech panów do końca, Obrona w epokach |
+| 2 | §3.4 pkt 1: przycisk Benchmark |
+| 3 | §3.3 pkt 2–3, §3.4 pkt 2–3, §3.5 |
+| — | po przyjściu W3: budynki epok |
+
+Zrobione 30.11: przodek i kłus zaprzęgu, łuk ostrzału dział, nowe działa z brązu, broń i tarcze z modeli, katedra z
+zestawu, zamek inny na każdym z 5 poziomów, poziomy budynków coś dają, brama osobno, zasięgi po zaznaczeniu, flagi,
+karty zamówień uzbrojenia, lancknechci zamiast halabardników, pełna aktualizacja dokumentów.
 
 Zrobione 27.11 (szczegóły w `RESULTS.md`): przezbrajanie przez epoki, pojedynki i strojenie broni palnej, epoka na
 start, pasek oddziałów, krój chorągwi, ulice gracza na później, ulice od skrzyżowania do skrzyżowania, modele
