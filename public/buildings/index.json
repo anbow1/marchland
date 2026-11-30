@@ -127,6 +127,22 @@
   "file": "keep_1.glb",
   "triangles": 21790
  },
+ "keepkit:1": {
+  "file": "keepkit_1.glb",
+  "triangles": 3316
+ },
+ "keepkit:2": {
+  "file": "keepkit_2.glb",
+  "triangles": 2952
+ },
+ "keepkit:4": {
+  "file": "keepkit_4.glb",
+  "triangles": 1816
+ },
+ "keepkit:5": {
+  "file": "keepkit_5.glb",
+  "triangles": 3204
+ },
  "pigFarm:1": {
   "file": "pigFarm_1.glb",
   "triangles": 756

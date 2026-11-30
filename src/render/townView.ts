@@ -43,6 +43,8 @@ const SAIL_TURN_RAD_S = 0.9;
 const GHOST_BAD = new Color(0xe0604a);
 /** The keep's size at levels 1…3: the same castle, its walls and towers taller and wider as it is raised. */
 const KEEP_SCALE = [0.8, 0.9, 1];
+/** A building's size at levels 1…5 (fields and towers keep theirs: their land and their reach are fixed). */
+const LEVEL_SIZE = [0.88, 0.95, 1, 1.05, 1.1];
 
 export class TownView {
   private readonly material: MeshStandardNodeMaterial;
@@ -50,6 +52,10 @@ export class TownView {
   private readonly slots: Mesh[][] = [[], [], []];
   private readonly shown: string[][] = [[], [], []];
   private readonly keeps: Mesh[] = [];
+  /** What is added round the castle at keep levels 4 and 5 (curtains, gun towers, bastions), one mesh a side. */
+  private readonly keepExtras: Mesh[] = [];
+  /** The keep's own looks by level (keepkit_N.glb: 1, 2, 4, 5) and the castle (level 3), per side. */
+  private readonly keepLooks = new Map<string, BufferGeometry>();
   private readonly ghost: Mesh;
   /** Models from Blender by kind, level and side; empty until loadModels() has run. */
   private readonly models = new Map<string, SurfaceModel>();
@@ -112,6 +118,16 @@ export class TownView {
       keep.receiveShadow = true;
       scene.add(keep);
       this.keeps.push(keep);
+      // Until its models load it holds the keep's own shape (hidden): an empty geometry breaks the shader warm-up.
+      const extra = new Mesh(keep.geometry, this.material);
+      extra.name = `keep works ${side}`;
+      extra.position.copy(keep.position);
+      extra.rotation.y = keep.rotation.y;
+      extra.castShadow = true;
+      extra.receiveShadow = true;
+      extra.visible = false;
+      scene.add(extra);
+      this.keepExtras.push(extra);
       for (let slot = 0; slot < TOWN.maxBuildings; slot++) {
         const mesh = new Mesh(this.geometry('house', 1, side), this.material);
         mesh.name = `building ${side}/${slot}`;
@@ -222,7 +238,21 @@ export class TownView {
         // The keep from Buckstone Castle (tools/blender/keep.py): one model, both sides, each its own flag.
         try {
           const gltf = await loader.loadAsync(freshUrl(base, `buildings/${entry.file}`));
-          for (const side of SIDES) (this.keeps[side] as Mesh).geometry = surfaceModel(gltf.scene, this.lib, TEAM_HEX[side]).body;
+          for (const side of SIDES) {
+            const body = surfaceModel(gltf.scene, this.lib, TEAM_HEX[side]).body;
+            (this.keeps[side] as Mesh).geometry = body;
+            this.keepLooks.set(`3:${side}`, body);
+          }
+        } catch (error) {
+          console.warn(`[models] ${entry.file} did not load: ${String(error)}`);
+        }
+        return;
+      }
+      if ((kind as string) === 'keepkit') {
+        // The keep's looks at its other levels (tools/blender/buildings.py keepkit).
+        try {
+          const gltf = await load(entry.file);
+          for (const side of SIDES) this.keepLooks.set(`${level}:${side}`, surfaceModel(gltf.scene, this.lib, TEAM_HEX[side]).body);
         } catch (error) {
           console.warn(`[models] ${entry.file} did not load: ${String(error)}`);
         }
@@ -346,11 +376,20 @@ export class TownView {
     for (const town of world.towns) {
       const side = town.side;
       const keep = this.keeps[side] as Mesh;
-      // The keep grows with its level; a fallen one is a stump of its walls.
-      const size = KEEP_SCALE[town.keepLevel - 1] ?? 1;
+      // Each level its own look: a timber gród, a stone tower keep, the castle, then the castle with gun towers and
+      // curtains, then ringed and bastioned. Without those models, the castle grows with the level.
+      const level = Math.max(1, Math.min(5, town.keepLevel));
+      const own = this.keepLooks.get(`${Math.min(level, 3) === 3 ? 3 : level}:${side}`);
+      if (own && keep.geometry !== own) keep.geometry = own;
+      const size = own ? 1 : (KEEP_SCALE[level - 1] ?? 1);
+      // A fallen one is a stump of its walls.
       keep.scale.set(size, town.keepHp > 0 ? size : 0.22, size);
       // No town at all on this side (the invader's camp in the campaign).
       keep.visible = !town.absent;
+      const extra = this.keepExtras[side] as Mesh;
+      const works = level >= 4 ? this.keepLooks.get(`${level}:${side}`) : undefined;
+      if (works && extra.geometry !== works) extra.geometry = works;
+      extra.visible = !town.absent && works !== undefined && town.keepHp > 0;
       for (let slot = 0; slot < TOWN.maxBuildings; slot++) {
         const b: Building | null = town.plots[slot] ?? null;
         const mesh = (this.slots[side] as Mesh[])[slot] as Mesh;
@@ -373,6 +412,11 @@ export class TownView {
             const [low, high] = groundUnder(b.x, b.z, b.yawRad);
             mesh.position.set(b.x, high, b.z);
             mesh.rotation.y = b.yawRad;
+            // Each level a size up as well as its own model: a small first building, a grander last one (the
+            // footprint stays within the plot). Its sails and scaffold, its children, grow with it.
+            const grow = b.kind === 'tower' || b.kind === 'farm' || b.kind === 'vineyard' ? 1 : (LEVEL_SIZE[b.level - 1] ?? 1);
+            mesh.scale.setScalar(grow);
+            mesh.userData['height'] = (mesh.userData['height'] as number) * grow;
             const plinth = (this.plinths[side] as Mesh[])[slot] as Mesh;
             plinth.visible = high - low > 0.4;
             plinth.position.set(b.x, high + 0.02, b.z);

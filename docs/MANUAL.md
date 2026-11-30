@@ -185,6 +185,10 @@ Plac wokół zamku jest brukowany i stoi równo z siatką, tak jak zamek. Do bud
 wydeptują **polną drogę**: prosto od drzwi do najbliższej ulicy, węższą i bez bruku, za darmo (idzie się nią
 1,2× szybciej, ulicą 1,4×). Gdy coś stanie na polnej drodze, jej odcięty kawałek zarasta i powstaje nowa.
 
+**Poziomy** widać na mapie: każdy budynek rośnie z poziomem, a zamek zmienia wygląd na każdym — drewniany gród na
+kopcu (1), kamienna wieża w murze (2), zamek (3), zamek z basztami działowymi i kurtyną od frontu (4), zamknięty
+pierścień z bastionami (5).
+
 **Zagroda i winnica** zajmują od razu ziemię na wszystkie trzy poziomy (paski za budynkiem, aż do wody, lasu,
 skały albo innego budynku; co najmniej 4). Podgląd pokazuje paski w kolorach poziomów: zielone — uprawiane od
 poziomu 1, bursztynowe — od poziomu 2, jasne — od poziomu 3. Na mapie ziemia czekająca na wyższy poziom ma

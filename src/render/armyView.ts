@@ -1,5 +1,5 @@
 import { abs, attribute, cos, Fn, int, ivec2, float, max, min, mix, normalLocal, sin, textureLoad, vec3, vec4 } from 'three/tsl';
-import { BufferAttribute, BufferGeometry, Color, DataTexture, InterleavedBuffer, InterleavedBufferAttribute, DynamicDrawUsage, FloatType, InstancedBufferAttribute, InstancedMesh, Matrix4, Vector3, MeshStandardNodeMaterial, NearestFilter, type Node, RGBAFormat, type Scene } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Color, DataTexture, InterleavedBuffer, InterleavedBufferAttribute, DynamicDrawUsage, FloatType, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, MeshStandardNodeMaterial, NearestFilter, type Node, RGBAFormat, type Scene } from 'three/webgpu';
 import { ARMY, CAMPAIGN, MISSILE, TOWER, UNITS } from '../config.ts';
 import { arrowY } from '../sim/missiles.ts';
 import type { Soldier } from '../sim/regiment.ts';
@@ -150,7 +150,7 @@ interface SkinnedKind {
   shield: boolean;
   reach: number;
   /** A horse's clips (a mounted kind): standing, walking, galloping, grazing at ease. */
-  horse?: { idle: Clip; walk: Clip; gallop: Clip; graze: Clip | null };
+  horse?: { idle: Clip; walk: Clip; trot: Clip | null; gallop: Clip; graze: Clip | null };
 }
 
 /**
@@ -196,14 +196,14 @@ function caparison(horse: RiggedModel & { saddle: { y: number; z: number } }, he
 
 /** How the rider sits each gait: leaning forward (radians, negative: forward) and swaying about his hips that
  * much, that many times a loop of the horse's clip (once a bound in the gallop, twice a stride in the walk). */
-const RIDE = { gallop: { lean: -0.14, sway: 0.09, beats: 1 }, walk: { lean: -0.03, sway: 0.03, beats: 2 } };
+const RIDE = { gallop: { lean: -0.14, sway: 0.09, beats: 1 }, trot: { lean: -0.06, sway: 0.05, beats: 2 }, walk: { lean: -0.03, sway: 0.03, beats: 2 } };
 
 /**
  * The horse's bones and one more, the rider's: in every frame the saddle bone's matrix with the rider rocked
  * about his hips (the top of the horse's back) as the gait has it, so he rides in step with this horse's own
  * motion — no riding clip needed. Upright at a stand or grazing.
  */
-function withRider(horse: RiggedModel & { saddle: { bone: number; y: number; z: number } }, walk: Clip, gallop: Clip): RiggedModel {
+function withRider(horse: RiggedModel & { saddle: { bone: number; y: number; z: number } }, walk: Clip, gallop: Clip, trot: Clip | null = null): RiggedModel {
   const nb = horse.bones.length;
   const frames = horse.frames.length / (nb * 12);
   const out = new Array<number>(frames * (nb + 1) * 12);
@@ -213,7 +213,7 @@ function withRider(horse: RiggedModel & { saddle: { bone: number; y: number; z: 
   const saddle = new Matrix4();
   const rock = new Matrix4();
   const lean = (f: number): number => {
-    for (const [clip, ride] of [[gallop, RIDE.gallop], [walk, RIDE.walk]] as const) {
+    for (const [clip, ride] of [[gallop, RIDE.gallop], [walk, RIDE.walk], ...(trot ? ([[trot, RIDE.trot]] as const) : [])] as const) {
       if (f >= clip.start && f < clip.start + clip.frames) return ride.lean + ride.sway * Math.sin(((f - clip.start) / clip.frames) * Math.PI * 2 * ride.beats);
     }
     return 0;
@@ -233,12 +233,18 @@ function withRider(horse: RiggedModel & { saddle: { bone: number; y: number; z: 
 
 /** A horse gallops above this speed (m/s), walks below it; a gallop cycle as played covers this much ground
  * (the take's 3.6 m would show a charge at a march's speed in slow motion). */
-const GALLOP_FROM_MS = 1.8;
+const GALLOP_FROM_MS = 4.5;
 const GALLOP_CYCLE_M = 3;
+/** Between a walk and a gallop the horse trots (the warhorse's `trot` clip, a two-beat diagonal gait; from
+ * mediveal-village), a cycle covering this much ground. Without the clip it walks faster instead. */
+const TROT_FROM_MS = 2.0;
+const TROT_CYCLE_M = 2.05;
 /** A gun's team: room for 60 guns of four horses; the limber's length between trail and wheelers, a pair's
  * length, the half-gap between the two of a pair (m); above this pace (m/s) the team gallops. */
 const TEAM_CAPACITY = 240;
-const TEAM_LIMBER_M = 2;
+const TEAM_LIMBER_M = 2.6;
+/** The limber (its chest on two wheels, its pole forward between the wheel pair) this far ahead of the gun's trail. */
+const LIMBER_AHEAD_M = 0.7;
 const TEAM_PAIR_M = 2.7;
 const TEAM_ABREAST_M = 0.48;
 const TEAM_GALLOP_FROM_MS = 3;
@@ -433,7 +439,9 @@ export class ArmyView {
   private readonly crews = new Map<string, NonNullable<ArmyView['crew']>>();
   private readonly gunSizes = new Map<GunKind, number[]>();
   /** The guns' teams of horses (soldiers/warhorse.json unridden), once loaded. */
-  private team: { mesh: InstancedMesh; place: InstancedBufferAttribute; frame: InstancedBufferAttribute; side: InstancedBufferAttribute; clips: Record<'idle' | 'walk' | 'gallop', Clip & { fps: number }> } | null = null;
+  /** The two-wheeled limber hitched between each limbered gun and its team (props/limber.json), once loaded. */
+  private limber: InstancedMesh | null = null;
+  private team: { mesh: InstancedMesh; place: InstancedBufferAttribute; frame: InstancedBufferAttribute; side: InstancedBufferAttribute; clips: Record<'idle' | 'walk' | 'gallop', Clip & { fps: number }> & { trot: (Clip & { fps: number }) | null } } | null = null;
   private readonly arrows: InstancedMesh;
   private readonly stones: InstancedMesh;
 
@@ -558,6 +566,7 @@ export class ArmyView {
     }
     // The guns' crews: modelled townsmen drawn on their own, or (without the file) men built into each gun.
     await this.loadCrew(base);
+    await this.loadLimber(base);
     // The guns from their models (public/props), each with its crew.
     for (const kind of ['cannon', 'mortar', 'falconets', 'culverins', 'horseGuns', 'fieldGuns'] as const) {
       const k = this.kinds.get(kind);
@@ -667,12 +676,38 @@ export class ArmyView {
     return { mesh, place, frame, side };
   }
 
+  /** The limber prop (props/limber.json: a procedural limber and ammunition chest from mediveal-village, CC0). */
+  private async loadLimber(base: string): Promise<void> {
+    try {
+      const response = await fetch(freshUrl(base, 'props/limber.json'));
+      if (!response.ok) throw new Error(String(response.status));
+      const model = (await response.json()) as { positions: number[]; normals: number[]; colours: number[]; triangles: number[] };
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(model.positions), 3));
+      g.setAttribute('normal', new BufferAttribute(new Float32Array(model.normals), 3));
+      g.setAttribute('color', new BufferAttribute(new Float32Array(model.colours), 3));
+      g.setIndex(model.triangles);
+      g.computeBoundingSphere();
+      const mesh = new InstancedMesh(g, new MeshStandardNodeMaterial({ name: 'limber', vertexColors: true, roughness: 0.85 }), TEAM_CAPACITY / 2);
+      mesh.name = 'gun limbers';
+      mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+      mesh.count = 0;
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.scene.add(mesh);
+      this.limber = mesh;
+    } catch (error) {
+      console.warn(`[soldiers] no limber (${String(error)}): the teams draw their guns without one`);
+    }
+  }
+
   /** The guns' teams: the warhorse again, unridden, drawn in pairs ahead of every limbered gun. */
   private useTeam(horse: RiggedModel): void {
     const named = (name: string): (Clip & { fps: number }) | null => horse.clips.find((c) => c.name === name) ?? null;
     const [idle, walk, gallop] = [named('idle'), named('walk'), named('gallop')];
     if (!idle || !walk || !gallop || this.team) return;
-    this.team = { ...this.skinnedInstances(horse, TEAM_CAPACITY, 'gun teams'), clips: { idle, walk, gallop } };
+    this.team = { ...this.skinnedInstances(horse, TEAM_CAPACITY, 'gun teams'), clips: { idle, walk, gallop, trot: named('trot') } };
   }
 
   /**
@@ -685,9 +720,16 @@ export class ArmyView {
     const p = team.place.array as Float32Array;
     const f = team.frame.array as Float32Array;
     const sides = team.side.array as Float32Array;
-    const { idle, walk, gallop } = team.clips;
+    const { idle, walk, gallop, trot } = team.clips;
     const cycle = (c: Clip & { fps: number }, phase: number): number => c.start + (Math.floor((((phase % 1) + 1) % 1) * c.frames) % c.frames);
     let n = 0;
+    let limbers = 0;
+    const limber = this.limber;
+    const lm = new Matrix4();
+    const lq = new Quaternion();
+    const lp = new Vector3();
+    const one = new Vector3(1, 1, 1);
+    const up = new Vector3(0, 1, 0);
     for (const r of world.regiments) {
       const horses = r.def.teamHorses ?? 0;
       if (horses === 0 || !(r.limbered || (r.limberLeftS ?? 0) > 0)) continue;
@@ -698,6 +740,14 @@ export class ArmyView {
         const dx = Math.sin(s.headingRad);
         const dz = Math.cos(s.headingRad);
         const speed = Math.hypot(s.vx, s.vz);
+        if (limber && limbers < (limber.instanceMatrix.count as number)) {
+          const along = (size ? (size[2] as number) / 2 : 1.5) + LIMBER_AHEAD_M;
+          const lx = s.x + dx * along;
+          const lz = s.z + dz * along;
+          lp.set(lx, heightAtM(lx, lz), lz);
+          lq.setFromAxisAngle(up, s.headingRad + Math.PI);
+          limber.setMatrixAt(limbers++, lm.compose(lp, lq, one));
+        }
         for (let h = 0; h < horses && n < TEAM_CAPACITY; h++) {
           const along = ahead + Math.floor(h / 2) * TEAM_PAIR_M;
           const across = h % 2 === 0 ? TEAM_ABREAST_M : -TEAM_ABREAST_M;
@@ -712,6 +762,7 @@ export class ArmyView {
           const offset = s.slot * 0.41 + h * 0.23;
           f[n] =
             speed > TEAM_GALLOP_FROM_MS ? cycle(gallop, s.strideM / GALLOP_CYCLE_M + offset)
+            : speed > TROT_FROM_MS && trot ? cycle(trot, s.strideM / TROT_CYCLE_M + offset)
             : speed > 0.25 ? cycle(walk, s.strideM / Math.max(0.5, walk.travelM ?? 1) + offset)
             : cycle(idle, world.timeS / (idle.frames / idle.fps) + offset);
           n++;
@@ -719,6 +770,10 @@ export class ArmyView {
       }
     }
     team.mesh.count = n;
+    if (limber) {
+      limber.count = limbers;
+      limber.instanceMatrix.needsUpdate = true;
+    }
     team.place.needsUpdate = true;
     team.frame.needsUpdate = true;
     team.side.needsUpdate = true;
@@ -845,7 +900,7 @@ export class ArmyView {
     g.setAttribute('aFrame', frame);
     const old = k.mesh.geometry;
     k.mesh.geometry = g;
-    k.mesh.material = skinnedMaterial(boneTexture(withRider(horse, walk, gallop)), true);
+    k.mesh.material = skinnedMaterial(boneTexture(withRider(horse, walk, gallop, named('trot'))), true);
     old.dispose();
     k.skinned = {
       frame,
@@ -864,7 +919,7 @@ export class ArmyView {
       draw: null,
       shield: false,
       reach: idle.start,
-      horse: { idle, walk, gallop, graze: named('graze') },
+      horse: { idle, walk, trot: named('trot'), gallop, graze: named('graze') },
     };
     return true;
   }
@@ -1004,6 +1059,7 @@ export class ArmyView {
       const loop = (c: Clip): number => cycle(c, timeS / (c.frames / sk.fps) + s.slot * 0.37);
       if (!s.alive) return sk.deaths[0] ? at(sk.deaths[0], s.deadS) : horse.idle.start;
       if (speed > GALLOP_FROM_MS) return cycle(horse.gallop, s.strideM / GALLOP_CYCLE_M);
+      if (speed > TROT_FROM_MS && horse.trot) return cycle(horse.trot, s.strideM / TROT_CYCLE_M);
       if (speed > 0.25) return cycle(horse.walk, s.strideM / Math.max(0.5, horse.walk.travelM ?? 1));
       const hurtS = timeS - (s.hurtAtS ?? -1e9);
       const atEase = s.target === null && s.sinceAttackS > AT_EASE_AFTER_S && hurtS > AT_EASE_AFTER_S;

@@ -18,6 +18,8 @@ from buildings import BUILDERS  # noqa: E402
 from kit import Kit, export_glb  # noqa: E402
 
 BUDGET = 12000
+# Kinds built at other levels than 1-3: the keep's own looks (level 3 is the Buckstone castle, keep_1.glb).
+LEVELS = {"keepkit": (1, 2, 4, 5)}
 
 
 def build(kind: str, level: int, path: str) -> int:
@@ -40,12 +42,12 @@ def build(kind: str, level: int, path: str) -> int:
 
 def main() -> None:
     out = sys.argv[1]
-    kinds = sys.argv[2:] or list(BUILDERS)
+    kinds = sys.argv[2:] or [k for k in BUILDERS if k not in LEVELS]
     os.makedirs(out, exist_ok=True)
     index_path = os.path.join(out, "index.json")
     index = json.load(open(index_path)) if os.path.exists(index_path) else {}
     for kind in kinds:
-        for level in (1, 2, 3):
+        for level in LEVELS.get(kind, (1, 2, 3)):
             name = f"{kind}_{level}.glb"
             tris = build(kind, level, os.path.join(out, name))
             index[f"{kind}:{level}"] = {"file": name, "triangles": tris}

@@ -904,3 +904,115 @@ def cathedral(k, level):
 
 
 BUILDERS["cathedral"] = cathedral
+
+
+# ---- the keep's levels ---------------------------------------------------------
+
+def keepkit(k, level):
+    # The keep as it grows (kind 'keepkit', drawn by the town view for the keep's level). Levels 1 and 2 are the keep
+    # itself: a timber gród on a mound behind a palisade, then a stone tower keep in a low stone ring. Level 3 is the
+    # castle from Buckstone Castle (keep_1.glb). Levels 4 and 5 are what is added round that castle: the early modern
+    # age's round gun towers and a curtain with a gatehouse in front, then the full ring with its bastion points.
+    # The gate is on -Y (the game's +Z, towards the enemy as the keep is turned).
+    def palisade(radius, height, gap_from, gap_to, step_deg=7):
+        a = 0
+        while a < 360:
+            if not (gap_from <= a <= gap_to):
+                r = math.radians(a)
+                k.cylinder(math.sin(r) * radius, -math.cos(r) * radius, 0, 0.22, 0.16, height + 0.25 * ((a // step_deg) % 2), 6, BARK)
+            a += step_deg
+
+    if level == 1:
+        # The mound, the palisade round its top with a gate, a log tower and a hall.
+        k.cylinder(0, 0, -0.6, 10.5, 8.2, 2.2, 24, "dirt")
+        palisade(8.0, 2.6, -14, 14)
+        for x in (-1.4, 1.4):
+            k.box(x, -8.0, 1.6, 0.4, 0.4, 3.8, BEAM)
+        k.box(0, -8.0, 5.2, 3.4, 0.5, 0.4, BEAM)
+        k.box(0, 0.5, 1.6, 4.6, 4.6, 6.8, BOARDS, bevel=0.03)
+        k.box(0, 0.5, 8.4, 5.6, 5.6, 1.2, BOARDS_DARK, bevel=0.03)
+        m = k.mark()
+        roof(k, 5.8, 5.8, 0, 48, 0.3, 0.3, 0.2, SHINGLES, hip=2.6)
+        k.move_since(m, Matrix.Translation((0, 0.5, 9.6)))
+        k.box(-4.4, 3.2, 1.6, 6.0, 3.8, 2.6, PLASTER)
+        block(k, 6.0, 3.8, 1.6, 2.6, PLASTER, True)
+        m = k.mark()
+        ridge = roof(k, 6.0, 3.8, 0, 45, 0.4, 0.3, 0.22, THATCH)
+        k.move_since(m, Matrix.Translation((-4.4, 3.2, 4.2)))
+        return {}
+    if level == 2:
+        # A ring of rubble wall with a gate tower, a stone keep with a timber gallery under its roof, a hall.
+        side = 18.0
+        for x0, y0, x1, y1 in ((-side / 2, -side / 2, -2.0, -side / 2), (2.0, -side / 2, side / 2, -side / 2), (side / 2, -side / 2, side / 2, side / 2), (side / 2, side / 2, -side / 2, side / 2), (-side / 2, side / 2, -side / 2, -side / 2)):
+            length = math.hypot(x1 - x0, y1 - y0)
+            turn = math.atan2(y1 - y0, x1 - x0)
+            k.box((x0 + x1) / 2, (y0 + y1) / 2, 0, length + 0.6, 0.8, 3.2, RUBBLE, turn=turn, bevel=0.04)
+        k.box(0, -side / 2, 0, 4.2, 2.6, 5.6, RUBBLE, bevel=0.04)
+        k.box(0, -side / 2 - 0.02, 0, 1.8, 2.7, 3.0, SOOT)
+        m = k.mark()
+        roof(k, 4.6, 3.0, 0, 50, 0.2, 0.2, 0.18, SHINGLES)
+        k.move_since(m, Matrix.Translation((0, -side / 2, 5.6)))
+        k.box(1.0, 1.5, 0, 7.0, 7.0, 13.0, RUBBLE, bevel=0.05)
+        for z in (4.5, 8.5):
+            k.box(1.0, 1.5, z, 7.2, 7.2, 0.25, ASHLAR, bevel=0.02)
+        k.box(1.0, 1.5, 13.0, 8.2, 8.2, 1.8, BOARDS, bevel=0.03)
+        m = k.mark()
+        roof(k, 8.4, 8.4, 0, 45, 0.3, 0.3, 0.22, SHINGLES, hip=3.9)
+        k.move_since(m, Matrix.Translation((1.0, 1.5, 14.8)))
+        for x, y in ((1.0, -2.05), (-2.55, 1.5)):
+            for z in (6.0, 10.0):
+                k.box(x, y, z, 0.25 if y != -2.05 else 0.8, 0.8 if y != -2.05 else 0.25, 1.1, SOOT)
+        k.box(-5.0, 4.6, 0, 5.4, 4.2, 4.0, PLASTER)
+        block(k, 5.4, 4.2, 0, 4.0, PLASTER, True)
+        m = k.mark()
+        roof(k, 5.4, 4.2, 0, 50, 0.4, 0.3, 0.22, SHINGLES)
+        k.move_since(m, Matrix.Translation((-5.0, 4.6, 4.0)))
+        return {}
+    # Levels 4 and 5: round gun towers and curtain walls round the castle (which the view draws with them).
+    def roundel(x, y, r, h):
+        k.cylinder(x, y, -0.4, r + 0.5, r, 1.4, 16, ASHLAR)
+        k.cylinder(x, y, 1.0, r, r, h, 16, RUBBLE)
+        k.cylinder(x, y, h + 1.0, r + 0.3, r + 0.3, 0.6, 16, ASHLAR)
+        k.cylinder(x, y, h + 1.6, r + 0.3, 0.2, r * 1.2, 16, TILES)
+        for a in range(0, 360, 60):
+            t = math.radians(a)
+            k.box(x + math.sin(t) * r * 0.98, y - math.cos(t) * r * 0.98, 3.4, 0.5, 0.5, 0.6, SOOT, turn=-t)
+
+    def curtain(x0, y0, x1, y1, h=4.6):
+        length = math.hypot(x1 - x0, y1 - y0)
+        turn = math.atan2(y1 - y0, x1 - x0)
+        k.box((x0 + x1) / 2, (y0 + y1) / 2, -0.4, length, 1.4, h + 0.4, RUBBLE, turn=turn, bevel=0.04)
+        n = max(2, int(length / 1.4))
+        for i in range(n):
+            t = (i + 0.5) / n
+            k.box(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, h, 0.7, 1.4, 0.8, RUBBLE, turn=turn)
+
+    fx, fy = 14.0, -11.5
+    curtain(-fx, fy, -2.6, fy)
+    curtain(2.6, fy, fx, fy)
+    # The gatehouse: two half-round towers flanking an arch, a slate roof.
+    for x in (-2.6, 2.6):
+        roundel(x, fy, 1.6, 6.5 if level == 4 else 8.0)
+    k.box(0, fy, 0, 3.6, 2.0, 5.4, ASHLAR, bevel=0.03)
+    k.box(0, fy - 0.02, 0, 2.2, 2.1, 3.4, SOOT)
+    roundel(-fx, fy, 2.6, 6.0)
+    roundel(fx, fy, 2.6, 6.0)
+    for x in (-fx, fx):
+        curtain(x, fy, x, -2.0)
+    if level >= 5:
+        # The ring closed behind, two more towers, and spear-shaped bastions thrust out at the front corners.
+        by = 11.0
+        curtain(-fx, -2.0, -fx, by)
+        curtain(fx, -2.0, fx, by)
+        curtain(-fx, by, fx, by)
+        roundel(-fx, by, 2.4, 6.0)
+        roundel(fx, by, 2.4, 6.0)
+        for sx in (-1, 1):
+            x = sx * (fx + 0.6)
+            # A flat-topped bastion: a low block turned to thrust its corner out.
+            k.box(x + sx * 1.6, fy - 1.2, -0.4, 4.6, 4.6, 3.6, RUBBLE, turn=sx * 0.6, bevel=0.05)
+            k.box(x + sx * 1.6, fy - 1.2, 3.2, 4.9, 4.9, 0.4, ASHLAR, turn=sx * 0.6, bevel=0.03)
+    return {}
+
+
+BUILDERS["keepkit"] = keepkit

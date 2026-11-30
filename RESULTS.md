@@ -5,6 +5,28 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-11-30 · Uwagi właściciela, cz. 3: zamek na pięć poziomów, budynki rosną, kłus i przodek
+
+- **Zamek** wygląda inaczej na każdym poziomie (`buildings.py keepkit`, `townView`):
+  - 1: drewniany gród na kopcu, w palisadzie z bramą, z wieżą z bali i chatą;
+  - 2: kamienna wieża mieszkalna z drewnianą galerią w niskim kamiennym murze z basztą bramną;
+  - 3: zamek z modelu (Buckstone);
+  - 4: do tego okrągłe baszty działowe, kurtyna i brama z wieżyczkami od frontu;
+  - 5: pierścień zamknięty z tyłu, dwie kolejne baszty i bastiony w narożnikach.
+  Każdy z tych modeli ma 1,8–3,3 tys. trójkątów.
+- **Budynki** rosną z poziomem: ×0,88 / 0,95 / 1 / 1,05 / 1,1 (oprócz pól i wież), do tego różnice w samych
+  modelach (poziomy 1–3) i wygląd epok (4–5).
+- **Kłus** z mediveal-village: ta sama siatka i te same kości konia, z dopisanym 24-klatkowym klipem kłusa.
+  - Konie jazdy: kłus między 2 a 4,5 m/s, galop powyżej (wcześniej galop już od 1,8 m/s, więc jazda w marszu
+    galopowała).
+  - Jeździec kołysze się w takt kłusa.
+  - Zaprzęgi dział też kłusują.
+- **Przodek** (dwukołowy wózek z jaszczem, proceduralny, CC0, z mediveal-village) jedzie między zaprzęgniętym
+  działem a końmi, dyszlem między parą przy kołach.
+- **Przegląd mediveal-village:** wzięty kłus i przodek. Ich budynki L1–L5 i zamek są w innym silniku (bryły z
+  kodu), więc zamek złożyłem w naszym zestawie Blendera. Poprawki łokci, flagi, wieże z bronią palną i premie z
+  poziomów zrobiłem tu po swojemu.
+
 ## 2026-11-30 · Uwagi właściciela, cz. 2: brama sama, flagi, kirasjerzy, postój z karabinem
 
 - **Brama** może stać sama na wolnym terenie: wtedy kładzie swoje 5 komórek muru (płaci się też za nie kamieniem),
