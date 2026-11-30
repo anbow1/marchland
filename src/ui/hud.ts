@@ -1,4 +1,4 @@
-import { BUILDINGS, FIELDS, FOOD, FORMATION, GATE, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PAY, PEOPLE, REARM, ROADS, TRANSPORT, UNITS, WALLS, MARKET } from '../config.ts';
+import { BUILDINGS, CHAPEL, FIELDS, FOOD, FORMATION, GATE, GREAT, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PAY, PEOPLE, REARM, ROADS, STOREHOUSE, TOWER, TRANSPORT, UNITS, WALLS, WELL, MARKET } from '../config.ts';
 import { resourceIcon } from './icons.ts';
 import { canRearm, canReinforce, missingMen, orderedGoodsFor, rearmCost, reinforceCost, lotPrice } from '../sim/commands.ts';
 import { trainingLevel, type Building, buildingCost, canAffordBuilding, eraOf, rebuildCost, canAffordUnit, emptyStock, flowRates, keepRules, lackingInput, peopleFor, rationsIn, type Town, towerPlaces, bestLevel, workState } from '../sim/economy.ts';
@@ -825,6 +825,7 @@ export class Hud {
       const worked = Math.min(FIELDS.stripsPerLevel[b.level - 1] as number, b.strips.length);
       html += `<div class="status">${T.fields}: ${worked}/${b.strips.length}</div>`;
     }
+    if (b.level < MAX_LEVEL) html += `<div class="status gain">${T.gain.next}: ${levelGain(b.kind, b.level).join(' · ')}</div>`;
     html += '<div class="row">';
     if (b.level < MAX_LEVEL) {
       const off = b.constructionLeftS > 0 || !canAffordBuilding(town.stock, b.kind, b.level + 1) ? ' off' : '';
@@ -1093,4 +1094,43 @@ export class Hud {
   get element(): HTMLElement {
     return this.root;
   }
+}
+
+/** What raising a building from `level` to the next brings, as short phrases (the building panel's "Next level"). */
+export function levelGain(kind: BuildingKind, level: number): string[] {
+  const n = level + 1;
+  const fill = (t: string, v: Record<string, string | number>): string => t.replace(/\{(\w)\}/g, (_, k: string) => String(v[k]));
+  const pct = (x: number): string => `${Math.round(x * 100)} %`;
+  const out: string[] = [];
+  const def = BUILDINGS[kind];
+  const paced = def.recipe !== null || ['woodcutter', 'fisher', 'quarry', 'ironMine', 'hunter', 'forester', 'farm', 'vineyard'].includes(kind);
+  if (kind === 'house') out.push(fill(T.gain.residents, { a: PEOPLE.houseResidents[level - 1] as number, b: PEOPLE.houseResidents[n - 1] as number }));
+  if ((kind === 'farm' || kind === 'vineyard') && (FIELDS.stripsPerLevel[n - 1] as number) > (FIELDS.stripsPerLevel[level - 1] as number)) {
+    out.push(fill(T.gain.strips, { a: FIELDS.stripsPerLevel[level - 1] as number, b: FIELDS.stripsPerLevel[n - 1] as number }));
+  }
+  if (paced && kind !== 'house') out.push(fill(T.gain.pace, { a: LEVEL_SPEED[level - 1] as number, b: LEVEL_SPEED[n - 1] as number }));
+  if (kind === 'barracks' || kind === 'foundry') {
+    const where = kind === 'foundry' ? 'foundry' : 'barracks';
+    const fresh = UNIT_KINDS.filter((u) => UNITS[u].trainedAt === where && UNITS[u].barracksLevel === n).map((u) => T.units[u].name);
+    if (fresh.length > 0) out.push(fill(T.gain.units, { a: fresh.join(', ') }));
+  }
+  if (kind === 'market') {
+    const share = MARKET.sellShareByLevel;
+    const buy = MARKET.buyShareByLevel;
+    out.push(fill(T.gain.market, { a: pct(share[level - 1] as number), b: pct(share[n - 1] as number), c: pct(buy[level - 1] as number), d: pct(buy[n - 1] as number) }));
+  }
+  if (kind === 'chapel') out.push(fill(T.gain.morale, { a: CHAPEL.morale + CHAPEL.perLevel * (level - 1), b: CHAPEL.morale + CHAPEL.perLevel * (n - 1) }));
+  if (kind === 'cathedral') out.push(fill(T.gain.morale, { a: GREAT.cathedralMorale + GREAT.cathedralMoralePerLevel * (level - 1), b: GREAT.cathedralMorale + GREAT.cathedralMoralePerLevel * (n - 1) }));
+  if (kind === 'well') out.push(fill(T.gain.reach, { a: WELL.reachM + WELL.reachPerLevelM * (level - 1), b: WELL.reachM + WELL.reachPerLevelM * (n - 1) }));
+  if (kind === 'tower') {
+    out.push(fill(T.gain.tower, { a: TOWER.maxGarrison + TOWER.garrisonPerLevel * (level - 1), b: TOWER.maxGarrison + TOWER.garrisonPerLevel * (n - 1), c: TOWER.rangeBonusM + TOWER.rangePerLevelM * (level - 1), d: TOWER.rangeBonusM + TOWER.rangePerLevelM * (n - 1) }));
+  }
+  if (kind === 'storehouse') {
+    const handling = (l: number): string => (PEOPLE.handlingSeconds * Math.max(0.2, 1 - STOREHOUSE.handlingPerLevel * (l - 1))).toFixed(1);
+    out.push(fill(T.gain.storehouse, { a: handling(level), b: handling(n), c: STOREHOUSE.pullPerLevelM * (n - 1) }));
+  }
+  if (kind === 'townHall') out.push(fill(T.gain.gold, { a: Math.round((GREAT.townHallGoldFactor - 1 + GREAT.townHallGoldPerLevel * (level - 1)) * 100), b: Math.round((GREAT.townHallGoldFactor - 1 + GREAT.townHallGoldPerLevel * (n - 1)) * 100) }));
+  if (kind === 'manufactory') out.push(fill(T.gain.workshops, { a: Math.round((GREAT.manufactoryProductionFactor - 1 + GREAT.manufactoryPerLevel * (level - 1)) * 100), b: Math.round((GREAT.manufactoryProductionFactor - 1 + GREAT.manufactoryPerLevel * (n - 1)) * 100) }));
+  out.push(fill(T.gain.hp, { a: def.hp * level, b: def.hp * n }));
+  return out;
 }

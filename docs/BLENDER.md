@@ -297,6 +297,19 @@ epoka 2 — dachówka i bielony tynk, epoka 3 — cegła i łupek). Przód stoi 
   i kopalnia — żeliwny dźwig i wóz z urobkiem; koszary — stojak z muszkietami i wóz.
 Kuźnia i wieża mają modele spoza zestawu: na poziomach 4 i 5 tylko materiały epoki.
 
+**Dziesięć budynków miasta z zestawu** (30.11, `tools/blender/town.py`; wcześniej bryły z kodu), poziomy 1–3 i przody 4–5:
+- karczma: strzecha, potem piętro w ochrze pod gontem i ogródek pod pergolą; stół i ławy przed wejściem, szyld;
+- kaplica: kamienna, dzwonnica nad wejściem, mur cmentarny; potem nagrobki i przypory, absyda i wieża z iglicą;
+- studnia: cembrowina z kołowrotem i wiadrem, koryto; potem drugie koryto i bruk, daszek na czterech słupach;
+- browar: warzelnia z kotłem miedzianym, beczki; potem suszarnia słodu z okapem, chłodnia pod daszkiem;
+- targ: waga miejska z wieżyczką, krzyż targowy, kramy pod pasiastymi płótnami; potem czwarty kram i hala na słupach;
+- skład: długa stodoła z belką wyciągu nad drzwiami strychu, wiata z towarem; potem wóz, kamienny spichlerz;
+- tartak: młyn z kołem wodnym w korycie (`wheel`, kręci się przy pracy), wiata z trakiem nad kłodą, sągi desek;
+- leśnik: chata pod strzechą, szkółka sadzonek w rzędach za płotem; potem więcej rzędów i szopa na nasiona;
+- myśliwy: chata z porożem nad drzwiami, ramy ze skórami, tusza na stojaku; potem wędzarnia i psiarnia;
+- ludwisarnia: kamienna odlewnia z kominem pieca, wiata nad dołem odlewniczym, nowe działo na pokaz; potem drugi
+  komin i formy, przybudówka wiertni.
+
 Dzisiejsze wersje z kodu (do podejrzenia układu):
 `src/render/buildingGeometry.ts`.
 

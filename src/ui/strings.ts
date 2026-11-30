@@ -275,6 +275,8 @@ interface Strings {
   rearmingState: string;
   builtCount: string;
   marketLevelNote: string;
+  /** What the next level of a building brings ({a} now, {b} then). */
+  gain: { next: string; pace: string; residents: string; strips: string; units: string; market: string; morale: string; reach: string; tower: string; storehouse: string; gold: string; workshops: string; hp: string };
   risingCount: string;
   limberingState: string;
   unlimberingState: string;
@@ -737,6 +739,21 @@ const pl: Strings = {
   rearmingState: 'przezbraja się',
   builtCount: 'stoi',
   marketLevelNote: 'Każdy poziom targu zbliża cenę kupna i sprzedaży.',
+  gain: {
+    next: 'Następny poziom',
+    pace: 'tempo pracy ×{a} → ×{b}',
+    residents: 'mieszkańców {a} → {b}',
+    strips: 'pasów pola {a} → {b}',
+    units: 'nowe jednostki: {a}',
+    market: 'sprzedaż {a} → {b}, kupno {c} → {d} wartości',
+    morale: 'morale oddziałów +{a} → +{b}',
+    reach: 'zasięg do chat {a} → {b} m',
+    tower: 'strzelców {a} → {b}, zasięg z góry +{c} → +{d} m',
+    storehouse: 'ładowanie {a} → {b} s, tragarze wybierają go jak bliższy o {c} m',
+    gold: 'złota z miasta +{a} → +{b} %',
+    workshops: 'warsztaty szybciej o {a} → {b} %',
+    hp: 'wytrzymałość {a} → {b}',
+  },
   risingCount: 'w budowie',
   limberingState: 'zaprzęga',
   unlimberingState: 'odprzęga',
@@ -1198,6 +1215,21 @@ const en: Strings = {
   rearmingState: 're-arming',
   builtCount: 'standing',
   marketLevelNote: 'Each level of the market brings the buying and selling prices closer.',
+  gain: {
+    next: 'Next level',
+    pace: 'work pace ×{a} → ×{b}',
+    residents: 'residents {a} → {b}',
+    strips: 'field strips {a} → {b}',
+    units: 'new units: {a}',
+    market: 'sells for {a} → {b}, buys for {c} → {d} of worth',
+    morale: 'regiments\' morale +{a} → +{b}',
+    reach: 'reach to houses {a} → {b} m',
+    tower: 'shooters {a} → {b}, reach from the top +{c} → +{d} m',
+    storehouse: 'loading {a} → {b} s, carriers take it as {c} m nearer',
+    gold: 'gold from the town +{a} → +{b} %',
+    workshops: 'workshops faster by {a} → {b} %',
+    hp: 'hit points {a} → {b}',
+  },
   risingCount: 'being built',
   limberingState: 'limbering up',
   unlimberingState: 'unlimbering',

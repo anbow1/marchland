@@ -21,10 +21,12 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from buildings import BUILDERS  # noqa: E402
 from era import ERA_BUILDERS, bounds, era_front  # noqa: E402
+from town import TOWN_BUILDERS  # noqa: E402
 from kit import Kit, export_glb  # noqa: E402
 
 BUDGET = 12000
 BUILDERS.update(ERA_BUILDERS)
+BUILDERS.update(TOWN_BUILDERS)
 # Kinds built at other levels than 1-5: the keep's own looks (level 3 is the Buckstone castle, keep_1.glb).
 LEVELS = {"keepkit": (1, 2, 4, 5), "smithy": (1, 2, 3), "tower": (1, 2, 3)}
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPEL, GREAT, MARKET, TOWER, WELL } from '../src/config.ts';
+import { CHAPEL, GREAT, MARKET, PEOPLE, STOREHOUSE, TOWER, WELL } from '../src/config.ts';
+import { handlingAt } from '../src/sim/errands.ts';
 import { lotPrice } from '../src/sim/commands.ts';
 import { cathedralMorale, chapelMorale, createTown, greatFactor, towerPlaces } from '../src/sim/economy.ts';
 import { PLAYER } from '../src/sim/types.ts';
@@ -11,13 +12,23 @@ function town() {
   return createTown(PLAYER, 1);
 }
 
-function put(t: ReturnType<typeof town>, kind: 'market' | 'chapel' | 'cathedral' | 'townHall' | 'tower' | 'well', level: number) {
+function put(t: ReturnType<typeof town>, kind: 'market' | 'chapel' | 'cathedral' | 'townHall' | 'tower' | 'well' | 'storehouse', level: number) {
   const b = { kind, level, constructionLeftS: 0, ruin: false, x: 0, z: 0, yawRad: 0 } as unknown as NonNullable<(typeof t.plots)[number]>;
   t.plots.push(b);
   return b;
 }
 
 describe('building levels', () => {
+  it('a storehouse of a higher level loads and unloads its carriers faster', () => {
+    const t = town();
+    put(t, 'storehouse', 1);
+    put(t, 'storehouse', 3);
+    const one = t.plots.length - 2;
+    const three = t.plots.length - 1;
+    expect(handlingAt(t, one)).toBe(PEOPLE.handlingSeconds);
+    expect(handlingAt(t, three)).toBeCloseTo(PEOPLE.handlingSeconds * (1 - 2 * STOREHOUSE.handlingPerLevel));
+  });
+
   it('each level of the market narrows the spread between buying and selling', () => {
     let spread = Infinity;
     for (let level = 1; level <= MARKET.buyShareByLevel.length; level++) {

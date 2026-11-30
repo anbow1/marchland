@@ -51,7 +51,7 @@ What each is for:
 
 - **Keep** — the heart of the town: storehouse, first household, last defence.
 - **House** — Homes for townspeople. Fed residents pay tax and newcomers move in; every worker, carrier, builder and recruit comes from a house.
-- **Storehouse** — A second store of the town's goods. Carriers take finished goods to whichever store is nearest and fetch from it, so a village far from the keep stops costing long walks. A long timber barn on a stone footing, crates, barrels and sacks under a lean-to.
+- **Storehouse** — A second store of the town's goods. Carriers take finished goods to whichever store is nearest and fetch from it, so a village far from the keep stops costing long walks. Each level above the first, carriers load and unload at it 15 % faster and take it as if it were 10 m nearer. A long timber barn on a stone footing, a hoist over the loft door, crates, barrels and sacks under a lean-to.
 - **Market** — Trades with passing merchants: a lot of 10 of any good sold for 60 % / 68 % / 76 % / 82 % / 88 % of its worth in gold, or bought for 160 % / 145 % / 132 % / 122 % / 114 % (levels 1–5: each level narrows the spread; the town's best market sets the price). A way out of a stalled chain, not a way to get rich. Stalls under striped awnings round a market cross, crates and barrels.
 - **Tavern** — The innkeeper draws the ale the brewery makes and sells it: gold besides the tax. A long low inn with benches and a sign out front, barrels by the door.
 - **Chapel** — While one stands, every regiment of the side fights with more heart (+6 morale, +2 a level above the first; the best chapel counts). A small stone chapel with a bell-cote and a churchyard wall.
@@ -103,7 +103,8 @@ Rules common to all buildings:
   4 / 8 / 12 / 12 / 12 strips; barracks and the gun foundry train higher units; the market narrows its spread (sells for
   60 % / 68 % / 76 % / 82 % / 88 %, buys for 160 % / 145 % / 132 % / 122 % / 114 %); the chapel +2 morale, the well +10 m reach,
   the watchtower +1 man and +4 m reach, the cathedral +2 morale, the town hall +5 % gold,
-  the manufactory +5 % pace, each a level above the first.
+  the manufactory +5 % pace, the storehouse 15 % quicker loading and 10 m more pull, each a level
+  above the first. The building panel shows what the next level brings.
 - **Built by hand.** Gold is paid at once; timber and stone are carried from the keep to the site, and
   up to 3 builders raise the building only as far as the materials delivered allow.
 - **One worker each.** A workshop works only while its worker is there; a hungry worker works at half speed.
@@ -119,17 +120,17 @@ roads serve all of them.
 ### Living and the town (Mieszkanie i miasto)
 
 - **House** — 8 / 12 / 16 / 20 / 24 residents (levels 1–5); tax 1.2 gold a minute from each fed resident. *Model from Blender.*
-- **Storehouse** — —. *Shapes from code; model to come.*
-- **Market** — —. *Shapes from code; model to come.*
-- **Tavern** — 1 ale → 2 gold. *Shapes from code; model to come.*
-- **Chapel** — —. *Shapes from code; model to come.*
-- **Well** — —. *Shapes from code; model to come.*
+- **Storehouse** — —. *Model from Blender.*
+- **Market** — —. *Model from Blender.*
+- **Tavern** — 1 ale → 2 gold. *Model from Blender.*
+- **Chapel** — —. *Model from Blender.*
+- **Well** — —. *Model from Blender.*
 
 ### Building materials (Budulec)
 
 - **Woodcutter's Lodge** — 8 timber a trip (8 s of felling + the walk). *Model from Blender.*
-- **Sawmill** — 2 timber → 2 planks. *Shapes from code; model to come.*
-- **Forester's Hut** — —. *Shapes from code; model to come.*
+- **Sawmill** — 2 timber → 2 planks. *Model from Blender.*
+- **Forester's Hut** — —. *Model from Blender.*
 - **Quarry** — 1 stone. *Model from Blender.*
 
 ### Grain and bread (Zboże i chleb)
@@ -137,11 +138,11 @@ roads serve all of them.
 - **Farm** — 6 grain a harvest from each strip; 4 / 8 / 12 / 12 / 12 strips (levels 1–5), 60 s to ripen. *Model from Blender.*
 - **Windmill** — 2 grain → 2 flour. *Model from Blender.*
 - **Bakery** — 1 flour → 1 bread. *Model from Blender.*
-- **Brewery** — 2 grain → 2 ale. *Shapes from code; model to come.*
+- **Brewery** — 2 grain → 2 ale. *Model from Blender.*
 
 ### Meat, sausage and hides (Mięso, kiełbasy i skóry)
 
-- **Hunter's Lodge** — —. *Shapes from code; model to come.*
+- **Hunter's Lodge** — —. *Model from Blender.*
 - **Pig Farm** — 1 grain → 2 meat, 1 hides. *Model from Blender.*
 - **Butcher** — 1 meat → 1 sausages. *Model from Blender.*
 
@@ -173,7 +174,7 @@ roads serve all of them.
 ### Army and defence (Wojsko i obrona)
 
 - **Barracks** — regiments (see UNITS.md). *Model from Blender.*
-- **Gun Foundry** — —. *Shapes from code; model to come.*
+- **Gun Foundry** — —. *Model from Blender.*
 - **Watchtower** — —. *Model from Blender.*
 
 ### Firearms (second age) (Broń palna (epoka 2))
@@ -211,6 +212,6 @@ workshops start at order 0 and the recruiting panel's order cards add to the ord
 
 ## 4. Still needed for the full game
 
-Every building of the list stands in the game. What is left is looks: models of their own for the buildings
-marked *Shapes from code* above. Levels 4 and 5 of the modelled ones are their level-3 model in the age's materials
+Every building of the list stands in the game, each a model from Blender (since 30.11 none is left as shapes from
+code). What is left is optional: models with another layout of masses for the later ages. Levels 4 and 5 of the modelled ones are their level-3 model in the age's materials
 (red tile and limewash, then brick and slate) with the age's machines before the door (docs/BLENDER.md B2b).

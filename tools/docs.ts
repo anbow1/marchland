@@ -10,7 +10,7 @@
 //
 // tests/docs.test.ts fails while a document on disk is not what this produces.
 import { existsSync } from 'node:fs';
-import { AI, ARMY, BUILDINGS, CHAPEL, GATE, GREAT, GUNS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, DEMOLISH_REFUND, MARKET, MEDIEVAL_MAX_LEVEL, TOWER, WELL, REARM, FIELDS, FOOD, GATHER, LEVEL_COST, LEVEL_SPEED, MAX_LEVEL, PEOPLE, ROADS, TOWN, UNITS, UPGRADE_SECONDS, VINES, WALLS, WINE } from '../src/config.ts';
+import { AI, ARMY, BUILDINGS, CHAPEL, GATE, GREAT, GUNS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, DEMOLISH_REFUND, MARKET, MEDIEVAL_MAX_LEVEL, STOREHOUSE, TOWER, WELL, REARM, FIELDS, FOOD, GATHER, LEVEL_COST, LEVEL_SPEED, MAX_LEVEL, PEOPLE, ROADS, TOWN, UNITS, UPGRADE_SECONDS, VINES, WALLS, WINE } from '../src/config.ts';
 import { rulesDoc } from './rulesDoc.ts';
 import { BUILDING_KINDS, type BuildingKind, type Cost, RESOURCE_IDS, type ResourceId, SITE_NEED, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 
@@ -79,7 +79,7 @@ const BUILDING_EN: Record<BuildingKind, { name: string; role: string }> = {
   well: { name: 'Well', role: `Houses within ${WELL.reachM} m (+${WELL.reachPerLevelM} m a level above the first) take in newcomers ${pct(1 - WELL.growFactor)} sooner; it will put out fires once buildings can burn. A stone well-head under a small roof, a bucket on its rope.` },
   brewery: { name: 'Brewery', role: 'Brews ale from grain (2 grain → 2 ale) for the tavern. A brewhouse with a copper under a smoke hood, casks stacked in the yard.' },
   market: { name: 'Market', role: `Trades with passing merchants: a lot of ${MARKET.lot} of any good sold for ${MARKET.sellShareByLevel.map(pct).join(' / ')} of its worth in gold, or bought for ${MARKET.buyShareByLevel.map(pct).join(' / ')} (levels 1–${MAX_LEVEL}: each level narrows the spread; the town's best market sets the price). A way out of a stalled chain, not a way to get rich. Stalls under striped awnings round a market cross, crates and barrels.` },
-  storehouse: { name: 'Storehouse', role: "A second store of the town's goods. Carriers take finished goods to whichever store is nearest and fetch from it, so a village far from the keep stops costing long walks. A long timber barn on a stone footing, crates, barrels and sacks under a lean-to." },
+  storehouse: { name: 'Storehouse', role: `A second store of the town's goods. Carriers take finished goods to whichever store is nearest and fetch from it, so a village far from the keep stops costing long walks. Each level above the first, carriers load and unload at it ${pct(STOREHOUSE.handlingPerLevel)} faster and take it as if it were ${STOREHOUSE.pullPerLevelM} m nearer. A long timber barn on a stone footing, a hoist over the loft door, crates, barrels and sacks under a lean-to.` },
   sawmill: { name: 'Sawmill', role: 'Saws logs into planks (2 timber → 2 planks). From the second level on, every building takes half its timber as planks, so a growing town needs one. A water-wheel saw under an open roof, logs waiting on skids and planks stacked to dry.' },
   forester: { name: "Forester's Hut", role: 'The forester walks the young wood round his hut: he sets a sapling by any bare stump and works round the saplings so each grows sooner — the wood the woodcutters fell comes back faster. A small lodge with a nursery bed of saplings in rows.' },
   hunter: { name: "Hunter's Lodge", role: 'The hunter stalks in the woods and brings back a carcass: meat and a hide, before the town can afford pigs. Hides stretched on frames, a carcass on the rack, antlers over the door.' },
@@ -224,7 +224,8 @@ Rules common to all buildings:
   ${FIELDS.stripsPerLevel.join(' / ')} strips; barracks and the gun foundry train higher units; the market narrows its spread (sells for
   ${MARKET.sellShareByLevel.map(pct).join(' / ')}, buys for ${MARKET.buyShareByLevel.map(pct).join(' / ')}); the chapel +${CHAPEL.perLevel} morale, the well +${WELL.reachPerLevelM} m reach,
   the watchtower +${TOWER.garrisonPerLevel} man and +${TOWER.rangePerLevelM} m reach, the cathedral +${GREAT.cathedralMoralePerLevel} morale, the town hall +${pct(GREAT.townHallGoldPerLevel)} gold,
-  the manufactory +${pct(GREAT.manufactoryPerLevel)} pace, each a level above the first.
+  the manufactory +${pct(GREAT.manufactoryPerLevel)} pace, the storehouse ${pct(STOREHOUSE.handlingPerLevel)} quicker loading and ${STOREHOUSE.pullPerLevelM} m more pull, each a level
+  above the first. The building panel shows what the next level brings.
 - **Built by hand.** Gold is paid at once; timber and stone are carried from the keep to the site, and
   up to ${PEOPLE.maxBuildersPerSite} builders raise the building only as far as the materials delivered allow.
 - **One worker each.** A workshop works only while its worker is there; a hungry worker works at half speed.
@@ -262,8 +263,8 @@ workshops start at order 0 and the recruiting panel's order cards add to the ord
 
 ## 4. Still needed for the full game
 
-Every building of the list stands in the game. What is left is looks: models of their own for the buildings
-marked *Shapes from code* above. Levels 4 and 5 of the modelled ones are their level-3 model in the age's materials
+Every building of the list stands in the game, each a model from Blender (since 30.11 none is left as shapes from
+code). What is left is optional: models with another layout of masses for the later ages. Levels 4 and 5 of the modelled ones are their level-3 model in the age's materials
 (red tile and limewash, then brick and slate) with the age's machines before the door (docs/BLENDER.md B2b).
 `;
 }

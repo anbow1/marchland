@@ -426,7 +426,9 @@ w zasięgu, ani o mniej niż 2 m: nie traci czasu na zaprzęganie.
   podobnie. **Leśnik** sadzi przy pniach; drwal tnie tylko dorosłe drzewa.
 - **Targ** ratuje zatkany łańcuch, ale po złym kursie; każdy poziom targu zbliża cenę kupna do ceny sprzedaży.
 - **Każde ulepszenie coś daje:** warsztaty szybciej, domy więcej ludzi, pola, wyższe jednostki, a także targ (kurs),
-  kaplica i katedra (morale), studnia (zasięg), wieża (miejsca i zasięg), ratusz (złoto), manufaktura (tempo); RULES §12.
+  kaplica i katedra (morale), studnia (zasięg), wieża (miejsca i zasięg), ratusz (złoto), manufaktura (tempo), skład
+  (szybsze ładowanie, tragarze chętniej do niego chodzą); RULES §12. Panel budynku pisze nad przyciskiem **Ulepsz**, co da
+  **następny poziom** (np. „sprzedaż 60 % → 68 %, kupno 160 % → 145 % wartości · wytrzymałość 300 → 600”).
 - Pełne liczby: [ECONOMY.md](ECONOMY.md), [BUILDINGS.md](BUILDINGS.md).
 
 ### 7.1 Zamówienia towarów i uzbrojenia
@@ -507,6 +509,7 @@ różnicę sprzętu i po kilku sekundach zmienia rodzaj („przezbraja się → 
 | targ (sprzedaż / kupno, % wartości) | 60 / 160 | 68 / 145 | 76 / 132 | 82 / 122 | 88 / 114 |
 | kaplica (morale wszystkich oddziałów) | +6 | +8 | +10 | +12 | +14 |
 | studnia (zasięg do chat) | 40 m | 50 m | 60 m | 70 m | 80 m |
+| skład (ładowanie / przyciąganie tragarzy) | 1× / 0 m | −15 % / +10 m | −30 % / +20 m | −45 % / +30 m | −60 % / +40 m |
 | wieża (strzelców / zasięg ponad ziemię) | 4 / +12 m | 5 / +16 m | 6 / +20 m | 7 / +24 m | 8 / +28 m |
 | katedra (morale) | +8 | +10 | +12 | +14 | +16 |
 | ratusz (złota więcej) / manufaktura (tempo warsztatów) | 25 % / 20 % | 30 % / 25 % | 35 % / 30 % | 40 % / 35 % | 45 % / 40 % |

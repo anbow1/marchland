@@ -5,6 +5,25 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-11-30 · Każdy poziom coś daje; ostatnie bryły z kodu zastąpione modelami
+
+- **Przegląd poziomów:** skład był jedynym budynkiem, którego poziom nic nie dawał. Teraz każdy poziom powyżej
+  pierwszego daje:
+  - ładowanie i rozładunek o 15 % szybsze (`handlingAt`);
+  - tragarze wybierają ten skład, jakby był bliżej o 10 m (`nearestStore`, `STOREHOUSE` w configu);
+  - test w `tests/levels.test.ts`.
+  Pozostałe budynki już coś dawały: tempo pracy (warsztaty, zbieracze, pola), mieszkańców, pasy pól, jednostki,
+  spread targu, morale, zasięg studni, miejsca i zasięg wieży, złoto i tempo wielkich budowli.
+- **Panel budynku** pokazuje nad przyciskiem „Ulepsz”, co da następny poziom, np. „Następny poziom: sprzedaż 60 % →
+  68 %, kupno 160 % → 145 % wartości · wytrzymałość 300 → 600” (`levelGain` w `hud.ts`, po polsku i angielsku).
+- **Dziesięć budynków z zestawu** (`tools/blender/town.py`), wcześniej bryły z kodu:
+  - karczma, kaplica, studnia, browar, targ, skład, tartak (koło wodne kręci się przy pracy), leśnik, myśliwy,
+    ludwisarnia;
+  - poziomy 1–3 różnią się dobudówkami (piętro, absyda z wieżą, hala targowa, spichlerz, wędzarnia, wiertnia);
+  - poziomy 4–5 dostają przód epoki jak pozostałe;
+  - 0,9–6,8 tys. trójkątów, razem 5,1 MB;
+  - żaden budynek nie jest już bryłą z kodu.
+
 ## 2026-11-30 · Budynki epok z własnego zestawu: cegła, łupek, maszyny przed wejściem
 
 Gotowych modeli epok 2 i 3 nie znaleźliśmy, więc są z zestawu Blendera (`tools/blender/era.py`, [BLENDER.md B2b](docs/BLENDER.md)).

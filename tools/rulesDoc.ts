@@ -1,6 +1,6 @@
 // docs/RULES.md: every rule of the game in one place (Polish), the numbers read from src/config.ts so the
 // document cannot drift from the game. Written by tools/docs.ts (npm run docs).
-import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
+import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
 import { type ResourceId, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 import { GOOD_PL, UNIT_PL } from './docs.ts';
 
@@ -200,7 +200,8 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na ${AI.pikeWallAtM}
   i winnice uprawiają więcej pól, koszary i ludwisarnia szkolą wyższe jednostki; targ kupuje i sprzedaje bliżej wartości towaru (sprzedaż
   ${MARKET.sellShareByLevel.map(pct).join(' / ')}, kupno ${MARKET.buyShareByLevel.map(pct).join(' / ')} wartości); kaplica daje +${CHAPEL.perLevel} morale
   na poziom, studnia sięga ${WELL.reachPerLevelM} m dalej na poziom, katedra +${GREAT.cathedralMoralePerLevel} morale, ratusz +${pct(GREAT.townHallGoldPerLevel)} złota,
-  manufaktura +${pct(GREAT.manufactoryPerLevel)} szybkości na każdy poziom powyżej pierwszego.
+  manufaktura +${pct(GREAT.manufactoryPerLevel)} szybkości, a przy składzie tragarze ładują i rozładowują o ${pct(STOREHOUSE.handlingPerLevel)} szybciej i wybierają
+  go, jakby był bliżej o ${STOREHOUSE.pullPerLevelM} m — na każdy poziom powyżej pierwszego. Panel budynku pokazuje, co da następny poziom.
 - **Budynki** wróg niszczy wręcz (${pct(COMBAT.siegeDamageFactor)} obrażeń ciosu) albo z machin; zburzony budynek znika (z załogą wieży).
 - Machiny (armata, moździerz) strzelają z miejsca; rozkaz ostrzału muru (prawy klik w mur) trwa, aż powstanie wyłom.
 

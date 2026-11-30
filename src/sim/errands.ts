@@ -1,4 +1,4 @@
-import { BUILDINGS, FOOD, KEEP_BAYS, PEOPLE, PRIORITY, TOWN, WINE } from '../config.ts';
+import { BUILDINGS, FOOD, KEEP_BAYS, PEOPLE, PRIORITY, STOREHOUSE, TOWN, WINE } from '../config.ts';
 import { townX, townZ } from './terrain.ts';
 import { type Building, carryCapacity, carryPace, isBuilt, outputFull, rationsIn, type Town } from './economy.ts';
 import { doorX, doorZ, type Person, walkTo } from './people.ts';
@@ -37,14 +37,21 @@ export function isStore(town: Town, plot: number): boolean {
   return !!b && b.kind === 'storehouse' && b.constructionLeftS <= 0;
 }
 
-/** The store whose door is nearest (x, z): the keep, or a finished storehouse. */
+/** Seconds to pick up or set down at a place: shorter at a storehouse of a higher level (STOREHOUSE). */
+export function handlingAt(town: Town, plot: number): number {
+  const b = plot >= 0 ? town.plots[plot] : null;
+  if (!b || b.kind !== 'storehouse' || b.constructionLeftS > 0) return PEOPLE.handlingSeconds;
+  return PEOPLE.handlingSeconds * Math.max(0.2, 1 - STOREHOUSE.handlingPerLevel * (b.level - 1));
+}
+
+/** The store whose door is nearest (x, z): the keep, or a finished storehouse (a higher one counts as nearer). */
 export function nearestStore(town: Town, x: number, z: number): number {
   let best = KEEP;
   let bestM = hypot2(doorX(town, KEEP) - x, doorZ(town, KEEP) - z);
   for (let plot = 0; plot < town.plots.length; plot++) {
     const b = town.plots[plot];
     if (!b || b.kind !== 'storehouse' || b.constructionLeftS > 0) continue;
-    const m = hypot2(doorX(town, plot) - x, doorZ(town, plot) - z);
+    const m = Math.max(0, hypot2(doorX(town, plot) - x, doorZ(town, plot) - z) - STOREHOUSE.pullPerLevelM * (b.level - 1));
     if (m < bestM) {
       best = plot;
       bestM = m;
@@ -206,7 +213,7 @@ function findErrand(town: Town, p: Person): boolean {
   p.dstRef = dst;
   p.holding = false;
   p.phase = 0;
-  p.timerS = PEOPLE.handlingSeconds;
+  p.timerS = handlingAt(town, choice.src);
   return true;
 }
 
@@ -283,8 +290,8 @@ export function stepCarrier(world: World, town: Town, p: Person, dtSeconds: numb
   p.act = 'stand';
   p.timerS -= dtSeconds;
   if (p.timerS > 0) return;
-  p.timerS = PEOPLE.handlingSeconds;
   if (!p.holding) {
+    p.timerS = handlingAt(town, p.dst);
     p.holding = true;
     p.load = p.good;
   } else {

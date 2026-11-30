@@ -1001,6 +1001,12 @@ export const MARKET = {
 /** A chapel: every regiment of the side fights with `morale` more heart while one stands, `perLevel` more a level above the first. */
 export const CHAPEL = { morale: 6, perLevel: 2 } as const;
 
+/**
+ * A storehouse, each level above the first: carriers pick up and set down at it this share faster, and choose
+ * it over a nearer store as if its door were this many metres closer (a bigger store with more hands at the door).
+ */
+export const STOREHOUSE = { handlingPerLevel: 0.15, pullPerLevelM: 10 } as const;
+
 /** A well: houses within `reachM` of one take in newcomers this much sooner (their wait times `growFactor`). */
 export const WELL = { reachM: 40, reachPerLevelM: 10, growFactor: 0.75 } as const;
 

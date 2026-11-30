@@ -180,7 +180,8 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na 55 m, i podnosi t
   i winnice uprawiają więcej pól, koszary i ludwisarnia szkolą wyższe jednostki; targ kupuje i sprzedaje bliżej wartości towaru (sprzedaż
   60 % / 68 % / 76 % / 82 % / 88 %, kupno 160 % / 145 % / 132 % / 122 % / 114 % wartości); kaplica daje +2 morale
   na poziom, studnia sięga 10 m dalej na poziom, katedra +2 morale, ratusz +5 % złota,
-  manufaktura +5 % szybkości na każdy poziom powyżej pierwszego.
+  manufaktura +5 % szybkości, a przy składzie tragarze ładują i rozładowują o 15 % szybciej i wybierają
+  go, jakby był bliżej o 10 m — na każdy poziom powyżej pierwszego. Panel budynku pokazuje, co da następny poziom.
 - **Budynki** wróg niszczy wręcz (50 % obrażeń ciosu) albo z machin; zburzony budynek znika (z załogą wieży).
 - Machiny (armata, moździerz) strzelają z miejsca; rozkaz ostrzału muru (prawy klik w mur) trwa, aż powstanie wyłom.
 

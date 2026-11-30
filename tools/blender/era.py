@@ -25,9 +25,10 @@ COAL = "charcoal#1e1c1b"
 POWDER = "slag#3a3634"
 
 # What sort of front each modelled kind gets at levels 4 and 5.
-WORKSHOPS = {"smithy", "armourer", "smelter", "tannery", "butcher", "bakery", "fletcher", "winery", "gunsmith", "powderMill", "manufactory"}
+WORKSHOPS = {"smithy", "armourer", "smelter", "tannery", "butcher", "bakery", "fletcher", "winery", "gunsmith", "powderMill", "manufactory",
+             "tavern", "brewery", "sawmill", "foundry"}
 FIELDS = {"farm", "vineyard", "pigFarm", "stable"}
-LIFTING = {"quarry", "ironMine"}
+LIFTING = {"quarry", "ironMine", "storehouse"}
 # Already turning something of their own (the game shows one moving part): no flywheel for these.
 OWN_MOVER = {"windmill"}
 
@@ -218,7 +219,7 @@ def era_front(k, kind, level, has_mover=False, box=None):
     moving = {}
     if kind in LIFTING:
         (treadwheel_crane if era == 2 else steam_crane)(k, left + 0.4, y + 0.3, turn=math.pi / 2)
-        load = STONE_DARK if kind == "quarry" else "ore#7a4a3a"
+        load = {"quarry": STONE_DARK, "ironMine": "ore#7a4a3a"}.get(kind, SACK)
         if era == 3:
             wagon(k, right - 1.6, y - 0.6, turn=math.pi / 2 + 0.1, load=load)
         else:

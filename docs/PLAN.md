@@ -75,7 +75,7 @@ CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic
 | 1 | §3.2: taktyka z bronią palną, żelazo komputera, Trzech panów do końca, Obrona w epokach |
 | 2 | §3.4 pkt 1: przycisk Benchmark |
 | 3 | §3.3 pkt 2–3, §3.4 pkt 2–3, §3.5 |
-| — | budynki spoza zestawu (karczma, kaplica, studnia, browar, targ, skład, tartak, leśnik, myśliwy, ludwisarnia): z zestawu, z przodem epoki |
+| — | ~~budynki z brył kodu~~ — zrobione 30.11: karczma, kaplica, studnia, browar, targ, skład, tartak, leśnik, myśliwy, ludwisarnia z zestawu, z przodem epoki |
 
 Zrobione 30.11: przodek i kłus zaprzęgu, łuk ostrzału dział, nowe działa z brązu, broń i tarcze z modeli, katedra z
 zestawu, zamek inny na każdym z 5 poziomów, poziomy budynków coś dają, brama osobno, zasięgi po zaznaczeniu, flagi,
