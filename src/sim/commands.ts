@@ -1,4 +1,4 @@
-import { ARMY, CAMPAIGN, GATE, PEOPLE, REARM, REINFORCE, ROADS, STREETS, TOWN, UNITS, WALLS, MARKET } from '../config.ts';
+import { ARMY, CAMPAIGN, GATE, MAP, PEOPLE, REARM, REINFORCE, ROADS, STREETS, TOWN, UNITS, WALLS, MARKET } from '../config.ts';
 import { barracksLevel, canRecruit, demolish, isBuilt, peopleFor, startBuilding, startKeepUpgrade, startRebuild, startRecruit, startTransportUpgrade, startUpgrade, togglePaused, towerPlaces, bestLevel } from './economy.ts';
 import { cellX, cellZ, gateCells, layGate, layRoad, layWall, roadCells, stampBuilding, wallCellAt, wallCells } from './nav.ts';
 import { checkSite, doorOfX, doorOfZ, mayLayRoadAt, moreStrips } from './placement.ts';
@@ -793,17 +793,44 @@ export function cmdBuildWall(world: World, side: Side, x0: number, z0: number, x
 
 const gateScratch: number[] = [];
 
+/** A gate standing by itself: its line through (x, z), along X (or along Z, `acrossZ`), GATE.cells long. */
+function gateLine(x: number, z: number, acrossZ: boolean): [number, number, number, number] {
+  // On the middle of a cell, so the line takes exactly GATE.cells of them.
+  const snap = (v: number): number => (Math.floor((v + MAP.halfM) / ROADS.cellM) + 0.5) * ROADS.cellM - MAP.halfM;
+  x = snap(x);
+  z = snap(z);
+  const half = ((GATE.cells - 1) * ROADS.cellM) / 2;
+  return acrossZ ? [x, z - half, x, z + half] : [x - half, z, x + half, z];
+}
+
+/** The cells a gate standing by itself would take at (x, z) (none on wall, building or water): GATE.cells if it fits. */
+export function freeGateCells(world: World, x: number, z: number, acrossZ: boolean, out: number[]): number {
+  const [x0, z0, x1, z1] = gateLine(x, z, acrossZ);
+  const n = wallCells(world.nav, x0, z0, x1, z1, out);
+  return n === GATE.cells ? n : Math.min(n, GATE.cells - 1);
+}
+
 /**
  * Sets a gate into the side's own wall at (x, z): GATE.cells of a straight stretch become a gate their
  * side's people and soldiers pass through, and the enemy must break.
  */
-export function cmdBuildGate(world: World, side: Side, x: number, z: number): CommandResult {
+export function cmdBuildGate(world: World, side: Side, x: number, z: number, acrossZ = false): CommandResult {
   if (world.winner !== -1) return 'gameOver';
-  if (gateCells(world.nav, x, z, side, GATE.cells, gateScratch) < GATE.cells) return 'needsWall';
+  // In its own wall, or standing by itself on open ground (a gatehouse the walls are drawn up to later).
+  const inWall = gateCells(world.nav, x, z, side, GATE.cells, gateScratch) >= GATE.cells;
+  if (!inWall) {
+    if (!mayLayRoadAt(side, x, z)) return 'tooFar';
+    if (freeGateCells(world, x, z, acrossZ, gateScratch) < GATE.cells) return 'needsWall';
+  }
   const town = world.towns[side];
-  if (town.stock.wood < GATE.cost.wood || town.stock.stone < GATE.cost.stone) return 'cannotAfford';
+  const stone = GATE.cost.stone + (inWall ? 0 : GATE.cells * WALLS.stonePerCell);
+  if (town.stock.wood < GATE.cost.wood || town.stock.stone < stone) return 'cannotAfford';
   town.stock.wood -= GATE.cost.wood;
-  town.stock.stone -= GATE.cost.stone;
+  town.stock.stone -= stone;
+  if (!inWall) {
+    const [x0, z0, x1, z1] = gateLine(x, z, acrossZ);
+    layWall(world.nav, gateScratch, side, x0, z0, x1, z1, WALLS.hp);
+  }
   const middle = gateScratch[(GATE.cells - 1) >> 1] as number;
   world.gates.push({ side, cells: [...gateScratch], x: cellX(middle), z: cellZ(middle), dir: world.nav.wallDir[middle] as number });
   layGate(world.nav, gateScratch, GATE.hp);

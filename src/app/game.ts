@@ -1,7 +1,7 @@
-import { AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POINTS, ROADS, TOWN } from '../config.ts';
+import { AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POINTS, ROADS, TOWN, WALLS } from '../config.ts';
 import { streetYaw } from '../sim/streets.ts';
 import { FixedLoop } from '../core/loop.ts';
-import { wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost } from '../sim/commands.ts';
+import { freeGateCells, wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost } from '../sim/commands.ts';
 import type { GameEvent } from '../sim/events.ts';
 import { type Formation, frontageM, type Regiment, type Stance } from '../sim/regiment.ts';
 import { cellX, cellZ, gateCells, roadCells, wallCellAt } from '../sim/nav.ts';
@@ -42,7 +42,7 @@ export interface GameOptions {
 }
 
 /** What the player is placing on the map: a building (turned by `turns` eighths of a circle from facing the keep), or a road from a point. */
-type Tool = { kind: 'build'; building: BuildingKind; turns: number } | { kind: 'road' | 'wall'; fromX: number; fromZ: number; started: boolean } | { kind: 'gate' };
+type Tool = { kind: 'build'; building: BuildingKind; turns: number } | { kind: 'road' | 'wall'; fromX: number; fromZ: number; started: boolean } | { kind: 'gate'; turns: number };
 
 /** Least seconds between two "enemy at the town" warnings. */
 const WARNING_GAP_S = 45;
@@ -108,7 +108,7 @@ export class Game implements ControlTarget {
       pickBuilding: (kind) => this.pickTool({ kind: 'build', building: kind, turns: 0 }),
       pickRoad: () => this.pickTool({ kind: 'road', fromX: 0, fromZ: 0, started: false }),
       pickWall: () => this.pickTool({ kind: 'wall', fromX: 0, fromZ: 0, started: false }),
-      pickGate: () => this.pickTool({ kind: 'gate' }),
+      pickGate: () => this.pickTool({ kind: 'gate', turns: 0 }),
       ungarrison: (plot) => this.report(cmdUngarrison(this.world, PLAYER, plot)),
       rotateCamera: (direction) => this.camera.rotate(direction * CAMERA.rotateStepRad),
       upgrade: (plot) => this.report(cmdUpgrade(this.world, PLAYER, plot)),
@@ -732,7 +732,7 @@ export class Game implements ControlTarget {
       return;
     }
     if (tool.kind === 'gate') {
-      const result = cmdBuildGate(this.world, PLAYER, x, z);
+      const result = cmdBuildGate(this.world, PLAYER, x, z, tool.turns % 2 === 1);
       this.report(result);
       if (result === 'ok' && !keep) this.dropTool();
       return;
@@ -821,13 +821,16 @@ export class Game implements ControlTarget {
       return 'ghost';
     }
     if (tool.kind === 'gate') {
-      // The three cells of wall it would take, green where it may go.
-      const cells = pointing ? gateCells(this.world.nav, this.hit.x, this.hit.z, PLAYER, GATE.cells, this.roadScratch) : 0;
+      // The cells it would take, green where it may go: in its own wall, or standing by itself (R turns it).
+      let cells = pointing ? gateCells(this.world.nav, this.hit.x, this.hit.z, PLAYER, GATE.cells, this.roadScratch) : 0;
+      const alone = pointing && cells < GATE.cells;
+      if (alone) cells = freeGateCells(this.world, this.hit.x, this.hit.z, tool.turns % 2 === 1, this.roadScratch);
       for (let i = 0; i < cells; i++) this.tiles.values.push(cellX(this.roadScratch[i] as number), cellZ(this.roadScratch[i] as number), ROADS.cellM, ROADS.cellM, 0);
       this.tiles.count = cells;
       const stock = this.world.towns[PLAYER].stock;
-      this.tiles.allowed = cells === GATE.cells && stock.wood >= GATE.cost.wood && stock.stone >= GATE.cost.stone;
-      this.setHint(pointing && cells > 0 && cells < GATE.cells ? `${T.gate}: ${T.results.needsWall}` : T.hintGate);
+      const stone = GATE.cost.stone + (alone ? GATE.cells * WALLS.stonePerCell : 0);
+      this.tiles.allowed = cells === GATE.cells && stock.wood >= GATE.cost.wood && stock.stone >= stone;
+      this.setHint(pointing && cells < GATE.cells ? `${T.gate}: ${T.results.needsWall}` : alone ? T.hintGateAlone : T.hintGate);
       return cells > 0 ? 'tiles' : 'none';
     }
     const wall = tool.kind === 'wall';
@@ -1276,6 +1279,7 @@ export class Game implements ControlTarget {
     else if (action === 'debug') this.hud.debugVisible = !this.hud.debugVisible;
     else if (action === 'turnBuilding') {
       if (this.tool?.kind === 'build') this.tool.turns = (this.tool.turns + (this.gridOn ? 2 : 1)) % 8;
+      else if (this.tool?.kind === 'gate') this.tool.turns = (this.tool.turns + 1) % 2;
       // A building of the player's that is still going up turns where it stands.
       else if (this.tool === null && this.selectedPlot >= 0) this.report(cmdTurnSite(this.world, PLAYER, this.selectedPlot, this.gridOn ? 2 : 1));
     } else if (action === 'grid') this.toggleGrid();

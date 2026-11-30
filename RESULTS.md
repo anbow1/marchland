@@ -5,6 +5,23 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-11-30 · Uwagi właściciela, cz. 2: brama sama, flagi, kirasjerzy, postój z karabinem
+
+- **Brama** może stać sama na wolnym terenie: wtedy kładzie swoje 5 komórek muru (płaci się też za nie kamieniem),
+  a R obraca ją o 90°. Mur doprowadza się do niej później (test w `economy.test.ts`).
+- **Flagi:**
+  - płachta z siatki 10×3 faluje w shaderze (dwie fale, każda flaga w swojej fazie, więcej przy końcu płachty);
+  - drzewce ma grot i poprzeczkę;
+  - flagi strony powiewają też nad zamkiem i każdą wieżą.
+- **Kirasjerzy:** jeździec był rozsypany na odłamki kirysu. Źródło (skan, 330 tys. trójkątów) przy upraszczaniu do
+  1% bez scalenia wierzchołków się rozpadało. `rigged.py --weld` scala je i rozcina przepełnione krawędzie, tak
+  jak w katedrze. Teraz jest cała postać, 4,2 tys. trójkątów.
+- **Dragoni** mają karabin zamiast kuszy.
+- **Postój z karabinem** (Rifle Idle od właściciela) dla muszkieterów, piechoty liniowej i strzelców.
+- **Artylerzyści** mają postój piechoty z tego samego szkieletu; postój mieszczan wykręcał im łokcie na boki.
+- **Nowe modele broni** (szabla, tarcze, piki, kopia, włócznia, działa z brązu): licencje sprawdzone, wszystkie
+  CC BY 4.0 albo CC0; wpięcie do gry osobno.
+
 ## 2026-11-30 · Uwagi właściciela, cz. 1: budowanie, zamówienia, wieże, poziomy, zasięgi
 
 - **Podgląd budynku** pokazuje zajmowany kwadrat i żółty znacznik wejścia, obracane razem z budynkiem.

@@ -299,6 +299,7 @@ interface Strings {
   gate: string;
   gateAbout: string;
   hintGate: string;
+  hintGateAlone: string;
   garrison: string;
   ungarrison: string;
   garrisoned: string;
@@ -413,7 +414,7 @@ const pl: Strings = {
     notThisUnit: 'Ten oddział tego nie umie.',
     needsKeep: 'Najpierw rozbuduj zamek: koszary, budynki nowej epoki i ich wyższe poziomy wymagają odpowiedniego poziomu zamku.',
     onlyOne: 'Takie miasto ma już tę wielką budowlę: jedna na miasto.',
-    needsWall: 'Bramę stawia się we własnym murze: wskaż prosty odcinek co najmniej 10 m.',
+    needsWall: 'Tu brama nie stanie: wskaż własny mur (prosty odcinek) albo wolny teren bez budynków i wody.',
     defenceOnly: 'Milicja broni tylko miasta i okolic. Przezbrój ją przy koszarach, żeby ruszyła dalej.',
     gameOver: 'Gra skończona.',
   },
@@ -758,8 +759,9 @@ const pl: Strings = {
   hintWallStart: 'Mur: wskaż początek odcinka. Prawy przycisk / Esc / „Mur” jeszcze raz: koniec budowy murów.',
   hintWallEnd: 'Mur: wskaż koniec odcinka (z Shift kolejny odcinek zacznie się tutaj). Prawy przycisk / Esc / „Mur” jeszcze raz: anuluj początek.',
   gate: 'Brama',
-  gateAbout: 'Brama w twoim murze (10 m): twoi ludzie i żołnierze przez nią przechodzą, dla wroga to mur — mocniejszy niż zwykły. Kliknij we własny mur.',
-  hintGate: 'Brama: kliknij we własny mur. Prawy przycisk / Esc: koniec.',
+  gateAbout: 'Brama (10 m): twoi ludzie i żołnierze przez nią przechodzą, dla wroga to mur — mocniejszy niż zwykły. Kliknij we własny mur albo postaw ją samą na wolnym terenie (R obraca) i doprowadź do niej mur później.',
+  hintGate: 'Brama: kliknij we własny mur albo w wolny teren. Prawy przycisk / Esc: koniec.',
+  hintGateAlone: 'Brama stanie sama (+ kamień na jej mur); R obraca. Mur doprowadzisz do niej później.',
   garrison: 'Załoga',
   ungarrison: 'Wyprowadź załogę',
   garrisoned: 'Strzelcy weszli do wieży',
@@ -873,7 +875,7 @@ const en: Strings = {
     notThisUnit: 'This regiment cannot do that.',
     needsKeep: 'Raise the keep first: the barracks, the new ages\' buildings and their higher levels need the keep at their level.',
     onlyOne: 'The town already has this great building: one to a town.',
-    needsWall: 'A gate goes into your own wall: point at a straight stretch at least 10 m long.',
+    needsWall: 'No gate here: point at your own wall (a straight stretch) or open ground clear of buildings and water.',
     defenceOnly: 'Militia only defends the town and its land. Re-arm it at the barracks to take it further.',
     gameOver: 'The game is over.',
   },
@@ -1218,8 +1220,9 @@ const en: Strings = {
   hintWallStart: 'Wall: point at the start of a stretch. Right button / Esc / “Wall” again: stop building walls.',
   hintWallEnd: 'Wall: point at the end of the stretch (with Shift the next stretch starts there). Right button / Esc / “Wall” again: drop the start.',
   gate: 'Gate',
-  gateAbout: 'A gate in your wall (10 m): your people and soldiers pass through it; to the enemy it is wall, and stronger. Click your own wall.',
-  hintGate: 'Gate: click your own wall. Right button / Esc: done.',
+  gateAbout: 'A gate (10 m): your people and soldiers pass through it; to the enemy it is wall, and stronger. Click your own wall, or set it alone on open ground (R turns it) and draw the wall up to it later.',
+  hintGate: 'Gate: click your own wall or open ground. Right button / Esc: done.',
+  hintGateAlone: 'The gate stands by itself (+ stone for its wall); R turns it. Draw the wall up to it later.',
   garrison: 'Garrison',
   ungarrison: 'Bring the garrison out',
   garrisoned: 'Shooters have manned the tower',

@@ -196,6 +196,9 @@ i **wejście** (żółty znacznik przed drzwiami): obraca się razem z budynkiem
 w inny budynek. Na przyciskach budynków w menu jest **licznik**: ile ich stoi, a po „+” ile jest w budowie. Na dotyku: stuknięcie stawia, ten sam budynek w menu anuluje; podgląd stoi na środku
 mapy, przesuwanej palcem.
 
+**Brama** stoi we własnym murze albo sama na wolnym terenie (R obraca ją o 90°; kosztuje wtedy także kamień na
+swój kawałek muru); mur doprowadza się do niej później.
+
 **Droga (G) i mur:** odcinek od punktu do punktu: klik — początek, klik — koniec. Z Shift koniec jest
 początkiem następnego odcinka (ciąg). Prawy klik / Esc / ponowny wybór narzędzia anuluje początek, drugi raz
 kończy budowę. Koszt: kamień za każde 10 m (w przycisku). **Brama:** klik we własny mur; 10 m.

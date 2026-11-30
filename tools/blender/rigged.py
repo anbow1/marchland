@@ -208,11 +208,26 @@ TEAM_SHARE = 0.6
 
 TEAM_BELOW = None
 
+# --weld <m>: merge vertices this close (in the source's units) before thinning; 0 = off (the default).
+WELD = 0.0
+
 
 def bake_mesh(rig, G, team_garment=None):
     """The character's meshes in the bind pose, thinned, with colours from the texture and the kept bones' weights."""
     rig.data.pose_position = "REST"
     meshes = body_meshes()
+    # A scan's faces each on vertices of their own: welded first, or a thinning to a hundredth leaves shards (the
+    # cuirassier came out as scattered flakes of his cuirass); then the edges three faces share are cut, where the
+    # collapse would stall. The vertex groups (the weights) ride along in bmesh.
+    if WELD:
+        import bmesh
+        for o in meshes:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=WELD)
+            bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if len(e.link_faces) > 2])
+            bm.to_mesh(o.data)
+            bm.free()
     total = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes)
     ratio = min(1.0, TARGET_TRIS / max(1, total))
     for o in meshes:
@@ -221,6 +236,7 @@ def bake_mesh(rig, G, team_garment=None):
         d.use_collapse_triangulate = True
         # Thin before the armature binds it.
         o.modifiers.move(o.modifiers.find(d.name), 0)
+
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     images = {}
@@ -764,8 +780,9 @@ def main() -> None:
     team_garment = option("--team", None)
     global TEAM_SHARE, TARGET_TRIS
     TEAM_SHARE = float(option("--team-share", str(TEAM_SHARE)))
-    global TEAM_BELOW
+    global TEAM_BELOW, WELD
     TEAM_BELOW = float(option("--team-below", "0")) or None
+    WELD = float(option("--weld", "0"))
     TARGET_TRIS = int(option("--tris", str(TARGET_TRIS)))
     step = int(option("--step", "1"))  # every step-th frame (a clip's fps divided by it)
     tool_clips = set(filter(None, option("--tool-clips", "").split(",")))
@@ -774,7 +791,7 @@ def main() -> None:
     if arms == "tools":
         WEAPONS["Shield_joint"] = "RightHand"
     DROP.update(filter(None, option("--drop", "").lower().split(",")))
-    valued = {args.index(n) + 1 for n in ("--arms", "--height", "--source", "--team", "--team-share", "--tris", "--step", "--tool-clips", "--tool2-clips", "--team-below", "--gain", "--two-hand-clips", "--shield", "--drop") if n in args}
+    valued = {args.index(n) + 1 for n in ("--arms", "--height", "--source", "--team", "--team-share", "--tris", "--step", "--tool-clips", "--tool2-clips", "--team-below", "--gain", "--two-hand-clips", "--shield", "--drop", "--weld") if n in args}
     clips = [a for i, a in enumerate(args) if i >= 2 and not a.startswith("--") and i not in valued]
     rig, G, char_rest = load_character(char_path, height_m)
     pos, nor, col, surf, skin, wts, tris = bake_mesh(rig, G, team_garment)

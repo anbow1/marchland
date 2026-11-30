@@ -1,5 +1,6 @@
 import { Color, DoubleSide, DynamicDrawUsage, InstancedMesh, Matrix4, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, RingGeometry, type Scene, Vector3 } from 'three/webgpu';
-import { GUNS, MAP, TOWN } from '../config.ts';
+import { float, instanceIndex, max, positionLocal, sin, time, vec3 } from 'three/tsl';
+import { GUNS, MAP, TOWER, TOWN } from '../config.ts';
 import { reachOf } from '../sim/placement.ts';
 import { placeX, placeZ, type Regiment } from '../sim/regiment.ts';
 import { heightAtM, townX, townZ } from '../sim/terrain.ts';
@@ -13,7 +14,9 @@ import { TEAM_HEX } from './palette.ts';
 // a ring round the selected building, and the tiles of a road or a field the
 // player is about to lay.
 
-const MAX_BANNERS = 48;
+const MAX_BANNERS = 64;
+/** Where the flag's hoist meets the pole (m from its middle); the cloth waves more the further from it. */
+const FLAG_HOIST_X = 0.05;
 const MAX_RINGS = 260;
 /** Rings and plot outlines float this far above the ground so they do not fight it for depth. */
 const LIFT_M = 0.12;
@@ -71,29 +74,59 @@ export class Markers {
   private readonly dim = new Color();
 
   constructor(scene: Scene) {
-    // A banner: a pole and a flag; the instance colour tints the (white) flag. Each side's flag has its own cut.
-    const bannerMaterial = new MeshStandardNodeMaterial({ name: 'banner', vertexColors: true, roughness: 0.8 });
-    const flag = (outline: readonly (readonly [number, number])[]): InstancedMesh => {
+    // A banner: a pole with a spear point and a crossbar, and a flag of cloth that ripples in the wind (a wave run
+    // along it in the vertex shader, growing towards the fly, each banner in its own phase); the instance colour
+    // tints the (white) flag. Each side's flag has its own cut.
+    const bannerMaterial = new MeshStandardNodeMaterial({ name: 'banner', vertexColors: true, roughness: 0.85, side: DoubleSide });
+    {
+      const along = max(positionLocal.x.sub(FLAG_HOIST_X), 0);
+      const phase = float(instanceIndex).mul(1.7);
+      const wave = sin(time.mul(3.1).add(along.mul(2.4)).sub(phase)).mul(0.16).add(sin(time.mul(5.3).add(along.mul(4.1)).add(phase)).mul(0.05));
+      bannerMaterial.positionNode = positionLocal.add(vec3(0, wave.mul(along).mul(0.12), wave.mul(along).mul(0.55)));
+    }
+    const flag = (length: number, cut: 'square' | 'swallowtail' | 'pennant'): InstancedMesh => {
       const b = new MeshBuilder();
       b.box(0, 0, 0, 0.09, 4.6, 0.09, 0x6a5038);
-      // A fan of triangles from the first corner, both faces.
-      for (let i = 1; i + 1 < outline.length; i++) {
-        const [a, c, d] = [outline[0], outline[i], outline[i + 1]] as [readonly [number, number], readonly [number, number], readonly [number, number]];
-        b.tri([a[0], a[1], 0], [c[0], c[1], 0], [d[0], d[1], 0], 0xffffff);
-        b.tri([a[0], a[1], 0], [d[0], d[1], 0], [c[0], c[1], 0], 0xffffff);
+      // The spear point and the crossbar the flag hangs from.
+      b.box(0, 4.6, 0, 0.05, 0.36, 0.05, 0x9aa0a6);
+      b.box(FLAG_HOIST_X + length / 2, 4.5, 0, length + 0.1, 0.05, 0.05, 0x6a5038);
+      // The cloth: a grid along the fly (so it can bend), its top and foot by the cut.
+      const top = 4.5;
+      const foot = 3.3;
+      const cols = 10;
+      const rows = 3;
+      const edge = (t: number): [number, number] => {
+        if (cut === 'pennant') return [top, foot + (top - foot) * 0.5 * t];
+        if (cut === 'swallowtail' && t > 0.66) {
+          const k = (t - 0.66) / 0.34;
+          return [top, foot + (top - foot) * 0.5 * k];
+        }
+        return [top, foot];
+      };
+      for (let i = 0; i < cols; i++) {
+        const t0 = i / cols;
+        const t1 = (i + 1) / cols;
+        const x0 = FLAG_HOIST_X + length * t0;
+        const x1 = FLAG_HOIST_X + length * t1;
+        const [a0, f0] = edge(t0);
+        const [a1, f1] = edge(t1);
+        for (let j = 0; j < rows; j++) {
+          const y00 = f0 + ((a0 - f0) * j) / rows;
+          const y01 = f0 + ((a0 - f0) * (j + 1)) / rows;
+          const y10 = f1 + ((a1 - f1) * j) / rows;
+          const y11 = f1 + ((a1 - f1) * (j + 1)) / rows;
+          // A swallowtail's cut: the middle rows of the last third are gone.
+          if (cut === 'swallowtail' && t0 >= 0.66 && j === 1) continue;
+          b.tri([x0, y00, 0], [x1, y10, 0], [x1, y11, 0], 0xffffff);
+          b.tri([x0, y00, 0], [x1, y11, 0], [x0, y01, 0], 0xffffff);
+        }
       }
       const mesh = new InstancedMesh(b.build(), bannerMaterial, MAX_BANNERS);
       mesh.name = 'banners';
       mesh.castShadow = true;
       return mesh;
     };
-    this.banners = [
-      flag([[0.05, 4.5], [0.05, 3.3], [1.9, 3.3], [1.9, 4.5]]),
-      // A swallowtail: the fly cut in to the middle.
-      flag([[0.05, 4.5], [0.05, 3.3], [1.9, 3.3], [1.25, 3.9], [1.9, 4.5]]),
-      // A pennant: a long triangle.
-      flag([[0.05, 4.5], [0.05, 3.3], [2.3, 3.9]]),
-    ];
+    this.banners = [flag(1.9, 'square'), flag(1.9, 'swallowtail'), flag(2.3, 'pennant')];
 
     const flat = new MeshBasicNodeMaterial({ name: 'marker', transparent: true, opacity: 0.85, depthWrite: false, side: DoubleSide, fog: false });
     this.rings = new InstancedMesh(new RingGeometry(0.42, 0.56, 14).rotateX(-Math.PI / 2), flat, MAX_RINGS);
@@ -247,6 +280,24 @@ export class Markers {
     this.ranges.count = rangeDashes;
     this.ranges.instanceMatrix.needsUpdate = true;
     if (this.ranges.instanceColor) this.ranges.instanceColor.needsUpdate = true;
+    // The side's flag over its keep and every finished watchtower, waving with the regiments'.
+    for (const town of world.towns) {
+      const mesh = this.banners[town.side];
+      const flags: [number, number, number][] = [];
+      if (town.keepHp > 0) flags.push([townX(town.side), townZ(town.side), TOWN.keepTopM + 1.5]);
+      for (const b of town.plots) if (b && b.kind === 'tower' && b.constructionLeftS <= 0) flags.push([b.x, b.z, TOWER.topM + 2.6]);
+      for (const [x, z, up] of flags) {
+        const n = banners[town.side] as number;
+        if (n >= MAX_BANNERS) break;
+        this.p.set(x, heightAtM(x, z) + up, z);
+        this.q.setFromAxisAngle(this.up, -cameraYawRad);
+        this.s.set(1.25, 1.25, 1.25);
+        mesh.setMatrixAt(n, this.m.compose(this.p, this.q, this.s));
+        mesh.setColorAt(n, this.teamColours[town.side]);
+        banners[town.side] = n + 1;
+      }
+    }
+    this.s.set(1, 1, 1);
     this.banners.forEach((mesh, side) => {
       mesh.count = banners[side] as number;
       mesh.instanceMatrix.needsUpdate = true;

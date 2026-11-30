@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARMY, BUILDINGS, CHAPEL, LEVEL_COST, MARKET, FIELDS, FOOD, FORESTRY, GATE, GATHER, TRANSPORT, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, PAY, PEOPLE, REARM, REINFORCE, ROADS, TOWER, TOWN, UNITS, VINES, WINE, KEEP_UPGRADE_SECONDS_BY_LEVEL } from '../src/config.ts';
+import { ARMY, BUILDINGS, CHAPEL, LEVEL_COST, MARKET, FIELDS, FOOD, FORESTRY, GATE, GATHER, TRANSPORT, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, PAY, PEOPLE, REARM, REINFORCE, ROADS, TOWER, TOWN, UNITS, VINES, WALLS, WINE, KEEP_UPGRADE_SECONDS_BY_LEVEL } from '../src/config.ts';
 import { cmdAttackBuilding, cmdAttackRegiment, cmdBombard, cmdBuild, cmdTrade, cmdTurnSite, lotPrice, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdGarrison, cmdMove, cmdMoveGroup, cmdOrder, cmdOrderRegiments, cmdRearm, cmdRecruit, cmdReinforce, cmdUngarrison, cmdUpgradeTransport, cmdUpgrade, cmdUpgradeKeep, rearmCost, roadCost, wallCost } from '../src/sim/commands.ts';
 import { kill, topMorale } from '../src/sim/combat.ts';
 import { hasCaptain } from '../src/sim/regiment.ts';
@@ -919,10 +919,9 @@ describe('walls and watchtowers', () => {
     const town = world.towns[PLAYER];
     const x = townX(PLAYER) + 40;
     const gz = townZ(PLAYER) - 20;
-    // Not on open ground, and not in the enemy's wall.
-    expect(cmdBuildGate(world, PLAYER, x, gz)).toBe('needsWall');
+    // Not in the enemy's wall (on open ground a gate may stand by itself: the next test).
     expect(cmdBuildWall(world, PLAYER, x, townZ(PLAYER) - 60, x, townZ(PLAYER) + 20)).toBe('ok');
-    expect(cmdBuildGate(world, COMPUTER, x, gz)).toBe('needsWall');
+    expect(cmdBuildGate(world, COMPUTER, x, gz)).not.toBe('ok');
     const wood = town.stock.wood;
     expect(cmdBuildGate(world, PLAYER, x, gz)).toBe('ok');
     expect(town.stock.wood).toBe(wood - GATE.cost.wood);
@@ -1033,6 +1032,23 @@ describe('walls and watchtowers', () => {
     const out = world.regiments[world.regiments.length - 1];
     expect(out?.kind).toBe('archers');
     expect(out?.aliveMen).toBe(TOWER.maxGarrison);
+  });
+
+  it('a gate stands by itself on open ground, its own side passes, and a wall joins it later', () => {
+    const world = rich(quietWorld());
+    const x = townX(PLAYER) + 50;
+    const z = townZ(PLAYER) - 40;
+    const stone = world.towns[PLAYER].stock.stone;
+    expect(cmdBuildGate(world, PLAYER, x, z)).toBe('ok');
+    expect(world.gates.length).toBe(1);
+    expect(world.towns[PLAYER].stock.stone).toBe(stone - GATE.cost.stone - GATE.cells * WALLS.stonePerCell);
+    const gate = world.gates[0];
+    if (!gate) throw new Error('no gate');
+    // Its cells are gate cells of the side; a wall drawn up to it stops at it.
+    for (const c of gate.cells) expect(world.nav.wallGate[c]).toBe(1);
+    expect(cmdBuildWall(world, PLAYER, x + 6, z, x + 30, z)).toBe('ok');
+    // Not on itself again, nor across a building.
+    expect(cmdBuildGate(world, PLAYER, x, z)).toBe('needsWall');
   });
 
   it('a watchtower takes musketeers and riflemen too, who shoot from its top', () => {

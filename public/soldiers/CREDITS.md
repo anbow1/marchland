@@ -64,7 +64,8 @@
 - `cuirassier_rider.json` — the cuirassiers' rider, made by `autorig.py` and `rigged.py --seated` from **"Private
   soldier of the Glukhovsky cuirassier reg"** by **1812panorama**
   (https://sketchfab.com/3d-models/private-soldier-of-the-glukhovsky-cuirassier-reg-b7f6029b2baa4c47b63bdcf6f0cd3747),
-  licensed **CC BY 4.0**: thinned to about 3 700 triangles, colours from its texture.
+  licensed **CC BY 4.0**: welded and thinned to about 4 200 triangles (`rigged.py --weld 0.0005`: thinned unwelded,
+  the scan fell apart into flakes of the cuirass), colours from its texture.
 - `dragoon_rider.json` — the dragoons' rider, made by `autorig.py` and `rigged.py --seated` from **"1700th-ish century
   Soldier"** by **Christoffer Eriksson** (https://sketchfab.com/3d-models/1700th-ish-century-soldier-bfeb4a6d570b446a8ac710890b541371),
   licensed **CC BY 4.0**: thinned to about 3 200 triangles, its darkest cloth in the side's colour.
@@ -72,8 +73,12 @@
   **"Artillery crew 1815 - rigged for UE4/5"** by **Andy woodhead**
   (https://sketchfab.com/3d-models/artillery-crew-1815-rigged-for-ue45-98747e8ba0e547eaba65136919734bf2), licensed
   **CC BY 4.0**: thinned to about 1 600 triangles, the jacket in the side's colour. Motion from Mixamo (a standing
-  idle, Walking, Picking Up, Putting Down), as the townsmen who serve the older guns.
+  idle — the infantry's, on the same author's skeleton, since the townsmen's bent his elbows out — Walking, Picking
+  Up, Putting Down).
 - `knight_rider.json` — the knights (heavy cavalry), made by `rigged.py --seated` from **"Hospitaler Talking"** by
   **putns** (https://sketchfab.com/3d-models/hospitaler-talking-a640ec0a01c1480d8d9531e1c26e4777), licensed
   **CC BY 4.0**: thinned to about 3 200 triangles, the surcoat in the side's colour (over the order's cross: the
   game's sides are invented); his flag left out.
+
+- The musketeers', line infantry's and riflemen's standing idle is Mixamo's **Rifle Idle** (the musket held at the
+  port), sent by the owner.
