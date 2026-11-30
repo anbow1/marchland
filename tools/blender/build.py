@@ -1,7 +1,12 @@
 """Builds Marchland's buildings as .glb files and an index of them.
 
-    bl/bin/python tools/blender/build.py public/buildings              # every kind, levels 1-3
+    bl/bin/python tools/blender/build.py public/buildings              # every kind, levels 1-5
     bl/bin/python tools/blender/build.py public/buildings woodcutter   # one kind
+
+Levels 4 and 5 (the second and third ages) are only that age's machines and street furniture, set before the
+level-3 building's front (era.py era_front): the game joins them to the level-3 model and dresses both in the
+age's surfaces (townView.ts), so the download holds each building once. Their index entries say "front": true.
+The smithy and the watchtower are not built here at level 3 (their models came from elsewhere): no fronts.
 
 Each file holds the building (one mesh, materials named after the game's surfaces), its moving parts
 as further meshes named after the part (origin at the pivot), and empties named 'smoke' where smoke
@@ -15,17 +20,25 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from buildings import BUILDERS  # noqa: E402
+from era import ERA_BUILDERS, bounds, era_front  # noqa: E402
 from kit import Kit, export_glb  # noqa: E402
 
 BUDGET = 12000
-# Kinds built at other levels than 1-3: the keep's own looks (level 3 is the Buckstone castle, keep_1.glb).
-LEVELS = {"keepkit": (1, 2, 4, 5)}
+BUILDERS.update(ERA_BUILDERS)
+# Kinds built at other levels than 1-5: the keep's own looks (level 3 is the Buckstone castle, keep_1.glb).
+LEVELS = {"keepkit": (1, 2, 4, 5), "smithy": (1, 2, 3), "tower": (1, 2, 3)}
 
 
 def build(kind: str, level: int, path: str) -> int:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     k = Kit(seed=sum(map(ord, kind)) * 7 + level)
-    moving = BUILDERS[kind](k, level)
+    if level >= 4 and kind != "keepkit":
+        whole = Kit(seed=sum(map(ord, kind)) * 7 + 3)
+        own = BUILDERS[kind](whole, 3)
+        moving = era_front(k, kind, level, has_mover=bool(own), box=bounds(whole))
+        whole.bm.free()
+    else:
+        moving = BUILDERS[kind](k, level)
     tris = k.triangles()
     k.to_object(f"{kind}_{level}")
     for name, (part, pivot) in moving.items():
@@ -47,10 +60,10 @@ def main() -> None:
     index_path = os.path.join(out, "index.json")
     index = json.load(open(index_path)) if os.path.exists(index_path) else {}
     for kind in kinds:
-        for level in LEVELS.get(kind, (1, 2, 3)):
+        for level in LEVELS.get(kind, (1, 2, 3, 4, 5)):
             name = f"{kind}_{level}.glb"
             tris = build(kind, level, os.path.join(out, name))
-            index[f"{kind}:{level}"] = {"file": name, "triangles": tris}
+            index[f"{kind}:{level}"] = {"file": name, "triangles": tris, **({"front": True} if level >= 4 and kind != "keepkit" else {})}
             flag = "" if tris <= BUDGET else f"  OVER BUDGET ({BUDGET})"
             print(f"{kind} {level}: {tris} triangles{flag}")
     with open(index_path, "w") as f:

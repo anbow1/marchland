@@ -39,6 +39,9 @@ SURFACES = {
     "rock": "rock_ground",
     # A drone photograph of grassland, 90 m across: the large-scale colour of the meadows.
     "pasture": "rocky_terrain_02",
+    # The later ages: old red brick (walls of the second and third ages' buildings) and grey slate (their roofs).
+    "brick": "castle_brick_02_red",
+    "slate": "roof_slates_03",
 }
 MAPS = {"color": ("diff", 84), "normal": ("nor_gl", 90), "orm": ("arm", 82)}
 BASE = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k"

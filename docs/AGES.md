@@ -58,9 +58,9 @@ Wybrane z właścicielem projektu: **dobudować epoki** do istniejącej gry (dot
 | Dragoni | **z modelu** (27.11): żołnierz ok. 1700 r. (Christoffer Eriksson) w siodle, kaftan w barwie strony |
 | Artyleria epoki 2: falkonety (lekkie) i kolubryny (ciężkie) | **z modeli** (27.11): falkonet — lekkie działo z brązu (Chenchanchong), kolubryna — hongipo (KCISA); obsługa z artylerzysty 1815 | — |
 | Artyleria epoki 3: działa konne (lekkie) i armaty polowe (ciężkie) | **z modeli** (27.11): działa konne — 12-funtówka (iedalton), armaty polowe — działo 1815 (Andy Woodhead); obsługa z artylerzysty 1815 | — |
-| Budynki na poziomie 4 i 5 | ten sam budynek w materiałach epoki: 4 — dachówka i bielony tynk, 5 — kamień, łupek, malowane belki (`ERA_LOOK` w `surfaceModel.ts`) | spójne modele epoki: szachulec i cegła, potem cegła i tynk |
+| Budynki na poziomie 4 i 5 | **z zestawu** (30.11, `era.py`): budynek poziomu 3 w materiałach epoki (4 — dachówka i bielony tynk, 5 — cegła i łupek z nowych skanów) i z „przodem” epoki przed drzwiami: latarnie, pompy, wózki, żurawie, warsztat z kołem tokarki, maszyna parowa z kręcącym się kołem zamachowym ([BLENDER.md B2b](BLENDER.md)) | modele epoki z innym układem brył |
 | Katedra | **z zestawu Blendera** (27.11, `buildings.py`): nawa z nawami bocznymi, przypory i łuki, transept, absyda, dwie wieże z hełmami, sygnaturka, rozeta; ok. 4 tys. trójkątów, kamień jak domy | — |
-| Rusznikarnia, prochownia, ratusz, manufaktura | bryły z kodu (`buildingGeometry.ts`); manufaktura z cegły z kominem | modele |
+| Rusznikarnia, prochownia, ratusz, manufaktura | **z zestawu** (30.11, `era.py`): rusznikarnia z kołem wiertarki, prochownia z kołem wodnym i wałem, ratusz z podcieniami i wieżą zegarową, manufaktura z dachem szedowym, kominem i maszynownią | — |
 | Broń i tarcze średniowiecza | **z modeli** (30.11, `tools/weapons.py`): włócznia i okrągła tarcza milicji, pika i tarcza pikinierów, tarcza miecznika, kopia rycerzy, włócznia i tarcza lekkiej jazdy, szabla kirasjerów i huzarów (props/CREDITS.md) | halabarda (brak modelu) |
 | Armaty (epoka 1) | **z modelu** (30.11): działo z brązu na lawecie (Wirtualne Muzea Małopolski, CC0); obsługa z artylerzysty | — |
 | Przodek i zaprzęg | **z modelu** (30.11): przodek (`props/limber.json`) i konie zaprzęgu idące stępa albo kłusem | — |

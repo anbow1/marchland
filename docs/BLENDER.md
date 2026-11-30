@@ -266,7 +266,36 @@ pelami do ćwiczeń.
 nawami bocznymi, przypory z łękami i pinaklami, transept, absyda, dwie wieże z
 hełmami od frontu, portal i rozeta, sygnaturka na skrzyżowaniu. Z góry widać ją po
 dwóch hełmach wież (około 19 m) ponad dachami miasta. Poziom 2: krzyże na hełmach;
-poziom 3: murek przed frontem. Ratusz i manufaktura — jeszcze bryły z kodu.
+poziom 3: murek przed frontem.
+
+### B2b. Epoki 2 i 3 z własnego zestawu (30.11, `tools/blender/era.py`)
+
+Dobrych gotowych modeli epok nie znaleźliśmy, więc są z zestawu, z dwiema nowymi fakturami z Poly Haven (CC0):
+**cegła** (`castle_brick_02_red`, 1,5 m) i **łupek** (`roof_slates_03`, 3 m), w `src/assets/photo/brick|slate`,
+warstwy 19 i 20 tablic faktur (`surfaces.ts`).
+
+- **Rusznikarnia** (`gunsmith`, 1,9–3,1 tys. tr.): ceglany warsztat pod dachówką, kuźniany komin, muszkiety na
+  stojaku pod daszkiem, kozioł do prób; przy zachodniej ścianie koło napędu wiertarki (część `wheel`, kręci się,
+  gdy warsztat pracuje). Poziom 2 — bielone piętro; 3 — przybudówka łożnikarska.
+- **Prochownia** (`powderMill`, 2,5–4,2 tys.): niska kamienna stępnia za wałem ochronnym, koło wodne w kamiennym
+  korycie (`wheel`), beczułki prochu pod daszkiem i na wózku. Poziom 2 — ceglana suszarnia z wywietrznikiem;
+  3 — druga stępnia.
+- **Ratusz** (`townHall`, 5,9–7,1 tys.): kamienne podcienia, bielone piętra z wysokimi oknami, dach czterospadowy z
+  dachówki, wieża zegarowa z latarnią i żeliwnym hełmem, chorągiew miasta. Poziom 2 — lukarny i balkon z banerem;
+  3 — dwie narożne wieżyczki.
+- **Manufaktura** (`manufactory`, 4,6–7,3 tys.): długa ceglana hala, dach szedowy z łupku z przeszkleniem, kwadratowy
+  komin 16 m, maszynownia z kołem zamachowym (`wheel`), żeliwny wóz z belami. Poziom 2 — trzecie piętro;
+  3 — druga hala.
+
+**Poziomy 4 i 5 wszystkich budynków z zestawu** to plik z samym „przodem” epoki (`<rodzaj>_4|5.glb`, w indeksie
+`"front": true`, 0,5–0,9 tys. tr.): gra dokleja go do modelu poziomu 3 i ubiera oba w materiały epoki (`ERA_LOOK`:
+epoka 2 — dachówka i bielony tynk, epoka 3 — cegła i łupek). Przód stoi przed drzwiami, po bokach linii wejścia:
+- epoka 2: latarnia na słupie; warsztaty — warsztat stolarski z kołem tokarki i wózek ręczny; gospodarstwa — wózek
+  z workami; kamieniołom i kopalnia — drewniany żuraw z kamieniem; domy i reszta — pompa z korytem, ława, beczka;
+- epoka 3: latarnia gazowa na żeliwnym słupie; warsztaty — mała maszyna parowa z kotłem i kominem, której koło
+  zamachowe kręci się przy pracy; gospodarstwa — wóz na żelaznych obręczach ze słomą i żeliwna pompa; kamieniołom
+  i kopalnia — żeliwny dźwig i wóz z urobkiem; koszary — stojak z muszkietami i wóz.
+Kuźnia i wieża mają modele spoza zestawu: na poziomach 4 i 5 tylko materiały epoki.
 
 Dzisiejsze wersje z kodu (do podejrzenia układu):
 `src/render/buildingGeometry.ts`.

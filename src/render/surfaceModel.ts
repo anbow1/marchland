@@ -12,7 +12,7 @@ import { SURFACES, type SurfaceId, type SurfaceLibrary } from './surfaces.ts';
 // empties named 'smoke_…' mark where smoke rises.
 
 /** Names of the parts that move (a mill's sails, a gate's leaves); anything else in a model is the building itself. */
-export const MOVING_PARTS = ['sails', 'leaf_l', 'leaf_r'] as const;
+export const MOVING_PARTS = ['sails', 'wheel', 'leaf_l', 'leaf_r'] as const;
 export type MovingPart = (typeof MOVING_PARTS)[number];
 
 const PLAIN_DEFAULT = 0x808080;
@@ -20,12 +20,12 @@ const PLAIN_DEFAULT = 0x808080;
 /**
  * The later ages' look on the middle ages' models (building levels 4 and 5): the same buildings re-dressed.
  * The early modern town roofs everything in red tile and limewashes its plaster; the 19th-century town builds
- * its walls in dressed stone under grey slate (shingles darkened), its timbers painted.
+ * its walls in red brick under grey slate (the scans in src/assets/photo/brick and slate), its timbers painted.
  */
 const ERA_LOOK: readonly (Partial<Record<string, readonly [SurfaceId, number]>> | null)[] = [
   null,
   { thatch: ['tiles', 0xffffff], shingles: ['tiles', 0xe8d8d0], plaster: ['plaster', 0xfff6e6], rubble: ['ashlar', 0xffffff] },
-  { thatch: ['shingles', 0x8a9098], shingles: ['shingles', 0x8a9098], tiles: ['shingles', 0x9aa0a8], plaster: ['ashlar', 0xf0ece4], beam: ['beam', 0x6a7078], boards: ['beam', 0x7a8088], rubble: ['ashlar', 0xd8d4cc] },
+  { thatch: ['slate', 0xffffff], shingles: ['slate', 0xffffff], tiles: ['slate', 0xe8e8ec], plaster: ['brick', 0xffffff], beam: ['beam', 0x6a7078], boards: ['beam', 0x7a8088], rubble: ['ashlar', 0xd8d4cc] },
 ];
 
 function paintOf(material: Material, lib: SurfaceLibrary, teamHex: number, era = 1): { layer: number; repeatsPerM: number; tint: Color } {

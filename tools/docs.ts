@@ -263,7 +263,8 @@ workshops start at order 0 and the recruiting panel's order cards add to the ord
 ## 4. Still needed for the full game
 
 Every building of the list stands in the game. What is left is looks: models of their own for the buildings
-marked *Shapes from code* above (the second and third ages' workshops and great buildings among them).
+marked *Shapes from code* above. Levels 4 and 5 of the modelled ones are their level-3 model in the age's materials
+(red tile and limewash, then brick and slate) with the age's machines before the door (docs/BLENDER.md B2b).
 `;
 }
 

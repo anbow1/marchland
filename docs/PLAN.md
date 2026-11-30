@@ -25,7 +25,7 @@ Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](..
 | W0 | Pages ✔ (https://anbow1.github.io/marchland/ odświeża się po każdym pushu); Marchland.exe ✔ (27.11, https://github.com/anbow1/marchland/releases/tag/marchland-windows). Zostało: `anbow1/FPS` na prywatne, jeśli jeszcze nie jest | porządek |
 | W1 | ~~Działa z XVII w. i obsługa~~ — zrobione 27.11: falkonet, kolubryna (hongipo), działa konne (12-funtówka); obsługa z artylerzysty 1815 | — |
 | W2 | ~~Broń i tarcze~~ — zrobione 30.11 (pika, włócznia, kopia, szabla, dwie tarcze); halabarda niepotrzebna: halabardników zastąpili lancknechci z piką (30.11) | — |
-| W3 | **Budynki epok**: rusznikarnia, prochownia, ratusz, manufaktura (katedra ✔ 27.11); domy i warsztaty w wyglądzie epoki 2 i 3 | dziś bryły z kodu i podmiana materiałów |
+| W3 | ~~Budynki epok~~ — zrobione 30.11 z własnego zestawu (gotowych modeli nie było): rusznikarnia, prochownia, ratusz, manufaktura; poziomy 4–5 z przodem epoki, cegła i łupek z Poly Haven. Zostało opcjonalnie: modele z innym układem brył | — |
 | W4 | ~~Kłus konia i przodek~~ — zrobione 30.11 (z mediveal-village) | — |
 | W5 | Pomiar na prawdziwym telefonie i karcie graficznej (przycisk Benchmark, gdy będzie) | liczby klatek są dziś z programowego GPU |
 | W6 | Opcjonalnie: towary do obejść (ryby w koszu, winogrona, sztabki, ruda, snopki) | dziś zastępcze skrzynie |
@@ -75,7 +75,7 @@ CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic
 | 1 | §3.2: taktyka z bronią palną, żelazo komputera, Trzech panów do końca, Obrona w epokach |
 | 2 | §3.4 pkt 1: przycisk Benchmark |
 | 3 | §3.3 pkt 2–3, §3.4 pkt 2–3, §3.5 |
-| — | po przyjściu W3: budynki epok |
+| — | budynki spoza zestawu (karczma, kaplica, studnia, browar, targ, skład, tartak, leśnik, myśliwy, ludwisarnia): z zestawu, z przodem epoki |
 
 Zrobione 30.11: przodek i kłus zaprzęgu, łuk ostrzału dział, nowe działa z brązu, broń i tarcze z modeli, katedra z
 zestawu, zamek inny na każdym z 5 poziomów, poziomy budynków coś dają, brama osobno, zasięgi po zaznaczeniu, flagi,

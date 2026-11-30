@@ -27,3 +27,5 @@ roughness, metalness). `meta.json` holds the real size of one repeat.
 | `leaves/`       | https://polyhaven.com/a/aerial_grass_rock  | tree crowns, bushes                |
 | `rock/`         | https://polyhaven.com/a/rock_ground        | bare rock, outcrops, boulders      |
 | `pasture/`      | https://polyhaven.com/a/rocky_terrain_02   | colour of the grassland (aerial)   |
+| `brick/`        | https://polyhaven.com/a/castle_brick_02_red | brick walls of the later ages      |
+| `slate/`        | https://polyhaven.com/a/roof_slates_03     | slate roofs of the later ages      |

@@ -4,7 +4,8 @@
 //
 // The encoder and image decoder are not dependencies of the game; install them once anywhere:
 //   mkdir /tmp/ktx2-tools && cd /tmp/ktx2-tools && npm i ktx2-encoder sharp
-//   KTX2_TOOLS=/tmp/ktx2-tools/node_modules node tools/encode_surfaces.mjs [--bench <id>] [--mode uastc|etc1s (all maps)]
+//   KTX2_TOOLS=/tmp/ktx2-tools/node_modules node tools/encode_surfaces.mjs [--bench <id>] [--only <id,id>] [--mode uastc|etc1s (all maps)]
+// --only writes just those surfaces (new ones), leaving the others' files as they are.
 //
 // Rows are stored bottom first (v = 0 at the bottom), as the JPG layers were (createImageBitmap with flipY).
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -66,7 +67,8 @@ async function encode(path, map, mode = MODE[map]) {
 const args = process.argv.slice(2);
 const bench = args.includes('--bench') ? args[args.indexOf('--bench') + 1] : null;
 const mode = args.includes('--mode') ? args[args.indexOf('--mode') + 1] : undefined;
-const ids = bench ? [bench] : readdirSync(photo).filter((d) => !d.includes('.')).sort();
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
+const ids = bench ? [bench] : (only ?? readdirSync(photo).filter((d) => !d.includes('.')).sort());
 if (!bench) mkdirSync(out, { recursive: true });
 let jpg = 0;
 let total = 0;

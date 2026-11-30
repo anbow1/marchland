@@ -4,11 +4,11 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import type { Quality } from './stage.ts';
 
 // The scanned surfaces (src/assets/photo/LICENSE.md, compressed to public/surfaces): every ground, wall and roof
-// in the game is one of these sixteen, kept as layers of three array textures
+// in the game is one of these twenty, kept as layers of three array textures
 // so a shader samples three textures however many surfaces it shows
 // (GUIDE §7: more than 16 textures in a shader does not compile on phones).
 
-export const SURFACES = ['meadow', 'dry_grass', 'dirt', 'mud', 'forest_floor', 'farm_soil', 'plaster', 'beam', 'boards', 'thatch', 'shingles', 'tiles', 'rubble', 'ashlar', 'bark', 'leaves', 'rock', 'pasture'] as const;
+export const SURFACES = ['meadow', 'dry_grass', 'dirt', 'mud', 'forest_floor', 'farm_soil', 'plaster', 'beam', 'boards', 'thatch', 'shingles', 'tiles', 'rubble', 'ashlar', 'bark', 'leaves', 'rock', 'pasture', 'brick', 'slate'] as const;
 export type SurfaceId = (typeof SURFACES)[number];
 
 export interface SurfaceLibrary {

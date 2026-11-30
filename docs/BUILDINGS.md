@@ -178,14 +178,14 @@ roads serve all of them.
 
 ### Firearms (second age) (Broń palna (epoka 2))
 
-- **Gunsmith** — 1 timber, 1 iron → 1 muskets. *Shapes from code; model to come.*
-- **Powder Mill** — 2 timber, 1 stone → 2 powder. *Shapes from code; model to come.*
+- **Gunsmith** — 1 timber, 1 iron → 1 muskets. *Model from Blender.*
+- **Powder Mill** — 2 timber, 1 stone → 2 powder. *Model from Blender.*
 
 ### Great buildings (one an age) (Wielkie budowle (jedna na epokę))
 
 - **Cathedral** — —. *Model from Blender.*
-- **Town Hall** — —. *Shapes from code; model to come.*
-- **Manufactory** — —. *Shapes from code; model to come.*
+- **Town Hall** — —. *Model from Blender.*
+- **Manufactory** — —. *Model from Blender.*
 
 ## 3. Production chains
 
@@ -212,4 +212,5 @@ workshops start at order 0 and the recruiting panel's order cards add to the ord
 ## 4. Still needed for the full game
 
 Every building of the list stands in the game. What is left is looks: models of their own for the buildings
-marked *Shapes from code* above (the second and third ages' workshops and great buildings among them).
+marked *Shapes from code* above. Levels 4 and 5 of the modelled ones are their level-3 model in the age's materials
+(red tile and limewash, then brick and slate) with the age's machines before the door (docs/BLENDER.md B2b).

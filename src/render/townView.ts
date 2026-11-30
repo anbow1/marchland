@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Box3, BufferAttribute, BufferGeometry, Color, Mesh, Vector3, MeshBasicNodeMaterial, type MeshStandardNodeMaterial, type Node, type Object3D, type Scene } from 'three/webgpu';
 import { SIDE_COUNT } from '../sim/layout.ts';
 import { CAMPAIGN, TOWN } from '../config.ts';
@@ -59,6 +60,8 @@ export class TownView {
   private readonly ghost: Mesh;
   /** Models from Blender by kind, level and side; empty until loadModels() has run. */
   private readonly models = new Map<string, SurfaceModel>();
+  /** The later ages' fronts (levels 4 and 5: machines and street furniture before the door), by kind and level. */
+  private readonly fronts = new Map<string, Object3D>();
   /** The level-3 models as loaded, to dress them for the later ages (levels 4 and 5) when first needed. */
   private readonly scenes = new Map<BuildingKind, Object3D>();
   /** The moving part of each slot's building, shown when its model has one. */
@@ -220,7 +223,7 @@ export class TownView {
       console.warn(`[models] no index at ${base}buildings/index.json (${response.status}): buildings keep their shapes from code`);
       return 0;
     }
-    const index = (await response.json()) as Record<string, { file: string }>;
+    const index = (await response.json()) as Record<string, { file: string; front?: boolean }>;
     const loader = new GLTFLoader();
     // Several levels may share one file (tools/blender/convert.py's one_file): fetched and parsed once.
     const files = new Map<string, ReturnType<GLTFLoader['loadAsync']>>();
@@ -261,7 +264,13 @@ export class TownView {
       if (!(BUILDING_KINDS as readonly string[]).includes(kind)) return;
       try {
         const gltf = await load(entry.file);
-        for (const side of SIDES) this.models.set(`${kind}:${level}:${side}`, surfaceModel(gltf.scene, this.lib, TEAM_HEX[side]));
+        if (entry.front) {
+          // Levels 4 and 5: only the age's machines before the front; joined to the level-3 model in modelOf.
+          this.fronts.set(`${kind}:${level}`, gltf.scene);
+          return;
+        }
+        const era = Number(level) >= 4 ? Number(level) - 2 : 1;
+        for (const side of SIDES) this.models.set(`${kind}:${level}:${side}`, surfaceModel(gltf.scene, this.lib, TEAM_HEX[side], era));
         if (level === '3') this.scenes.set(kind, gltf.scene);
       } catch (error) {
         console.warn(`[models] ${entry.file} did not load: ${String(error)}`);
@@ -299,7 +308,8 @@ export class TownView {
 
   /**
    * The model of a building at a level: as loaded for levels 1–3; for 4 and 5 (the later ages) the level-3
-   * model dressed in that age's surfaces (surfaceModel's ERA_LOOK), made the first time it is asked for.
+   * model dressed in that age's surfaces (surfaceModel's ERA_LOOK) with the age's front joined to it (machines and
+   * street furniture before the door, tools/blender/era.py), made the first time it is asked for.
    */
   private modelOf(kind: BuildingKind, level: number, side: Side): SurfaceModel | undefined {
     const key = `${kind}:${level}:${side}`;
@@ -307,7 +317,18 @@ export class TownView {
     if (known || level <= 3) return known;
     const scene = this.scenes.get(kind);
     if (!scene) return undefined;
-    const dressed = surfaceModel(scene, this.lib, TEAM_HEX[side], level - 2);
+    let dressed = surfaceModel(scene, this.lib, TEAM_HEX[side], level - 2);
+    const frontScene = this.fronts.get(`${kind}:${level}`);
+    if (frontScene) {
+      // The building and its age's front in one geometry; the front's turning part (a flywheel) if it has one.
+      const front = surfaceModel(frontScene, this.lib, TEAM_HEX[side], level - 2);
+      const body = mergeGeometries([dressed.body, front.body]);
+      if (body) {
+        body.computeBoundingBox();
+        body.computeBoundingSphere();
+        dressed = { body, parts: front.parts.length > 0 ? front.parts : dressed.parts, smoke: [...dressed.smoke, ...front.smoke] };
+      }
+    }
     this.models.set(key, dressed);
     return dressed;
   }

@@ -5,6 +5,29 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-11-30 · Budynki epok z własnego zestawu: cegła, łupek, maszyny przed wejściem
+
+Gotowych modeli epok 2 i 3 nie znaleźliśmy, więc są z zestawu Blendera (`tools/blender/era.py`, [BLENDER.md B2b](docs/BLENDER.md)).
+- **Faktury:** dwie nowe z Poly Haven (CC0): cegła `castle_brick_02_red` (1,5 m) i łupek `roof_slates_03` (3 m).
+  `fetch_textures.py` je pobiera, `encode_surfaces.mjs --only brick,slate` koduje do KTX2 (3,2 MB). W tablicach faktur
+  jest teraz 20 warstw zamiast 18, a shader dalej próbkuje trzy tekstury.
+- **Epoka 3:** tynk przechodzi w cegłę, a strzecha, gont i dachówka w łupek (`ERA_LOOK`; wcześniej ciosany kamień i
+  przyciemniony gont).
+- **Nowe budynki:**
+  - rusznikarnia: 1,9–3,1 tys. trójkątów, koło wiertarki;
+  - prochownia: 2,5–4,2 tys., koło wodne, wał ochronny;
+  - ratusz: 5,9–7,1 tys., podcienia, wieża zegarowa;
+  - manufaktura: 4,6–7,3 tys., dach szedowy, komin 16 m, maszynownia z kołem zamachowym.
+  Ich koła to nowa ruchoma część `wheel` (obok skrzydeł wiatraka) i kręcą się, gdy budynek pracuje.
+- **Poziomy 4 i 5** każdego budynku z zestawu:
+  - plik zawiera tylko „przód” epoki (0,5–0,9 tys. trójkątów), a gra dokleja go przy wczytaniu do modelu poziomu 3 w
+    materiałach epoki;
+  - pierwsza próba z pełnymi kopiami poziomu 3 dokładała 17 MB do pobrania; całe nowe modele zajmują teraz 5,3 MB;
+  - epoka 2: latarnia, warsztat z kołem tokarki, wózek ręczny, drewniany żuraw, pompa;
+  - epoka 3: latarnia gazowa, maszyna parowa z kręcącym się kołem zamachowym, wóz na żelaznych obręczach, żeliwny
+    dźwig i pompa;
+  - kuźnia i wieża (modele spoza zestawu) dostają tylko materiały epoki.
+
 ## 2026-11-30 · Halabardnicy ustępują lancknechtom (ciężkim pikinierom)
 
 Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok pik na wzór szwajcarski. Zmiana:
