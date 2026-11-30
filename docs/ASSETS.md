@@ -44,6 +44,15 @@ Paczka wszystkich gotowych assetów do nowej gry: `node tools/pack-assets.mjs` (
 | Katedra Notre-Dame w Sajgonie (cegła, XIX w.), 2,2 tys. tr. | cgart.com | CC BY 4.0 | w zapasie: wielka budowla epoki 3 albo katedra w wyglądzie XIX w. |
 | Koń „Animated Rigged Horse With Saddle” (65 kości, jeden klip 1 s: ze stania w galop) | Ayan | CC BY 4.0 | sprawdzony: bez kłusa; w zapasie |
 | Konie MAXDESIGN-3D (te same co w grze) | MAXDESIGN-3D | CC BY 4.0 | już w grze (`warhorse.json`, upadek); kłusa w nich nie ma |
+| Szabla polsko-turecka | „Polish/Ottoman Sabre”, leeeck | CC BY 4.0 | **w grze**: szabla huzarów i kirasjerów (`props/weapons/sabre.json`) |
+| Tarcza migdałowa | „Old Shield”, Oleksandr Pelypenko | CC BY 4.0 | **w grze**: tarcza jeźdźców, pikinierów i miecznika |
+| Tarcza okrągła | „Medieval shield”, Danila | CC BY 4.0 | **w grze**: tarcza milicji |
+| Pika (trzy w pliku) | „Pike”, Simon | CC BY 4.0 | **w grze**: pika pikinierów (środkowa z trzech) |
+| Włócznia | „Spear”, mr00T | CC BY 4.0 | **w grze**: włócznia milicji i lekkiej jazdy |
+| Kopia | „Lance”, jwclark | CC BY 4.0 | **w grze**: kopia rycerzy |
+| Działo z brązu na lawecie (muzeum) | „Bronze cannon on a gun carriage”, Wirtualne Muzea Małopolski | CC0 | **w grze**: armata epoki 1 (`props/bronzecannon.json`, bez podstawki) |
+| Druga tarcza, stalowa pika | „Medieval Shield” (Kirhl), „Steel Pike” (DrKryzel) | CC BY 4.0 | w zapasie: dziwna skala w pliku |
+| Łódź RNLB Jane Anne na wózku | Scottish Maritime Museum | CC0 | w zapasie (382 tys. tr.); wózek mógłby posłużyć za wóz |
 | Saxony Demi Cannon (półkartauna) | artfletch | CC BY 4.0 | w zapasie: ciężkie działo XVI–XVII w. (USDZ, 11 siatek) |
 | Historical Cannon (19th century), ~118 tys. tr. | Samuel Francis Johnson (Oneironauticus) | CC BY 4.0 | w zapasie: ciężkie działo oblężnicze |
 | 18th Century Cannon (laweta okrętowa ze skrzyniami) | LACooper | CC BY 4.0 | w zapasie: działo okrętowe, nie polowe |

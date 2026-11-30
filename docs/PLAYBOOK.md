@@ -160,6 +160,19 @@ Oba stawy bioder na jednej głębokości (wysunięta noga obracała postać o 20
 bioder). Na kamerę strategii wystarcza; na zbliżenia trzeba by wag malowanych. `--preview` rysuje stawy na
 modelu. Modele: muszkieterowie, jeździec kirasjerów (27.11).
 
+### 4.2b Prawdziwa broń w gotowych postaciach: `tools/weapons.py`
+
+Broń i tarcze z `rigged.py` to prostopadłościany przypięte wyłącznie do kości `Sword_joint` albo `Shield_joint`.
+Dzięki temu można je podmienić w gotowym pliku postaci, bez źródeł i bez ponownego wypiekania. `weapons.py`
+działa tak:
+- znajduje te wierzchołki i bierze ich obrys;
+- broń drzewcową ustawia ostrzem do strony, gdzie były wierzchołki metalowe;
+- tarczę ustawia licem tam, gdzie była barwa strony, a szpicem tam, gdzie zarys się zwężał;
+- wstawia model z `prop.py` w tej samej wielkości, z tą samą kością.
+
+Grubość drzewca jest skalowana osobno (najwyżej 7 cm), bo modele mają proporcje 1:25, a prawdziwa pika 1:100.
+`canon` zapisuje sam model w układzie broni dla figur budowanych w kodzie: jeźdźcy dostają go przez `setKitWeapons`.
+
 ### 4.3 Własna animacja modelu: `tools/blender/baked.py` i `horsefall.py`
 
 - `baked.py` wypieka model z jego własną animacją, bez przenoszenia: kości o małej wadze są składane do

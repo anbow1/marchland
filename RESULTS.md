@@ -5,6 +5,20 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-11-30 · Prawdziwa broń i tarcze; armata z brązu
+
+- **Postacie ze szkieletem** (pikinierzy, milicja, miecznicy): źródeł tych postaci nie ma w tym kontenerze, więc
+  `tools/weapons.py` podmienia broń w gotowych plikach. Wierzchołki przypięte tylko do kości broni albo tarczy
+  (prostopadłościany z `rigged.py`) zastępuje model ustawiony wzdłuż tej samej osi:
+  - pika i włócznia ostrzem do strony, gdzie był metal;
+  - tarcza licem tam, gdzie była barwa strony, szpicem tam, gdzie zarys się zwężał;
+  - model ma tę samą wielkość i jest przypięty do tej samej kości, więc rusza się z ręką w każdym klipie.
+  Proporczyk piki w barwie strony zostaje.
+- **Jeźdźcy:** ich broń buduje kod (`soldierGeometry`). Teraz dostają gotowe modele (`setKitWeapons`, pliki z
+  `props/weapons`): rycerze kopię, lekka jazda włócznię i tarczę, huzarzy i kirasjerzy szablę.
+- **Armata epoki 1:** działo z brązu na lawecie z Wirtualnych Muzeów Małopolski (CC0), bez muzealnej podstawki,
+  4 tys. trójkątów. `prop.py` ma nowe opcje `--drop` i `--weld`.
+
 ## 2026-11-30 · Uwagi właściciela, cz. 3: zamek na pięć poziomów, budynki rosną, kłus i przodek
 
 - **Zamek** wygląda inaczej na każdym poziomie (`buildings.py keepkit`, `townView`):

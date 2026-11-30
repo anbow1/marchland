@@ -9,7 +9,7 @@ import { UNIT_KINDS, type UnitKind } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 import { MeshBuilder } from './meshBuilder.ts';
 import { TEAM_HEX } from './palette.ts';
-import { type BodyModel, cavalryGeometryOnModels, type Saddle, engineGeometryOnModel, GUN_PROP, GUN_SCALE, type GunKind, type GunModel, gunCrewSpots, type HorseModel, soldierGeometry, soldierGeometryOnBody } from './soldierGeometry.ts';
+import { type BodyModel, cavalryGeometryOnModels, type Saddle, engineGeometryOnModel, GUN_PROP, GUN_SCALE, type GunKind, type GunModel, gunCrewSpots, type HorseModel, type KitWeaponModel, setKitWeapons, soldierGeometry, soldierGeometryOnBody } from './soldierGeometry.ts';
 import { freshUrl } from '../version.ts';
 
 // Every soldier on the field, one instanced mesh per kind of unit. The CPU
@@ -519,6 +519,27 @@ export class ArmyView {
         console.warn(`[soldiers] no skinned ${kind} (${String(error)}): it keeps its figure`);
       }
     }
+    // The riders' real weapons and shields (props/weapons, from tools/weapons.py canon): the knights' lance, the
+    // light horse's spear, the sabre, the kite shield. Missing ones stay built from boxes.
+    const weapons: Parameters<typeof setKitWeapons>[0] = {};
+    await Promise.all(
+      (
+        [
+          ['lance', 'lance'],
+          ['spear', 'spear'],
+          ['sword', 'sabre'],
+          ['shield', 'kite'],
+        ] as const
+      ).map(async ([slot, file]) => {
+        try {
+          const response = await fetch(freshUrl(base, `props/weapons/${file}.json`));
+          if (response.ok) weapons[slot] = (await response.json()) as KitWeaponModel;
+        } catch {
+          // Built from boxes then.
+        }
+      }),
+    );
+    setKitWeapons(weapons);
     // Horsemen: the seated knight on a horse that walks and gallops on its own bones; without that file, on
     // the armoured horse whose legs swing in code.
     try {

@@ -1,7 +1,7 @@
 """Turns a static model (a cart, a wagon, an animal standing still) into a small mesh for the game.
 
     bl/bin/python -I tools/blender/prop.py -- <model.gltf|glb> <out.json> [--length 2.2] [--height 1.0]
-        [--turn 90] [--tris 1500] [--source "credit"] [--gain 0.5] [--pale 0.2,0.17,0.13]
+        [--turn 90] [--tris 1500] [--source "credit"] [--gain 0.5] [--pale 0.2,0.17,0.13] [--drop <regex>] [--weld 0.001]
 
 The model is thinned to about --tris triangles, its colours taken from its textures into the vertices,
 turned by --turn degrees about the vertical (so that its front looks along the game's -Z), scaled so its
@@ -70,6 +70,24 @@ def main() -> None:
     else:
         bpy.ops.import_scene.gltf(filepath=src)
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name != "Icosphere"]
+    # --drop <regex>: meshes by name left out (a museum piece's display plinth).
+    drop = option("--drop", None)
+    if drop:
+        import re
+
+        meshes = [o for o in meshes if not re.search(drop, o.name)]
+    # --weld <m>: a scan's split vertices merged and its crowded edges cut first, or thinning to a hundredth shreds it.
+    weld = float(option("--weld", "0"))
+    if weld > 0:
+        import bmesh
+
+        for o in meshes:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=weld)
+            bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if len(e.link_faces) > 2])
+            bm.to_mesh(o.data)
+            bm.free()
     total = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes)
     ratio = min(1.0, target / max(1, total))
     for o in meshes:

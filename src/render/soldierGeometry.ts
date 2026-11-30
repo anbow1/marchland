@@ -164,6 +164,38 @@ function heater(f: Figure, cx: number, y0: number, cz: number, width: number, he
   }
 }
 
+/** A weapon or shield model (tools/weapons.py canon: a weapon's length along Z with its point at -Z; a shield's face
+ * along +Y, its point at +Z; size [across, thick, long]), for the figures built here in place of their boxes. */
+export interface KitWeaponModel {
+  positions: number[];
+  normals: number[];
+  colours: number[];
+  triangles: number[];
+  size: number[];
+}
+const KIT_WEAPONS: Partial<Record<'lance' | 'spear' | 'pike' | 'sword' | 'shield', KitWeaponModel>> = {};
+
+/** Gives the figures built here real weapons and shields (from props/weapons); call before building them. */
+export function setKitWeapons(models: typeof KIT_WEAPONS): void {
+  Object.assign(KIT_WEAPONS, models);
+}
+
+/** A canon weapon turned upright (its point up) or a shield turned to face forward (its point down), scaled so
+ * its length is `lengthM`; positions in the figure's frame, to be placed with MeshBuilder.model. */
+function uprightModel(m: KitWeaponModel, lengthM: number, shield: boolean, maxThickM = Infinity): KitWeaponModel {
+  const s = lengthM / (m.size[2] as number);
+  // Width and depth no more than `maxThickM` (a spear 1:25 in its file is far thinner in life).
+  const across = Math.min(s, maxThickM / Math.max(m.size[0] as number, m.size[1] as number));
+  const turn = (x: number, y: number, z: number): [number, number, number] => (shield ? [-x, -z, -y] : [x, -z, y]);
+  const positions: number[] = [];
+  const normals: number[] = [];
+  for (let i = 0; i < m.positions.length; i += 3) {
+    positions.push(...turn((m.positions[i] as number) * across, (m.positions[i + 1] as number) * across, (m.positions[i + 2] as number) * s));
+    normals.push(...turn(m.normals[i] as number, m.normals[i + 1] as number, m.normals[i + 2] as number));
+  }
+  return { ...m, positions, normals };
+}
+
 /** What a man carries: his shield on the left arm and his weapon in the right hand (they swing with the arms). */
 function arms(f: Figure, kit: Kit, y0: number, limb: (part: Part) => Part): void {
   const b = f.b;
@@ -171,11 +203,23 @@ function arms(f: Figure, kit: Kit, y0: number, limb: (part: Part) => Part): void
   const shoulder = y0 + 1.44;
   if (kit.shield) {
     const part = limb([shoulder, 0, -0.15, 0]);
-    heater(f, -0.36, y0 + 0.74, -0.17, 0.5, 0.74, WHITE, STEEL, () => f.team(part), () => f.steel(part));
+    const model = KIT_WEAPONS.shield;
+    if (model) {
+      f.cloth(part);
+      b.model(uprightModel(model, 0.78, true), -0.36, y0 + 0.74 + 0.39, -0.2, 0, 1);
+    } else heater(f, -0.36, y0 + 0.74, -0.17, 0.5, 0.74, WHITE, STEEL, () => f.team(part), () => f.steel(part));
   }
   // The weapon swings down with the right arm.
   const weapon: Part = limb([shoulder - 0.5, -0.1, 0.12, 1]);
-  if (kit.weapon === 'spear' || kit.weapon === 'pike' || kit.weapon === 'halberd' || kit.weapon === 'lance') {
+  const real = kit.weapon === 'spear' || kit.weapon === 'pike' || kit.weapon === 'lance' || kit.weapon === 'sword' ? KIT_WEAPONS[kit.weapon] : undefined;
+  if (real) {
+    // The model held upright in the right hand: a pole from a third of its length below the shoulder, a sword's
+    // blade from the fist up.
+    const length = kit.weapon === 'sword' ? 0.98 : POLE_M[kit.weapon as 'spear' | 'pike' | 'lance'];
+    const base = kit.weapon === 'sword' ? shoulder - 0.62 : shoulder - 0.5 - length * 0.3;
+    f.steel(weapon);
+    b.model(uprightModel(real, length, false, kit.weapon === 'lance' ? 0.22 : kit.weapon === 'sword' ? Infinity : 0.07), 0.33, base + length / 2, -0.12, 0, 1);
+  } else if (kit.weapon === 'spear' || kit.weapon === 'pike' || kit.weapon === 'halberd' || kit.weapon === 'lance') {
     const length = POLE_M[kit.weapon];
     const base = shoulder - 0.5 - length * 0.3;
     f.cloth(weapon);
@@ -294,7 +338,7 @@ export type GunKind = 'cannon' | 'mortar' | 'falconets' | 'culverins' | 'horseGu
 
 /** Each gun's model in public/props, each its own (baked at its length by tools/blender/prop.py), and a scale
  * on top where one model serves at another size. */
-export const GUN_PROP: Record<GunKind, string> = { cannon: 'cannon', mortar: 'mortar', falconets: 'falconet', culverins: 'culverin', horseGuns: 'horsegun', fieldGuns: 'fieldgun' };
+export const GUN_PROP: Record<GunKind, string> = { cannon: 'bronzecannon', mortar: 'mortar', falconets: 'falconet', culverins: 'culverin', horseGuns: 'horsegun', fieldGuns: 'fieldgun' };
 export const GUN_SCALE: Record<GunKind, number> = { cannon: 1, mortar: 1, falconets: 1, culverins: 1, horseGuns: 1, fieldGuns: 1.05 };
 
 /** Where a gun's crew stand about it, in the gun's own space (x, z, turn): beside the carriage and behind. */

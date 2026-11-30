@@ -35,3 +35,24 @@ All under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 Made by `prop.py` from **KayKit** packs by **Kay Lousberg** (www.kaylousberg.com), licensed **CC0**:
 "Medieval Hexagon Pack 1.0" (`lumber`, `stone`, `sack`, `barrel`, `crate`, `arrows`) and "Restaurant
 Bits 1.0" (`bread` from crate_buns, `meat` from crate_ham).
+
+## Weapons and shields (`props/weapons/`, and inside the soldiers)
+
+Baked by `prop.py`, turned into the weapons' frame by `tools/weapons.py canon` (the riders' kit) or set into a
+skinned soldier in place of the game's own box-built ones by `tools/weapons.py polearm|shield`. All **CC BY 4.0**
+(http://creativecommons.org/licenses/by/4.0/) but the cannon (CC0).
+
+- `weapons/lance.json` — the knights' lance: **"Lance"** by **jwclark** (https://sketchfab.com/jwclark).
+- `weapons/spear.json` — the light horse's spear, and the militia's (in `soldiers/militia.json`): **"Spear"** by
+  **mr00T** (https://sketchfab.com/mr00T).
+- `weapons/sabre.json` — the hussars' and cuirassiers' sabre: **"Polish/Ottoman Sabre"** by **leeeck**
+  (https://sketchfab.com/leeeck).
+- `weapons/kite.json` — the riders' shield, and the pikemen's and swordsmen's (in their soldiers, the face a little
+  in the side's colour): **"Old Shield"** by **Oleksandr Pelypenko** (https://sketchfab.com/ape.cgart).
+- The militia's round shield (in `soldiers/militia.json`): **"Medieval shield"** by **Danila**
+  (https://sketchfab.com/danila_).
+- The pikemen's pike (in `soldiers/pikeman.json`; one of the three in the file): **"Pike"** by **Simon**
+  (https://sketchfab.com/Sipion).
+- `bronzecannon.json` — the first age's cannon: **"Bronze cannon on a gun carriage"** by **Virtual Museums of
+  Małopolska** (Wirtualne Muzea Małopolski, https://sketchfab.com/WirtualneMuzeaMalopolski), **CC0**: its display
+  plinth left out (`prop.py --drop podstawa`), welded and thinned from 167 000 to 4 000 triangles (`--weld`).
