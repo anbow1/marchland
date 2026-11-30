@@ -269,7 +269,7 @@ szybsze strzały łuczników z murów i wyższe koszary (60 s budowy).
   **×** — odznacz ten oddział. Klik w kartę: zaznacz tylko ten.
 - **Połącz** (kampania): przy dwóch lub więcej oddziałach tego samego rodzaju.
 - **Tempo:** Marsz · Bieg. **Szeregi:** 2 · 3 · 4 · 6 (piechota). **Szyk:** Prostokąt · Klin (jazda) ·
-  Luźny (piechota). **Postawa:** Zwykła · Tarcze (milicja, pikinierzy, miecznicy, kusznicy) · Ściana pik
+  Luźny (piechota). **Postawa:** Zwykła · Tarcze (milicja, pikinierzy, miecznicy, lancknechci, kusznicy) · Ściana pik
   (pikinierzy, lancknechci). **Strzelanie:** Dowolne · Na rozkaz (strzelcy i działa).
 - Jeden zaznaczony oddział: **Uzupełnij** (koszt i ilu brakuje) i **Przezbrój** (na co, koszt; tylko przy
   koszarach).

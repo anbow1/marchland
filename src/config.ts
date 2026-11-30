@@ -619,9 +619,9 @@ export const UNITS: Record<UnitKind, UnitDef> = {
   // Heavy: sword, shield and full armour: the line that wins a straight fight on foot and stands under shot.
   swordsmen: { ...FOOT, armourClass: 'heavy', barracksLevel: 2, goldCost: 90, equipment: { weapon: 1, mailArmor: 1 }, hp: 36, attack: 9, defence: 9, armour: 0.45, damage: 7, attackIntervalS: 1.4, chargeBonus: 2, chargeShock: 3, missileBlock: 0.4, shieldDefence: 1.5, morale: 75, runSpeedMs: 2.6, bounty: 3 },
   // Heavy: landsknechts, heavy pikemen in the Swiss manner (they were halberdiers until 2026-11-30): a long pike in
-  // both hands and half-armour, no shield. They outreach every other foot and stop horses dead; only the armour keeps
-  // off arrows, and they are slower to turn a blow into a kill than swordsmen.
-  landsknechts: { ...FOOT, armourClass: 'heavy', barracksLevel: 2, goldCost: 100, equipment: { weapon: 1, mailArmor: 1 }, hp: 34, attack: 9, defence: 8, armour: 0.5, damage: 8, reachM: 3.6, bonusVsCavalry: 9, chargeBonus: 2, chargeShock: 3, morale: 74, runSpeedMs: 2.6, bounty: 3 },
+  // both hands, half-armour and a large shield on the left forearm. They outreach every other foot, stop horses dead
+  // and stand under arrows (a shield wall too); slower to turn a blow into a kill than swordsmen.
+  landsknechts: { ...FOOT, armourClass: 'heavy', barracksLevel: 2, goldCost: 100, equipment: { weapon: 1, mailArmor: 1 }, hp: 34, attack: 9, defence: 7, armour: 0.4, damage: 8, reachM: 3.6, bonusVsCavalry: 8, chargeBonus: 2, chargeShock: 3, missileBlock: 0.45, shieldDefence: 2, morale: 72, runSpeedMs: 2.6, bounty: 3 },
   // Slow to span, flat-shooting, and a bolt goes through mail.
   crossbowmen: { ...FOOT, armourClass: 'leather', barracksLevel: 2, goldCost: 80, equipment: { bow: 1, leatherArmor: 1, wood: 1 }, hp: 26, attack: 4, defence: 5, armour: 0.2, damage: 4, reachM: 1.4, chargeBonus: 0, chargeShock: 0, missileBlock: 0.3, missileRangeM: 70, missileDamage: 30, missilePierce: 0.6, missileSpeedMs: 60, missileSiegeDamage: 2, reloadS: 10, morale: 55, runSpeedMs: 2.9, bounty: 3 },
   // In leather: spear, sword and shield on a fast horse.

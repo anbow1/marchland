@@ -47,7 +47,7 @@ skinned soldier in place of the game's own box-built ones by `tools/weapons.py p
   **mr00T** (https://sketchfab.com/mr00T).
 - `weapons/sabre.json` — the hussars' and cuirassiers' sabre: **"Polish/Ottoman Sabre"** by **leeeck**
   (https://sketchfab.com/leeeck).
-- `weapons/kite.json` — the riders' shield, and the pikemen's and swordsmen's (in their soldiers, the face a little
+- `weapons/kite.json` — the riders' shield, and the pikemen's, landsknechts' and swordsmen's (in their soldiers, the face a little
   in the side's colour): **"Old Shield"** by **Oleksandr Pelypenko** (https://sketchfab.com/ape.cgart).
 - The militia's round shield (in `soldiers/militia.json`): **"Medieval shield"** by **Danila**
   (https://sketchfab.com/danila_).

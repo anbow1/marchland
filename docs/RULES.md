@@ -87,7 +87,7 @@ Każdy żołnierz zadaje cios co tyle sekund, ile podaje jednostka (±15 %), gdy
   − 1 bez kapitana; przeciw jeździe + premia przeciw jeździe (×2 w ścianie pik); w szarży + premia
   szarży; za tarczami (postawa) − 3; cios pod górę − 1.
 - **Obrona** = obrona jednostki − 3 × zmęczenie + 1 za stopień; szyk luźny − 2, klin
-  − 1.5; ściana pik od przodu + 3; mała tarcza od przodu (milicja z tarczami +1, pikinierzy +1.5, miecznicy +1.5, lekka jazda +1, rycerze +1.5);
+  − 1.5; ściana pik od przodu + 3; mała tarcza od przodu (milicja z tarczami +1, pikinierzy +1.5, miecznicy +1.5, lancknechci +2, lekka jazda +1, rycerze +1.5);
   oddział uciekający broni się ×0.5.
 - **Kierunek ciosu** względem frontu celu: z przodu — bez premii; z boku + 0.15 do szansy (i −0.5
   morale celu za trafienie); od tyłu + 0.3 (−1 morale); w uciekającego + 0.2.
@@ -106,7 +106,7 @@ obrażenia ×1.5, a cel traci morale o „wstrząs szarży” jednostki. Klin ja
   zasięgu (moździerz ×3), do jednej trzeciej z bliska; trafia człowieka stojącego do 0.9 m od miejsca upadku.
 - **Szansa trafienia** = 0.75 × (szyk luźny ×0.5) × (1 + 0.12 za stopień strzelca) × (las
   ×0.5) × (1 − blok tarczą).
-- **Blok tarczą:** jednostki z tarczą zatrzymują część pocisków (milicja z tarczami 20 %, pikinierzy 35 %, miecznicy 40 %, kusznicy 30 %); w postawie „Tarcze”
+- **Blok tarczą:** jednostki z tarczą zatrzymują część pocisków (milicja z tarczami 20 %, pikinierzy 35 %, miecznicy 40 %, lancknechci 45 %, kusznicy 30 %); w postawie „Tarcze”
   dwa razy więcej, najwyżej 85 %, ale oddział idzie ×0.55 i bije słabiej.
 - **Obrażenia** = obrażenia pocisku × (1 − pancerz × (1 − przebicie)); przebicie zależy od broni (kusza i działa
   przebijają lepiej). Każde trafienie strzałą: −0.6 morale.

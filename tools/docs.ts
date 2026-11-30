@@ -391,7 +391,7 @@ export const UNIT_PL: Record<UnitKind, { name: string; use: string }> = {
   pikemen: { name: 'Pikinierzy', use: 'Skórzana zbroja, pika i mała tarcza. Las pik zatrzymuje jazdę, zwłaszcza szarżę od czoła; od strzał chroni słabo.' },
   archers: { name: 'Łucznicy', use: 'Skórzana zbroja i łuk: daleki, szybki ostrzał lekko zbrojnych. W zwarciu giną; trzymać za linią.' },
   swordsmen: { name: 'Miecznicy', use: 'Ciężkozbrojni: pełna zbroja, miecz i tarcza. Wygrywają zwykłą walkę pieszą i znoszą ostrzał (strzały prawie nie szkodzą; na nich kusze).' },
-  landsknechts: { name: 'Lancknechci', use: 'Ciężcy pikinierzy na wzór szwajcarski: długa pika w obu rękach (zasięg 3,6 m) i półzbroja, bez tarczy. Sięgają dalej niż każda piechota i zatrzymują jazdę; od strzał chroni ich tylko zbroja; w prostej walce słabsi od mieczników.' },
+  landsknechts: { name: 'Lancknechci', use: 'Ciężcy pikinierzy: długa pika w obu rękach (zasięg 3,6 m), półzbroja i duża tarcza na przedramieniu. Sięgają dalej niż każda piechota, zatrzymują jazdę i znoszą strzały (także w ścianie tarcz); w prostej walce słabsi od mieczników.' },
   crossbowmen: { name: 'Kusznicy', use: 'Skórzana zbroja i kusza: wolno ładują, bełt przebija zbroję: odpowiedź na ciężkozbrojnych.' },
   lightCavalry: { name: 'Lekka jazda', use: 'Skórzana zbroja, włócznia, miecz i tarcza. Najszybsza: zagony na wsie, strzelców i machiny, pościg za uciekającymi.' },
   heavyCavalry: { name: 'Rycerze', use: 'Ciężkozbrojni rycerze: kopia do szarży, która łamie linię, potem miecz i tarcza. Nie na piki od czoła.' },
@@ -459,7 +459,7 @@ zmień konfigurację (albo tekst w \`tools/docs.ts\`) i wygeneruj ponownie.*
 
 Docelowy skład: **milicja** (włócznia i tarcza, bez zbroi), **skórzane** (pikinierzy z piką i małą tarczą,
 łucznicy, kusznicy, lekka jazda z włócznią, mieczem i tarczą), **ciężkozbrojne** (miecznicy w pełnej zbroi z
-mieczem i tarczą, lancknechci — ciężcy pikinierzy z długą piką i w półzbroi, bez tarczy, rycerze z kopią, mieczem i tarczą).
+mieczem i tarczą, lancknechci — ciężcy pikinierzy z długą piką, w półzbroi i z dużą tarczą, rycerze z kopią, mieczem i tarczą).
 Zbroja skórzana to towar „zbroje skórzane”, ciężka to „kolczugi” z płatnerza. Epoka 2 i 3 (zamek 4 i 5): muszkieterowie,
 kirasjerzy i dragoni, potem piechota liniowa, strzelcy i huzarzy — broń palna to „muszkiety” z rusznikarni i „proch”
 z prochowni. Broń na modelach to osobne modele (ASSETS.md): włócznia i okrągła tarcza (milicja), pika i tarcza (pikinierzy),
@@ -513,7 +513,7 @@ Konni zostają konnymi, machin się nie przezbraja.
 
 - **Piki** (pikinierzy, lancknechci) zatrzymują **jazdę**; jazda nie szarżuje na nie od czoła.
 - **Jazda** rozjeżdża **strzelców** i **machiny** oraz dobija uciekających.
-- **Strzelcy** wykrwawiają **pikinierów** i **lancknechtów** (brak dużych tarcz); **kusze** biją **kolczugi**.
+- **Strzelcy** wykrwawiają **pikinierów** (skórzana zbroja); **kusze** biją **kolczugi** mieczników i lancknechtów.
 - **Miecznicy** wygrywają z każdą piechotą w zwarciu i znoszą ostrzał za tarczą.
 - **Armaty** i **działa** biją na wprost: kula przebija każdą zbroję i toczy się przez kolumnę; **moździerz** stromym
   torem rozbija szyk za murem i burzy mury. Wszystkie bezradne, gdy wróg dojdzie — osłaniać piechotą.

@@ -195,7 +195,7 @@ README. Ubiór XIII–XIV wieku, bez jednolitych mundurów:
 | Pikinierzy | przeszywanica (`cloth`), kapalin, pika 4,6 m trzymana oburącz, bez tarczy |
 | Łucznicy | tunika i kaptur (`cloth`), łuk 1,8 m, kołczan u pasa, puginał |
 | Miecznicy | kolczuga do kolan z kapturem kolczym, tunika herbowa (`team`), hełm łebka albo kapalin, tarcza trójkątna (`shield`), miecz |
-| Lancknechci (ciężcy pikinierzy) | półzbroja z płatów (własna tekstura), kapalin albo morion, pika 5 m w obu rękach, bez tarczy |
+| Lancknechci (ciężcy pikinierzy) | półzbroja z płatów (własna tekstura), kapalin albo morion, pika 5 m w obu rękach, duża tarcza na lewym przedramieniu |
 | Kusznicy | przeszywanica (`cloth`), kapalin, kusza, pawęż na plecach (`shield`), kołczan bełtów |
 
 Kryterium: z kamery 45° z góry z 40 m każdy z sześciu daje się nazwać po

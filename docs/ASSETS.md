@@ -177,7 +177,7 @@ robione z nich przez `tools/encode_surfaces.mjs`).
 | `soldiers/crossbowman.json` | szkielet | 3443 | 24 | recoil (36), draw (27), block_1 (18), idle (154), walk (40), run (22), impact (22), death (118), death_1 (70) |
 | `soldiers/lineman.json` | szkielet | 3453 | 24 | recoil (36), draw (27), block_1 (18), idle (227), walk (40), run (22), impact (22), death (118), death_1 (70) |
 | `soldiers/rifleman.json` | szkielet | 3441 | 24 | jak wyżej |
-| `soldiers/landsknecht.json` | szkielet | 3500 | 24 | stab (99), block_1 (18), idle (227), walk (40), run (22), impact (22), death (118), death_1 (70) |
+| `soldiers/landsknecht.json` | szkielet | 4311 | 24 | stab (99), block_1 (18), idle (227), walk (40), run (22), impact (22), death (118), death_1 (70) |
 | `soldiers/horse.json` | koń bez szkieletu (części) | 3591 | — | — |
 | `soldiers/knight.json` | ciało z częściami (limbs) | 3189 | — | jedna poza |
 | `soldiers/militia.json` | szkielet | 1683 | 24 | stab (99), block_1 (18), idle (227), walk (40), run (22), impact (22), death (118), death_1 (70) |

@@ -13,8 +13,9 @@
 - `landsknecht.json` — the landsknechts (heavy pikemen; until 30.11.2026 they were halberdiers), from **"knight for
   game project (old)"** by **Thomas.Osterhammel** (https://sketchfab.com/3d-models/knight-for-game-project-old),
   licensed **CC BY 4.0**, thinned to about 3 400 triangles (`rigged.py --arms pike --two-hand-clips stab`), the pike
-  held in both hands, then given the pikemen's **"Pike"** by **Simon** (`tools/weapons.py polearm --pick middle`, see
-  `props/CREDITS.md`). Motion from Mixamo, as the pikemen's ("Bayonet Stab", "Rifle Walk" and the sword-and-shield set).
+  held in both hands and a large shield on the left forearm (`--shield large`), then given the pikemen's **"Pike"** by
+  **Simon** and the **"Old Shield"** by **Oleksandr Pelypenko**, its face a little in the side's colour
+  (`tools/weapons.py polearm --pick middle`, `shield --team 0.6`; see `props/CREDITS.md`). Motion from Mixamo, as the pikemen's ("Bayonet Stab", "Rifle Walk" and the sword-and-shield set).
 - `militia.json` — the militia (the levy), made by `tools/blender/rigged.py --arms spear --shield small
   --two-hand-clips stab --team Image_3` from **"Virtual model wool tunic Svend"** by **ChamberSu1996**
   (Sketchfab), licensed **CC BY 4.0**: on Unreal's skeleton, read as Mixamo's; a 2.4 m spear held in both hands, a

@@ -8,13 +8,16 @@ jeszcze nie mierzyłem.
 ## 2026-11-30 · Halabardnicy ustępują lancknechtom (ciężkim pikinierom)
 
 Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok pik na wzór szwajcarski. Zmiana:
-- **Jednostka:** `halberdiers` → `landsknechts` („Lancknechci”, *Landsknechts*): pika w obu rękach i półzbroja, bez
-  tarczy. Wartości: zasięg 3,6 m (było 3,4), +9 do ataku przeciw jeździe (było +8), obrona 8 (7), zbroja 50 % (40 %),
-  morale 74 (72). Bez tarczy nie mają `missileBlock` i `shieldDefence`, więc nie mogą stanąć w ścianie tarcz.
+- **Jednostka:** `halberdiers` → `landsknechts` („Lancknechci”, *Landsknechts*): pika w obu rękach, półzbroja i (na
+  życzenie właściciela) duża tarcza na lewym przedramieniu, więc stają też w ścianie tarcz. Wartości jak u
+  halabardników (obrona 7, zbroja 40 %, +8 przeciw jeździe, morale 72, tarcza: `missileBlock` 0,45, `shieldDefence` 2),
+  tylko pika sięga dalej: 3,6 m (było 3,4). Mocniejsze wersje (zbroja 45–50 %, morale 74, +9) przesuwały misję 1:
+  mniejsza armia gracza wygrywała w polu 5 razy na 8 zamiast najwyżej połowy.
   Koszt, koszary 2, ekwipunek (broń + kolczuga) i drogi przezbrojenia bez zmian. Znak w HUD: ⇞.
 - **Model:** ten sam rycerz (Thomas.Osterhammel) wypieczony od nowa: `rigged.py --arms pike --two-hand-clips stab`
-  z ruchem pikinierów (Bayonet Stab, Rifle Walk, zestaw miecz i tarcza), potem `weapons.py polearm` z piką Simona.
-  Plik `soldiers/landsknecht.json` (3 425 trójkątów) zastępuje `halberdier.json`.
+  z ruchem pikinierów (Bayonet Stab, Rifle Walk, zestaw miecz i tarcza), potem `weapons.py polearm` z piką Simona
+  oraz `weapons.py shield --team 0.6` z tarczą Pelypenki (`rigged.py --shield large`: duża, lico w barwie strony).
+  Plik `soldiers/landsknecht.json` (ok. 4 300 trójkątów) zastępuje `halberdier.json`.
 - **Stare zapisy i kampania:** `save.ts` zamienia `halberdiers` na `landsknechts` w oddziałach, kolejce koszar i liście
   wyszkolonych; `campaignStore.ts` tak samo w armii przenoszonej między misjami.
 - Testy walki i epok przechodzą (lancknechci zatrzymują lekką jazdę i dalej biją kirasjerów). Dokumenty poprawione: UNITS,
