@@ -4,6 +4,11 @@ Dokument decyzyjny: co gra ma robić, w jakiej kolejności to budujemy i po czym
 poznamy, że działa. Stan dzisiejszy opisuje `../README.md`; tu jest cel.
 Liczby są punktem wyjścia do strojenia w testach (`tests/`), nie obietnicą.
 
+**Stan na 30.11.2026.** Aktualne liczby gry są w dokumentach generowanych z `src/config.ts`
+(`npm run docs`): [UNITS.md](UNITS.md) (jednostki, działa, przodkowanie), [BUILDINGS.md](BUILDINGS.md)
+(budynki, poziomy 1–5 i co dają, brama, łańcuchy), [ECONOMY.md](ECONOMY.md) (ludzie, tragarze, jedzenie),
+[RULES.md](RULES.md) (wszystkie zasady). Epoki: [AGES.md](AGES.md). Gdzie ten plan mówi inaczej, rozstrzygają tamte.
+
 Wzorce, z których biorę **zasady, nie zasoby**: strategie gospodarcze, w
 których każdy towar ktoś niesie; budowniczowie osad, w których wojsko to ci
 sami ludzie, co pracują w polu; gry bitewne, w których rozstrzyga morale i
@@ -99,7 +104,7 @@ minut (dziś na normalnym poziomie nie kończy się wcale — obrona jest za moc
   budowniczowie: 3”) i może wyłączyć budynek, żeby zwolnić pracownika.
 - Budynek rzemieślniczy potrzebuje 1 pracownika (poziom 3: 2). Pracownik idzie
   z chaty do warsztatu; bez niego budynek stoi.
-- **Werbunek zabiera ludzi**: regiment to 12 (jazda 8, balisty 6, trebusz 8)
+- **Werbunek zabiera ludzi**: regiment to 12 (jazda 8, działa: obsługa)
   mieszkańców, którzy idą do koszar po ekwipunek i dopiero wtedy stają w szyku.
   Limit armii to nadal 100, ale realnym ograniczeniem jest ludność.
 - Rozwiązany oddział wraca do pracy; ekwipunek wraca do magazynu.
@@ -149,17 +154,15 @@ na prawdziwe czasy dostaw. Przełącznik w `config.ts`, oba tryby pod testami.
   poziomem, więc rolnictwo zajmuje teren i naturalnie tworzy wieś obok miasta.
   Rzemiosło i chaty stawia się przy zamku.
 - **Drogi** (zrobione): rysowane od punktu do punktu (klawisz G albo przycisk
-  w menu budowy), kosztują kamień. Z siatką budynek dostaje ulicę od skrzyżowania do skrzyżowania, połączoną
-  z resztą sieci (miasto rośnie długimi prostymi ulicami); budynki spoza siatki komputer łączy polnymi
+  w menu budowy), kosztują kamień. Gracz kładzie ulice sam (siatka tylko wyrównuje budynki); komputer daje
+  budynkom na siatce ulicę od skrzyżowania do skrzyżowania, a budynki spoza siatki łączy polnymi
   drogami (za darmo, bez bruku, 1,2× szybciej). Ludzie sami wybierają najszybszą trasę:
   drogą idą 1,4× szybciej, w lesie wolniej, budynki i wodę omijają. Gdzie drogi
   nie ma, wydeptują ścieżki (na razie tylko pod budynkami i przy drzwiach).
-- **Zamek ma trzy poziomy** (zrobione): kliknij zamek, w panelu „Rozbuduj zamek”.
-  1 — start: zasięg budowy 230 m (pola 300 m), koszary do poziomu 1, 1800 wytrzymałości,
-  strzała co 1 s; 2 — 250 złota, 60 drewna, 120 kamienia: zasięg 260 m (330), koszary do 2,
-  2600, strzała co 0,75 s; 3 — 500 / 100 / 240: zasięg 290 m (360), koszary do 3, 3600,
-  strzała co 0,5 s. Rozbudowa trwa minutę; zamek rośnie z poziomem. Komputer rozbudowuje
-  zamek, zanim podniesie koszary.
+- **Zamek ma pięć poziomów** (zrobione): kliknij zamek, w panelu „Rozbuduj zamek”. Poziomy 1–3 to
+  średniowiecze, 4 i 5 otwierają epoki 2 i 3; każdy ma własny wygląd (gród, wieża, zamek, zamek z basztami
+  dział, twierdza bastionowa), zamek stoi równo z siatką na brukowanym placu. Zasięg budowy, wytrzymałość,
+  koszary, ceny i czasy: [BUILDINGS.md](BUILDINGS.md). Komputer rozbudowuje zamek, zanim podniesie koszary.
 - **Budynki za miastem** (wieś, kamieniołom, kopalnia, drwal) są celem
   zagonów: to tam lekka jazda ma co robić.
 - **Punkty na środku mapy** (zrobione): na linii w połowie drogi między zamkami — bogata
@@ -188,8 +191,10 @@ na prawdziwe czasy dostaw. Przełącznik w `config.ts`, oba tryby pod testami.
 
 ## 6. Wojsko
 
-Skład zostaje (milicja, pikinierzy, łucznicy, miecznicy, halabardnicy,
-kusznicy, lekka i ciężka jazda, balisty, trebusz). Dochodzi:
+Skład (zrobione; balisty i trebusz zastąpiły armaty i moździerz): milicja, pikinierzy, łucznicy, miecznicy,
+halabardnicy, kusznicy, lekka jazda, rycerze, armaty, moździerz; w epoce 2 muszkieterowie, kirasjerzy, dragoni,
+falkonety, kolubryny; w epoce 3 piechota liniowa, strzelcy, huzarzy, działa konne, armaty polowe. Liczby:
+[UNITS.md](UNITS.md). Dochodzi:
 
 | Element | Zasada |
 |---|---|
@@ -201,7 +206,7 @@ kusznicy, lekka i ciężka jazda, balisty, trebusz). Dochodzi:
 | **Kapitan** | *zrobione:* w każdym oddziale (bez machin) kapitan stoi za szeregami; jego śmierć to −12 morale; bez niego atak −1, górne morale −10, morale wraca o połowę wolniej; nowy przychodzi z uzupełnieniem. (Kapitan całej armii — później.) |
 | **Uzupełnienia** | *zrobione:* oddział do 40 m od koszar (milicja: od zamku), 5 s poza walką; płaci złoto i broń za każdego brakującego, ludzie odchodzą z pracy, idą do koszar i po krótkim szkoleniu dołączają od tyłu; komputer też uzupełnia |
 | **Żołd** | *zrobione:* 0,2 zł na człowieka na minutę, z zamku co sekundę; zaległość ponad minutę żołdu = wojsko nieopłacone (−15 górnego morale) aż do spłaty. Fale trybu Obrona bez żołdu |
-| **Oblężenie** | palisada i brama od 2. poziomu zamku: bramę rozbija piechota (wolno), balista (średnio), trebusz (szybko); garnizon strzela z murów |
+| **Oblężenie** | *zrobione inaczej:* kamienny mur rysowany jak droga i brama (w luce muru albo osobno); mur i bramę rozbija piechota (wolno) i działa (szybko, wyłom); wieże obsadzają strzelcy, także z bronią palną |
 
 Aktywna pauza (spacja): gra stoi, rozkazy można wydawać i układać w kolejkę
 (Shift). To jest główny sposób grania bitew na telefonie.
@@ -218,7 +223,7 @@ jednostka nie wygrywa z każdą inną; każda ma kontrę tańszą od siebie.
   lekka jazda na pola i drwali), *Rycerz* (szybki 3. poziom zamku, ciężka
   jazda i machiny). Charakter losuje ziarno; trudność go nie zmienia.
 - **Kontry**: co minutę liczy klasy wojska gracza i przesuwa werbunek (dużo
-  jazdy → piki i halabardy; dużo kolczug → kusze i balisty; dużo strzelców →
+  jazdy → piki i halabardy; dużo kolczug → kusze i działa; dużo strzelców →
   jazda).
 - **Taktyka w polu**: linia piechoty, strzelcy za nią, jazda na skrzydle, odwód
   z jednego oddziału; jazda czeka na związanie linii i uderza w bok; machiny

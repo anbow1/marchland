@@ -10,7 +10,7 @@
 //
 // tests/docs.test.ts fails while a document on disk is not what this produces.
 import { existsSync } from 'node:fs';
-import { AI, ARMY, BUILDINGS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, DEMOLISH_REFUND, REARM, FIELDS, FOOD, GATHER, LEVEL_COST, LEVEL_SPEED, MAX_LEVEL, PEOPLE, ROADS, TOWN, UNITS, UPGRADE_SECONDS, VINES, WALLS, WINE } from '../src/config.ts';
+import { AI, ARMY, BUILDINGS, CHAPEL, GATE, GREAT, GUNS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, DEMOLISH_REFUND, MARKET, MEDIEVAL_MAX_LEVEL, TOWER, WELL, REARM, FIELDS, FOOD, GATHER, LEVEL_COST, LEVEL_SPEED, MAX_LEVEL, PEOPLE, ROADS, TOWN, UNITS, UPGRADE_SECONDS, VINES, WALLS, WINE } from '../src/config.ts';
 import { rulesDoc } from './rulesDoc.ts';
 import { BUILDING_KINDS, type BuildingKind, type Cost, RESOURCE_IDS, type ResourceId, SITE_NEED, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 
@@ -68,17 +68,17 @@ export const GOOD_PL: Record<ResourceId, string> = {
 
 const BUILDING_EN: Record<BuildingKind, { name: string; role: string }> = {
   house: { name: 'House', role: 'Homes for townspeople. Fed residents pay tax and newcomers move in; every worker, carrier, builder and recruit comes from a house.' },
-  gunsmith: { name: 'Gunsmith', role: 'Second age (keep level 4): bores barrels and fits stocks, a musket from iron and timber. A placeholder shape until its model.' },
-  powderMill: { name: 'Powder Mill', role: 'Second age (keep level 4): grinds charcoal (timber) and saltpetre (stone) into powder. A placeholder shape until its model.' },
-  cathedral: { name: 'Cathedral', role: 'The middle ages\' great building (keep level 3, one to a town): +8 morale to every regiment, houses fill a quarter sooner.' },
-  townHall: { name: 'Town Hall', role: 'The early modern great building (keep level 4, one to a town): a quarter more gold from the town.' },
-  manufactory: { name: 'Manufactory', role: 'The 19th century\'s great building (keep level 5, one to a town): every workshop a fifth faster.' },
-  foundry: { name: 'Gun Foundry', role: 'Casts the guns: field cannon at level 1, mortars at level 2, from iron, timber and stone. Like the barracks it has no worker; a gun\'s crew comes from the town. A stone casting house with a tall furnace stack, a casting shed and a new gun on show in the yard.' },
+  gunsmith: { name: 'Gunsmith', role: 'Second age (keep level 4): bores barrels and fits stocks, a musket from iron and timber. The player\'s starts with nothing ordered and works only on orders (the computer\'s works without limit).' },
+  powderMill: { name: 'Powder Mill', role: 'Second age (keep level 4): grinds charcoal (timber) and saltpetre (stone) into powder for every gun and musket. Works only on orders, like the gunsmith.' },
+  cathedral: { name: 'Cathedral', role: `The middle ages' great building (keep level 3, one to a town): +${GREAT.cathedralMorale} morale to every regiment (+${GREAT.cathedralMoralePerLevel} a level above the first), houses fill ${pct(1 - GREAT.cathedralGrowthFactor)} sooner. Built from the keep's stone kit: nave, transept, a crossing tower and two west towers.` },
+  townHall: { name: 'Town Hall', role: `The early modern great building (keep level 4, one to a town): ${pct(GREAT.townHallGoldFactor - 1)} more gold from the town (+${pct(GREAT.townHallGoldPerLevel)} a level above the first).` },
+  manufactory: { name: 'Manufactory', role: `The 19th century's great building (keep level 5, one to a town): every workshop ${pct(GREAT.manufactoryProductionFactor - 1)} faster (+${pct(GREAT.manufactoryPerLevel)} a level above the first).` },
+  foundry: { name: 'Gun Foundry', role: 'Casts the guns: cannon at level 1, mortars at level 2, falconets and culverins at level 4, horse guns and field guns at level 5 — from iron, timber and stone, the later guns with powder. Like the barracks it has no worker; a gun\'s crew comes from the town. A stone casting house with a tall furnace stack, a casting shed and a new gun on show in the yard.' },
   tavern: { name: 'Tavern', role: 'The innkeeper draws the ale the brewery makes and sells it: gold besides the tax. A long low inn with benches and a sign out front, barrels by the door.' },
-  chapel: { name: 'Chapel', role: 'While one stands, every regiment of the side fights with more heart (+6 morale). A small stone chapel with a bell-cote and a churchyard wall.' },
-  well: { name: 'Well', role: 'Houses within 40 m take in newcomers a quarter sooner; it will put out fires once buildings can burn. A stone well-head under a small roof, a bucket on its rope.' },
+  chapel: { name: 'Chapel', role: `While one stands, every regiment of the side fights with more heart (+${CHAPEL.morale} morale, +${CHAPEL.perLevel} a level above the first; the best chapel counts). A small stone chapel with a bell-cote and a churchyard wall.` },
+  well: { name: 'Well', role: `Houses within ${WELL.reachM} m (+${WELL.reachPerLevelM} m a level above the first) take in newcomers ${pct(1 - WELL.growFactor)} sooner; it will put out fires once buildings can burn. A stone well-head under a small roof, a bucket on its rope.` },
   brewery: { name: 'Brewery', role: 'Brews ale from grain (2 grain → 2 ale) for the tavern. A brewhouse with a copper under a smoke hood, casks stacked in the yard.' },
-  market: { name: 'Market', role: 'Trades with passing merchants: a lot of ten of any good sold for 60% of its worth in gold, or bought for 160%. A way out of a stalled chain, not a way to get rich. Stalls under striped awnings round a market cross, crates and barrels.' },
+  market: { name: 'Market', role: `Trades with passing merchants: a lot of ${MARKET.lot} of any good sold for ${MARKET.sellShareByLevel.map(pct).join(' / ')} of its worth in gold, or bought for ${MARKET.buyShareByLevel.map(pct).join(' / ')} (levels 1–${MAX_LEVEL}: each level narrows the spread; the town's best market sets the price). A way out of a stalled chain, not a way to get rich. Stalls under striped awnings round a market cross, crates and barrels.` },
   storehouse: { name: 'Storehouse', role: "A second store of the town's goods. Carriers take finished goods to whichever store is nearest and fetch from it, so a village far from the keep stops costing long walks. A long timber barn on a stone footing, crates, barrels and sacks under a lean-to." },
   sawmill: { name: 'Sawmill', role: 'Saws logs into planks (2 timber → 2 planks). From the second level on, every building takes half its timber as planks, so a growing town needs one. A water-wheel saw under an open roof, logs waiting on skids and planks stacked to dry.' },
   forester: { name: "Forester's Hut", role: 'The forester walks the young wood round his hut: he sets a sapling by any bare stump and works round the saplings so each grows sooner — the wood the woodcutters fell comes back faster. A small lodge with a nursery bed of saplings in rows.' },
@@ -100,7 +100,7 @@ const BUILDING_EN: Record<BuildingKind, { name: string; role: string }> = {
   armourer: { name: 'Armourer', role: 'Makes mail from iron for swordsmen, halberdiers and knights. Armour stands, a rack of polearms and shields in the town\'s colour outside.' },
   fletcher: { name: 'Fletcher', role: 'Makes bows and crossbows from timber.' },
   stable: { name: 'Stable', role: 'Raises war horses on grain.' },
-  tower: { name: 'Watchtower', role: 'A stone tower for up to 4 archers or crossbowmen of one kind, who shoot from its top further than from the ground. It may stand anywhere: by the town, an outlying mine or a village.' },
+  tower: { name: 'Watchtower', role: `A stone tower for up to ${TOWER.maxGarrison} shooters of one kind (any shooting regiment but the guns; +${TOWER.garrisonPerLevel} a level above the first), who shoot ${TOWER.rangeBonusM} m further from its top than from the ground (+${TOWER.rangePerLevelM} m a level). Shooters of another kind sent in relieve the garrison. It may stand anywhere: by the town, an outlying mine or a village.` },
   barracks: { name: 'Barracks', role: 'Townspeople called up walk here, take their equipment and form a regiment. Its level decides which units can be trained.' },
 };
 
@@ -116,6 +116,10 @@ const NEED_EN: Record<string, string> = {
 function cost(c: Cost, names: Record<ResourceId, string>, times = 1): string {
   const parts = RESOURCE_IDS.filter((id) => (c[id] ?? 0) > 0).map((id) => `${Math.round((c[id] ?? 0) * times)} ${names[id]}`);
   return parts.length > 0 ? parts.join(', ') : '—';
+}
+
+function pct(share: number): string {
+  return `${Math.round(share * 100)} %`;
 }
 
 function fixed(n: number, digits = 1): string {
@@ -146,9 +150,9 @@ const BRANCHES: readonly { name: string; pl: string; kinds: readonly BuildingKin
   { name: 'Iron, weapons and mail', pl: 'Żelazo, broń i kolczugi', kinds: ['ironMine', 'smelter', 'smithy', 'armourer'], planned: [] },
   { name: 'Leather armour and bows', pl: 'Zbroje skórzane i łuki', kinds: ['tannery', 'fletcher'], planned: [] },
   { name: 'Horses', pl: 'Konie', kinds: ['stable'], planned: [] },
-  { name: 'Army and defence', pl: 'Wojsko i obrona', kinds: ['barracks', 'foundry', 'tower'], planned: ['Gate (a wall that opens for its own side)', 'Keep, levels 2 and 3'] },
-  { name: 'Firearms (second age)', pl: 'Broń palna (epoka 2)', kinds: ['gunsmith', 'powderMill'], planned: ['Their own models (now shapes from code)'] },
-  { name: 'Great buildings (one an age)', pl: 'Wielkie budowle (jedna na epokę)', kinds: ['cathedral', 'townHall', 'manufactory'], planned: ['Their own models (now shapes from code)'] },
+  { name: 'Army and defence', pl: 'Wojsko i obrona', kinds: ['barracks', 'foundry', 'tower'], planned: [] },
+  { name: 'Firearms (second age)', pl: 'Broń palna (epoka 2)', kinds: ['gunsmith', 'powderMill'], planned: [] },
+  { name: 'Great buildings (one an age)', pl: 'Wielkie budowle (jedna na epokę)', kinds: ['cathedral', 'townHall', 'manufactory'], planned: [] },
 ];
 
 for (const kind of BUILDING_KINDS) {
@@ -192,27 +196,35 @@ config (or the text in \`tools/docs.ts\`) and regenerate.*
 
 | # | Building | Price (level 1) | Ground it needs | What it gives | Workers | Hit points |
 |---|---|---|---|---|---|---|
-| 1 | **Keep** | — (each side starts with one) | — | the town's storehouse; ${PEOPLE.keepResidents} residents; ${fixed(TOWN.keepGoldPerSecond * 60)} gold a minute; archers who shoot ${TOWN.keepRangeM} m. Three levels (below). Lose it and the game is lost | — | ${KEEP_LEVELS.map((l) => l.hp).join(' / ')} |
+| 1 | **Keep** | — (each side starts with one) | — | the town's storehouse; ${PEOPLE.keepResidents} residents; ${fixed(TOWN.keepGoldPerSecond * 60)} gold a minute; archers who shoot ${TOWN.keepRangeM} m. ${KEEP_LEVELS.length} levels, a new look at each (below). Lose it and the game is lost | — | ${KEEP_LEVELS.map((l) => l.hp).join(' / ')} |
 ${rows.join('\n')}
 | ${BUILDING_KINDS.length + 2} | **Road** | ${fixed(ROADS.stonePerCell * (10 / ROADS.cellM), 1)} stone for 10 m | own land, not water | people walk ${fixed(ROADS.roadSpeedFactor)}× as fast on it and prefer it when finding their way | — | — |
-| ${BUILDING_KINDS.length + 3} | **Wall** | ${WALLS.stonePerCell * Math.round(10 / ROADS.cellM)} stone for 10 m | anywhere but by the enemy's keep, not water or buildings | stops everyone; ${WALLS.hp} blows a 2 m stretch, enemy soldiers batter it, a stone breaks it faster; leave gaps for gates | — | ${WALLS.hp} per 2 m |
+| ${BUILDING_KINDS.length + 3} | **Gate** | ${GATE.cost.wood} timber, ${GATE.cost.stone} stone (+${GATE.cells * WALLS.stonePerCell} stone standing alone) | own land, a gap in its own wall or open ground | ${GATE.cells * 2} m: its own side walks and marches through (the leaves open while one of its own is within ${GATE.openRadiusM} m); to the enemy it is wall | — | ${GATE.hp} |
+| ${BUILDING_KINDS.length + 4} | **Wall** | ${WALLS.stonePerCell * Math.round(10 / ROADS.cellM)} stone for 10 m | anywhere but by the enemy's keep, not water or buildings | stops everyone; ${WALLS.hp} blows a 2 m stretch, enemy soldiers batter it, a stone breaks it faster; leave gaps for gates | — | ${WALLS.hp} per 2 m |
 
 What each is for:
 
 - **Keep** — the heart of the town: storehouse, first household, last defence.
 ${roles.join('\n')}
 - **Road** — drawn from point to point; carriers, workers and builders take it whenever it shortens the walk.
-- **Wall** — drawn from point to point like a road; it blocks people and soldiers of both sides, so leave a gap where your own must pass.
+- **Gate** — set in a gap of the side's own wall, or standing alone as a gatehouse with its own stretch of wall (R turns it a quarter); the AI shuts the approaches with wall and gate.
+- **Wall** — drawn from point to point like a road; it blocks people and soldiers of both sides, so leave a gap (or a gate) where your own must pass.
 
 Rules common to all buildings:
 
-- **The keep's levels.** ${KEEP_LEVELS.map((l, i) => `Level ${i + 1}: reach ${l.territoryM} m (farms ${l.fieldsM} m), barracks up to level ${l.barracks}, ${l.hp} hit points, an arrow every ${l.shotIntervalS} s${i > 0 ? `; costs ${Object.entries(l.cost).map(([id, n]) => `${n} ${id}`).join(', ')}` : ''}`).join('. ')}. Raising it takes ${KEEP_UPGRADE_SECONDS} s.
+- **The keep's levels.** ${KEEP_LEVELS.map((l, i) => `Level ${i + 1}: reach ${l.territoryM} m (farms ${l.fieldsM} m), barracks up to level ${l.barracks}, ${l.hp} hit points, an arrow every ${l.shotIntervalS} s${i > 0 ? `; costs ${Object.entries(l.cost).map(([id, n]) => `${n} ${id}`).join(', ')}` : ''}`).join('. ')}. Raising it takes ${KEEP_UPGRADE_SECONDS_BY_LEVEL.slice(1).join(' / ')} s (to levels 2–${KEEP_LEVELS.length}); levels 4 and 5 open the second and third ages. The keep stands square to the street grid on a paved square, and its looks follow its level: a timber gród, a stone tower keep, the castle, then the castle with gun towers and curtains, then ringed and bastioned.
 - **Free placement.** A building goes anywhere within ${TOWN.territoryRadiusM} m of its side's keep (farms and vineyards
   ${TOWN.fieldTerritoryRadiusM} m; woodcutters, quarries, mines and watchtowers anywhere on the map), and no nearer
   than ${TOWN.enemyKeepClearM} m to the enemy's) where the ground under it rises no more than ${TOWN.maxFootprintRiseM} m, is not
   water, and is ${TOWN.buildingGapM} m clear of other buildings and of farm strips. A side may have ${TOWN.maxBuildings} buildings.
-- **Three levels.** Level ${MAX_LEVEL} is the top. A level costs ×${LEVEL_COST.join(' / ×')} of the base price and works
-  ×${LEVEL_SPEED.join(' / ×')} as fast; an upgrade takes ${UPGRADE_SECONDS} builder-seconds once its timber and stone are on site.
+- **Five levels.** Level ${MAX_LEVEL} is the top; past level ${MEDIEVAL_MAX_LEVEL} a building rises no higher than its keep. A level costs ×${LEVEL_COST.join(' / ×')} of the base price and works
+  ×${LEVEL_SPEED.join(' / ×')} as fast; an upgrade takes ${UPGRADE_SECONDS} builder-seconds once its timber and stone are on site. Each level
+  has its own model where one exists, and a building grows a little with its level (towers, farms and vineyards keep their size).
+- **What a level gives.** Workshops work faster (above); houses hold ${PEOPLE.houseResidents.join(' / ')}; farms and vineyards work
+  ${FIELDS.stripsPerLevel.join(' / ')} strips; barracks and the gun foundry train higher units; the market narrows its spread (sells for
+  ${MARKET.sellShareByLevel.map(pct).join(' / ')}, buys for ${MARKET.buyShareByLevel.map(pct).join(' / ')}); the chapel +${CHAPEL.perLevel} morale, the well +${WELL.reachPerLevelM} m reach,
+  the watchtower +${TOWER.garrisonPerLevel} man and +${TOWER.rangePerLevelM} m reach, the cathedral +${GREAT.cathedralMoralePerLevel} morale, the town hall +${pct(GREAT.townHallGoldPerLevel)} gold,
+  the manufactory +${pct(GREAT.manufactoryPerLevel)} pace, each a level above the first.
 - **Built by hand.** Gold is paid at once; timber and stone are carried from the keep to the site, and
   up to ${PEOPLE.maxBuildersPerSite} builders raise the building only as far as the materials delivered allow.
 - **One worker each.** A workshop works only while its worker is there; a hungry worker works at half speed.
@@ -234,22 +246,24 @@ Farm ──grain──► Windmill ──flour──► Bakery ──bread──
      │                   └─hides─► Tannery ──leather armour──► pikemen, archers, crossbowmen, light cavalry
      └─grain──► Stable ──horses──► light and heavy cavalry
 Fisher's Hut ──fish──► houses, keep, army
-Woodcutter's Lodge ──timber──► buildings, Smithy, Fletcher, militia shields, cannon
-Quarry ──stone──► buildings, roads, mortars
+Woodcutter's Lodge ──timber──► buildings, Sawmill ──planks──► buildings from level 2, the second and third ages' keep
+                   └─► Smithy, Fletcher, Gunsmith, Powder Mill, militia shields, guns
+Quarry ──stone──► buildings, roads, walls, gates, mortars, Powder Mill
 Iron Mine ──ore──► Smelter (+ timber) ──iron──► Smithy (+ timber) ──weapons──► every armed regiment
-                                         ├─► Gun Foundry (+ timber, stone) ──► cannon, mortars
-                                         └─► Armourer ──mail──► swordsmen, halberdiers, heavy cavalry
+                                         ├─► Gun Foundry (+ timber, stone, powder) ──► cannon, mortars, falconets, culverins, horse guns, field guns
+                                         ├─► Armourer ──mail──► swordsmen, halberdiers, heavy cavalry
+                                         └─► Gunsmith (+ timber) ──muskets──► musketeers, dragoons, line infantry, riflemen
+Powder Mill (2 timber + stone) ──powder──► every musket regiment and the second and third ages' guns
 Fletcher ──bows──► archers, crossbowmen
 \`\`\`
 
+Arms (weapons, bows, leather armour, mail, horses, muskets, powder) are made for the player only on order: the
+workshops start at order 0 and the recruiting panel's order cards add to the orders a regiment's worth at a click.
+
 ## 4. Still needed for the full game
 
-Not built yet; listed in the order they are worth adding. Names are final, numbers are not.
-
-| Priority | Building | Why it is needed |
-|---|---|---|
-| A | **Gate** | A stretch of wall that opens for its own side and holds against the enemy. |
-| C | **Keep, levels 2 and 3** | Stone tower, then castle: more household, stronger garrison, wider land to build on. |
+Every building of the list stands in the game. What is left is looks: models of their own for the buildings
+marked *Shapes from code* above (the second and third ages' workshops and great buildings among them).
 `;
 }
 
@@ -408,6 +422,10 @@ export function unitsDoc(): string {
     const d = UNITS[kind];
     return `| **${UNIT_PL[kind].name}** | ${d.missileMinRangeM > 0 ? `${d.missileMinRangeM}–` : ''}${d.missileRangeM} m | ${d.missileDamage} | ${Math.round(d.missilePierce * 100)} % | ${d.reloadS} s | ${d.missileSplashM > 0 ? `${d.missileSplashM} m` : '—'} | ${d.missileSiegeDamage} |`;
   });
+  const guns = UNIT_KINDS.filter((kind) => UNITS[kind].engine).map((kind) => {
+    const d = UNITS[kind];
+    return `| **${UNIT_PL[kind].name}** | ${d.limberS ?? 0} s | ${Math.round(((d.aimTurnRadS ?? 0) * 180) / Math.PI)}°/s | ${d.teamHorses ? d.teamHorses : 'ciągnięte przez obsługę'} | ${fixed(d.walkSpeedMs)} m/s |`;
+  });
   const special = UNIT_KINDS.map((kind) => {
     const d = UNITS[kind];
     const notes: string[] = [];
@@ -442,8 +460,12 @@ zmień konfigurację (albo tekst w \`tools/docs.ts\`) i wygeneruj ponownie.*
 Docelowy skład: **milicja** (włócznia i tarcza, bez zbroi), **skórzane** (pikinierzy z piką i małą tarczą,
 łucznicy, kusznicy, lekka jazda z włócznią, mieczem i tarczą), **ciężkozbrojne** (miecznicy w pełnej zbroi z
 mieczem i tarczą, halabardnicy-lancknechci z długą piką i dużą tarczą, rycerze z kopią, mieczem i tarczą).
-Zbroja skórzana to towar „zbroje skórzane”, ciężka to „kolczugi” z płatnerza. Wygląd broni i tarcz na modelach
-czeka na nowe modele (zasady już działają).
+Zbroja skórzana to towar „zbroje skórzane”, ciężka to „kolczugi” z płatnerza. Epoka 2 i 3 (zamek 4 i 5): muszkieterowie,
+kirasjerzy i dragoni, potem piechota liniowa, strzelcy i huzarzy — broń palna to „muszkiety” z rusznikarni i „proch”
+z prochowni. Broń na modelach to osobne modele (ASSETS.md): włócznia i okrągła tarcza (milicja), pika i tarcza (pikinierzy),
+miecz i tarcza (miecznicy), włócznia i tarcza (lekka jazda), kopia i tarcza (rycerze), szabla (kirasjerzy, huzarzy),
+muszkiet (muszkieterowie, dragoni, piechota liniowa, strzelcy); tarcze z licem w barwie strony. Działa to modele
+dział z obsługą z artylerzystów.
 
 Cena obejmuje cały regiment. Atak / obrona to punkty; pancerz to część ciosu, którą zbiera zbroja.
 
@@ -458,6 +480,18 @@ ${table.join('\n')}
 ${shooters.join('\n')}
 
 Zamek strzela sam: zasięg ${TOWN.keepRangeM} m, strzała co ${TOWN.keepShotIntervalS} s, ${TOWN.keepArrowDamage} obrażeń.
+Zaznaczony oddział strzelców albo dział pokazuje swój zasięg na ziemi (przerywany łuk lub koło).
+
+### Działa w polu
+
+Działo strzela tylko w łuku ±${Math.round((GUNS.arcRad * 180) / Math.PI)}° od kierunku, w który stoi; na cel poza łukiem obsługa najpierw je obraca.
+Przed marszem obsługa sama je **przodkuje** (podpina do przodka z zaprzęgiem), a po dojściu **odprzodkowuje** — w tym
+czasie działo ani nie idzie, ani nie strzela (panel pokazuje „zaprzęga” i „odprzęga”). Nie przodkuje się dla przesunięcia
+o 2 m ani gdy cel jest już w zasięgu. Zaprzęg idzie stępa albo kłusem; armatę i moździerz ciągnie obsługa.
+
+| Działo | Przodkowanie | Obrót | Konie w zaprzęgu | Marsz |
+|---|---|---|---|---|
+${guns.join('\n')}
 
 ## 4. Do czego służą
 
@@ -481,7 +515,9 @@ Konni zostają konnymi, machin się nie przezbraja.
 - **Jazda** rozjeżdża **strzelców** i **machiny** oraz dobija uciekających.
 - **Strzelcy** wykrwawiają **pikinierów** i **halabardników** (brak tarcz); **kusze** biją **kolczugi**.
 - **Miecznicy** wygrywają z każdą piechotą w zwarciu i znoszą ostrzał za tarczą.
-- **Trebusz** rozbija zwarty szyk i mury; **balista** zdejmuje pojedynczych ciężkozbrojnych z daleka.
+- **Armaty** i **działa** biją na wprost: kula przebija każdą zbroję i toczy się przez kolumnę; **moździerz** stromym
+  torem rozbija szyk za murem i burzy mury. Wszystkie bezradne, gdy wróg dojdzie — osłaniać piechotą.
+- **Muszkiety** i **karabiny** przebijają zbroje rycerzy; **bagnet** piechoty liniowej trzyma jazdę jak pika.
 - Atak z **flanki** i od **tyłu** trafia łatwiej i łamie morale szybciej niż jakakolwiek przewaga punktów.
 
 ## 7. Łańcuchy ekwipunku
@@ -491,6 +527,12 @@ Konni zostają konnymi, machin się nie przezbraja.
 - kolczuga ← płatnerz ← żelazo ← huta ← ruda + drewno
 - łuk ← łuczarz ← drewno
 - koń ← stajnia ← zboże
+- muszkiet ← rusznikarnia ← żelazo + drewno (zamek 4)
+- proch ← prochownia ← 2 drewna + kamień (zamek 4): do muszkietów i dział epok 2 i 3
+
+Gracz dostaje broń, łuki, zbroje, kolczugi, konie, muszkiety i proch tylko na zamówienie: warsztaty startują od
+zamówienia 0, a karty zamówień w panelu werbunku (ikona jednostki nad ikonami potrzebnych towarów) dodają
+ekwipunek jednego regimentu na każde kliknięcie. Komputer pracuje bez limitu.
 `;
 }
 

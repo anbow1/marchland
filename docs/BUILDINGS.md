@@ -7,7 +7,7 @@ config (or the text in `tools/docs.ts`) and regenerate.*
 
 | # | Building | Price (level 1) | Ground it needs | What it gives | Workers | Hit points |
 |---|---|---|---|---|---|---|
-| 1 | **Keep** | — (each side starts with one) | — | the town's storehouse; 8 residents; 24 gold a minute; archers who shoot 55 m. Three levels (below). Lose it and the game is lost | — | 1800 / 2600 / 3600 / 4800 / 6000 |
+| 1 | **Keep** | — (each side starts with one) | — | the town's storehouse; 8 residents; 24 gold a minute; archers who shoot 55 m. 5 levels, a new look at each (below). Lose it and the game is lost | — | 1800 / 2600 / 3600 / 4800 / 6000 |
 | 2 | **House** | 40 gold, 10 timber | any level ground | 8 / 12 / 16 / 20 / 24 residents (levels 1–5); tax 1.2 gold a minute from each fed resident | — | 250 |
 | 3 | **Storehouse** | 60 gold, 40 timber, 10 stone | any level ground | — | 1 | 400 |
 | 4 | **Market** | 80 gold, 40 timber, 20 stone | any level ground | — | 1 | 400 |
@@ -44,17 +44,18 @@ config (or the text in `tools/docs.ts`) and regenerate.*
 | 35 | **Town Hall** | 1500 gold, 200 planks, 500 stone, 40 iron | any level ground | — | 1 | 2600 |
 | 36 | **Manufactory** | 2400 gold, 300 planks, 600 stone, 160 iron | any level ground | — | 1 | 2800 |
 | 37 | **Road** | 1.7 stone for 10 m | own land, not water | people walk 1.4× as fast on it and prefer it when finding their way | — | — |
-| 38 | **Wall** | 15 stone for 10 m | anywhere but by the enemy's keep, not water or buildings | stops everyone; 260 blows a 2 m stretch, enemy soldiers batter it, a stone breaks it faster; leave gaps for gates | — | 260 per 2 m |
+| 38 | **Gate** | 20 timber, 12 stone (+15 stone standing alone) | own land, a gap in its own wall or open ground | 10 m: its own side walks and marches through (the leaves open while one of its own is within 12 m); to the enemy it is wall | — | 400 |
+| 39 | **Wall** | 15 stone for 10 m | anywhere but by the enemy's keep, not water or buildings | stops everyone; 260 blows a 2 m stretch, enemy soldiers batter it, a stone breaks it faster; leave gaps for gates | — | 260 per 2 m |
 
 What each is for:
 
 - **Keep** — the heart of the town: storehouse, first household, last defence.
 - **House** — Homes for townspeople. Fed residents pay tax and newcomers move in; every worker, carrier, builder and recruit comes from a house.
 - **Storehouse** — A second store of the town's goods. Carriers take finished goods to whichever store is nearest and fetch from it, so a village far from the keep stops costing long walks. A long timber barn on a stone footing, crates, barrels and sacks under a lean-to.
-- **Market** — Trades with passing merchants: a lot of ten of any good sold for 60% of its worth in gold, or bought for 160%. A way out of a stalled chain, not a way to get rich. Stalls under striped awnings round a market cross, crates and barrels.
+- **Market** — Trades with passing merchants: a lot of 10 of any good sold for 60 % / 68 % / 76 % / 82 % / 88 % of its worth in gold, or bought for 160 % / 145 % / 132 % / 122 % / 114 % (levels 1–5: each level narrows the spread; the town's best market sets the price). A way out of a stalled chain, not a way to get rich. Stalls under striped awnings round a market cross, crates and barrels.
 - **Tavern** — The innkeeper draws the ale the brewery makes and sells it: gold besides the tax. A long low inn with benches and a sign out front, barrels by the door.
-- **Chapel** — While one stands, every regiment of the side fights with more heart (+6 morale). A small stone chapel with a bell-cote and a churchyard wall.
-- **Well** — Houses within 40 m take in newcomers a quarter sooner; it will put out fires once buildings can burn. A stone well-head under a small roof, a bucket on its rope.
+- **Chapel** — While one stands, every regiment of the side fights with more heart (+6 morale, +2 a level above the first; the best chapel counts). A small stone chapel with a bell-cote and a churchyard wall.
+- **Well** — Houses within 40 m (+10 m a level above the first) take in newcomers 25 % sooner; it will put out fires once buildings can burn. A stone well-head under a small roof, a bucket on its rope.
 - **Woodcutter's Lodge** — The woodcutter walks into the trees and comes back with timber: the material of every building, of bows and of siege engines. An open shed of stacked logs, fresh trunks by the track, a chopping block and a sawhorse in the yard.
 - **Sawmill** — Saws logs into planks (2 timber → 2 planks). From the second level on, every building takes half its timber as planks, so a growing town needs one. A water-wheel saw under an open roof, logs waiting on skids and planks stacked to dry.
 - **Forester's Hut** — The forester walks the young wood round his hut: he sets a sapling by any bare stump and works round the saplings so each grows sooner — the wood the woodcutters fell comes back faster. A small lodge with a nursery bed of saplings in rows.
@@ -77,25 +78,32 @@ What each is for:
 - **Fletcher** — Makes bows and crossbows from timber.
 - **Stable** — Raises war horses on grain.
 - **Barracks** — Townspeople called up walk here, take their equipment and form a regiment. Its level decides which units can be trained.
-- **Gun Foundry** — Casts the guns: field cannon at level 1, mortars at level 2, from iron, timber and stone. Like the barracks it has no worker; a gun's crew comes from the town. A stone casting house with a tall furnace stack, a casting shed and a new gun on show in the yard.
-- **Watchtower** — A stone tower for up to 4 archers or crossbowmen of one kind, who shoot from its top further than from the ground. It may stand anywhere: by the town, an outlying mine or a village.
-- **Gunsmith** — Second age (keep level 4): bores barrels and fits stocks, a musket from iron and timber. A placeholder shape until its model.
-- **Powder Mill** — Second age (keep level 4): grinds charcoal (timber) and saltpetre (stone) into powder. A placeholder shape until its model.
-- **Cathedral** — The middle ages' great building (keep level 3, one to a town): +8 morale to every regiment, houses fill a quarter sooner.
-- **Town Hall** — The early modern great building (keep level 4, one to a town): a quarter more gold from the town.
-- **Manufactory** — The 19th century's great building (keep level 5, one to a town): every workshop a fifth faster.
+- **Gun Foundry** — Casts the guns: cannon at level 1, mortars at level 2, falconets and culverins at level 4, horse guns and field guns at level 5 — from iron, timber and stone, the later guns with powder. Like the barracks it has no worker; a gun's crew comes from the town. A stone casting house with a tall furnace stack, a casting shed and a new gun on show in the yard.
+- **Watchtower** — A stone tower for up to 4 shooters of one kind (any shooting regiment but the guns; +1 a level above the first), who shoot 12 m further from its top than from the ground (+4 m a level). Shooters of another kind sent in relieve the garrison. It may stand anywhere: by the town, an outlying mine or a village.
+- **Gunsmith** — Second age (keep level 4): bores barrels and fits stocks, a musket from iron and timber. The player's starts with nothing ordered and works only on orders (the computer's works without limit).
+- **Powder Mill** — Second age (keep level 4): grinds charcoal (timber) and saltpetre (stone) into powder for every gun and musket. Works only on orders, like the gunsmith.
+- **Cathedral** — The middle ages' great building (keep level 3, one to a town): +8 morale to every regiment (+2 a level above the first), houses fill 25 % sooner. Built from the keep's stone kit: nave, transept, a crossing tower and two west towers.
+- **Town Hall** — The early modern great building (keep level 4, one to a town): 25 % more gold from the town (+5 % a level above the first).
+- **Manufactory** — The 19th century's great building (keep level 5, one to a town): every workshop 20 % faster (+5 % a level above the first).
 - **Road** — drawn from point to point; carriers, workers and builders take it whenever it shortens the walk.
-- **Wall** — drawn from point to point like a road; it blocks people and soldiers of both sides, so leave a gap where your own must pass.
+- **Gate** — set in a gap of the side's own wall, or standing alone as a gatehouse with its own stretch of wall (R turns it a quarter); the AI shuts the approaches with wall and gate.
+- **Wall** — drawn from point to point like a road; it blocks people and soldiers of both sides, so leave a gap (or a gate) where your own must pass.
 
 Rules common to all buildings:
 
-- **The keep's levels.** Level 1: reach 280 m (farms 340 m), barracks up to level 1, 1800 hit points, an arrow every 1 s. Level 2: reach 330 m (farms 390 m), barracks up to level 2, 2600 hit points, an arrow every 0.75 s; costs 250 gold, 60 wood, 120 stone. Level 3: reach 380 m (farms 440 m), barracks up to level 3, 3600 hit points, an arrow every 0.5 s; costs 500 gold, 100 wood, 240 stone. Level 4: reach 420 m (farms 480 m), barracks up to level 4, 4800 hit points, an arrow every 0.4 s; costs 1200 gold, 200 planks, 400 stone, 40 iron. Level 5: reach 460 m (farms 520 m), barracks up to level 5, 6000 hit points, an arrow every 0.3 s; costs 2200 gold, 300 planks, 600 stone, 120 iron. Raising it takes 60 s.
+- **The keep's levels.** Level 1: reach 280 m (farms 340 m), barracks up to level 1, 1800 hit points, an arrow every 1 s. Level 2: reach 330 m (farms 390 m), barracks up to level 2, 2600 hit points, an arrow every 0.75 s; costs 250 gold, 60 wood, 120 stone. Level 3: reach 380 m (farms 440 m), barracks up to level 3, 3600 hit points, an arrow every 0.5 s; costs 500 gold, 100 wood, 240 stone. Level 4: reach 420 m (farms 480 m), barracks up to level 4, 4800 hit points, an arrow every 0.4 s; costs 1200 gold, 200 planks, 400 stone, 40 iron. Level 5: reach 460 m (farms 520 m), barracks up to level 5, 6000 hit points, an arrow every 0.3 s; costs 2200 gold, 300 planks, 600 stone, 120 iron. Raising it takes 60 / 60 / 180 / 240 s (to levels 2–5); levels 4 and 5 open the second and third ages. The keep stands square to the street grid on a paved square, and its looks follow its level: a timber gród, a stone tower keep, the castle, then the castle with gun towers and curtains, then ringed and bastioned.
 - **Free placement.** A building goes anywhere within 280 m of its side's keep (farms and vineyards
   340 m; woodcutters, quarries, mines and watchtowers anywhere on the map), and no nearer
   than 90 m to the enemy's) where the ground under it rises no more than 2.2 m, is not
   water, and is 1.5 m clear of other buildings and of farm strips. A side may have 64 buildings.
-- **Three levels.** Level 5 is the top. A level costs ×1 / ×1.5 / ×2.5 / ×3.5 / ×5 of the base price and works
-  ×1 / ×1.6 / ×2.3 / ×2.9 / ×3.5 as fast; an upgrade takes 15 builder-seconds once its timber and stone are on site.
+- **Five levels.** Level 5 is the top; past level 3 a building rises no higher than its keep. A level costs ×1 / ×1.5 / ×2.5 / ×3.5 / ×5 of the base price and works
+  ×1 / ×1.6 / ×2.3 / ×2.9 / ×3.5 as fast; an upgrade takes 15 builder-seconds once its timber and stone are on site. Each level
+  has its own model where one exists, and a building grows a little with its level (towers, farms and vineyards keep their size).
+- **What a level gives.** Workshops work faster (above); houses hold 8 / 12 / 16 / 20 / 24; farms and vineyards work
+  4 / 8 / 12 / 12 / 12 strips; barracks and the gun foundry train higher units; the market narrows its spread (sells for
+  60 % / 68 % / 76 % / 82 % / 88 %, buys for 160 % / 145 % / 132 % / 122 % / 114 %); the chapel +2 morale, the well +10 m reach,
+  the watchtower +1 man and +4 m reach, the cathedral +2 morale, the town hall +5 % gold,
+  the manufactory +5 % pace, each a level above the first.
 - **Built by hand.** Gold is paid at once; timber and stone are carried from the keep to the site, and
   up to 3 builders raise the building only as far as the materials delivered allow.
 - **One worker each.** A workshop works only while its worker is there; a hungry worker works at half speed.
@@ -167,21 +175,17 @@ roads serve all of them.
 - **Barracks** — regiments (see UNITS.md). *Model from Blender.*
 - **Gun Foundry** — —. *Shapes from code; model to come.*
 - **Watchtower** — —. *Model from Blender.*
-- Gate (a wall that opens for its own side) — *planned (§4)*
-- Keep, levels 2 and 3 — *planned (§4)*
 
 ### Firearms (second age) (Broń palna (epoka 2))
 
 - **Gunsmith** — 1 timber, 1 iron → 1 muskets. *Shapes from code; model to come.*
 - **Powder Mill** — 2 timber, 1 stone → 2 powder. *Shapes from code; model to come.*
-- Their own models (now shapes from code) — *planned (§4)*
 
 ### Great buildings (one an age) (Wielkie budowle (jedna na epokę))
 
 - **Cathedral** — —. *Model from Blender.*
 - **Town Hall** — —. *Shapes from code; model to come.*
 - **Manufactory** — —. *Shapes from code; model to come.*
-- Their own models (now shapes from code) — *planned (§4)*
 
 ## 3. Production chains
 
@@ -191,19 +195,21 @@ Farm ──grain──► Windmill ──flour──► Bakery ──bread──
      │                   └─hides─► Tannery ──leather armour──► pikemen, archers, crossbowmen, light cavalry
      └─grain──► Stable ──horses──► light and heavy cavalry
 Fisher's Hut ──fish──► houses, keep, army
-Woodcutter's Lodge ──timber──► buildings, Smithy, Fletcher, militia shields, cannon
-Quarry ──stone──► buildings, roads, mortars
+Woodcutter's Lodge ──timber──► buildings, Sawmill ──planks──► buildings from level 2, the second and third ages' keep
+                   └─► Smithy, Fletcher, Gunsmith, Powder Mill, militia shields, guns
+Quarry ──stone──► buildings, roads, walls, gates, mortars, Powder Mill
 Iron Mine ──ore──► Smelter (+ timber) ──iron──► Smithy (+ timber) ──weapons──► every armed regiment
-                                         ├─► Gun Foundry (+ timber, stone) ──► cannon, mortars
-                                         └─► Armourer ──mail──► swordsmen, halberdiers, heavy cavalry
+                                         ├─► Gun Foundry (+ timber, stone, powder) ──► cannon, mortars, falconets, culverins, horse guns, field guns
+                                         ├─► Armourer ──mail──► swordsmen, halberdiers, heavy cavalry
+                                         └─► Gunsmith (+ timber) ──muskets──► musketeers, dragoons, line infantry, riflemen
+Powder Mill (2 timber + stone) ──powder──► every musket regiment and the second and third ages' guns
 Fletcher ──bows──► archers, crossbowmen
 ```
 
+Arms (weapons, bows, leather armour, mail, horses, muskets, powder) are made for the player only on order: the
+workshops start at order 0 and the recruiting panel's order cards add to the orders a regiment's worth at a click.
+
 ## 4. Still needed for the full game
 
-Not built yet; listed in the order they are worth adding. Names are final, numbers are not.
-
-| Priority | Building | Why it is needed |
-|---|---|---|
-| A | **Gate** | A stretch of wall that opens for its own side and holds against the enemy. |
-| C | **Keep, levels 2 and 3** | Stone tower, then castle: more household, stronger garrison, wider land to build on. |
+Every building of the list stands in the game. What is left is looks: models of their own for the buildings
+marked *Shapes from code* above (the second and third ages' workshops and great buildings among them).

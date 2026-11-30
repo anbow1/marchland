@@ -2,10 +2,11 @@
 
 A medieval real-time strategy game in TypeScript and three.js
 (`WebGPURenderer`, WebGL2 fallback), built to [`BRIEF.md`](BRIEF.md) (the plan,
-in Polish). You run a town against the computer: buildings on plots turn grain
-into bread, pigs into sausages and hides, hides into armour, ore into weapons;
-regiments of up to a hundred men a side fight in formation, with morale,
-flanks, charges, archers, crossbows, ballistae and a trebuchet. Every name,
+in Polish). You run a town against the computer through three ages (the middle ages,
+the early modern age, the 19th century): townspeople carry grain to the mill and
+bread to the houses, ore to the smelter and iron to the smithy; regiments of up to
+a hundred men a side (more in the campaign) fight in formation, with morale, flanks, charges, archers,
+crossbows, muskets, rifles and guns that limber up and unlimber. Every name,
 banner and faction is invented.
 
 Until 27.11.2026 the game lived in `marchland/` of the `anbow1/FPS` repository; it moved here with its
@@ -35,9 +36,13 @@ that changed, and starts next time (or at once from the note at the top of the s
   the disk. The first start needs the internet; after that it plays offline and updates itself. Not
   code-signed: Windows asks on the first start (*More info* → *Run anyway*). F11: full screen.
 
-Status: playable from the first building to the fall of a keep. The ground,
-walls and roofs are scanned CC0 surfaces; soldiers, horses, engines, buildings
-and trees are still geometry made in code. What comes next:
+Status: playable from the first building to the fall of a keep, in skirmish (two or three sides, any
+starting age) and in a five-mission campaign. The ground, walls and roofs are scanned CC0 surfaces;
+soldiers, horses, guns, weapons and most buildings are CC0 / CC BY models and Mixamo motion (credited in
+[`docs/ASSETS.md`](docs/ASSETS.md) and the `CREDITS.md` files); the rest is still geometry made in code.
+The numbers: [`docs/UNITS.md`](docs/UNITS.md) (every unit), [`docs/BUILDINGS.md`](docs/BUILDINGS.md) (every
+building, its levels and chains), [`docs/ECONOMY.md`](docs/ECONOMY.md) (people, carriers, food) — all generated
+from `src/config.ts` by `npm run docs`. Further:
 [`docs/RULES.md`](docs/RULES.md) (every rule of play with its numbers, generated from the config, in Polish), [`docs/MANUAL.md`](docs/MANUAL.md) (the player's manual, in Polish: menus and settings, every value on screen, every panel, mouse, keyboard and touch, the army, the economy, the animations, the campaign), [`docs/GAMEPLAY.md`](docs/GAMEPLAY.md) (the gameplay plan and milestones), [`docs/ASSETS.md`](docs/ASSETS.md) (models and animations: what we have and what we still need),
 [`docs/PLAYBOOK.md`](docs/PLAYBOOK.md) (how the game is made: every technique, the asset pipeline, the
 pitfalls; `node tools/pack-assets.mjs` packs every ready asset with a three.js loader, see
@@ -64,38 +69,39 @@ All three documents are in Polish.
 
 ## The town
 
-One stock for the whole town. A building works when its inputs are in stock;
-levels 2 and 3 work faster. Workers, townsfolk and soldiers eat rations (a loaf
-is one, a sausage two); a starving town works at half speed, pays no tax and
-its soldiers lose heart.
+Goods lie in the keep and the storehouses and are carried on foot (handcarts and wagons later) to the
+workshops, the building sites and the houses. A building has five levels (the last two with the keep of a
+new age): it works faster and gives more — the market narrows its spread, the chapel and the cathedral add
+morale, the watchtower holds more shooters further out. Townsfolk and soldiers eat rations (a loaf is one, a
+sausage two); a starving town works at half speed, pays no tax and its soldiers lose heart. The player's arms
+workshops make arms only on order (the recruiting panel's order cards).
 
 ```
-woodcutter ─ wood ─┬─ building, shields, engines
+woodcutter ─ wood ─┬─ building, shields, guns ─ sawmill ─ planks
 quarry ─ stone ────┘
 field ─ grain ─┬─ bakery ─ bread
                ├─ pig farm ─┬─ meat ─ butcher ─ sausages
                │            └─ hides ─ tannery ─ leather armour
                └─ stable ─ horses
-iron mine ─ ore ─┬─ smithy (+ wood) ─ weapons
-                 └─ armourer ─ mail
+iron mine ─ ore ─ smelter ─ iron ─┬─ smithy (+ wood) ─ weapons
+                                  ├─ armourer ─ mail
+                                  ├─ gun foundry ─ guns
+                                  └─ gunsmith (+ wood) ─ muskets
+wood + stone ─ powder mill ─ powder
 wood ─ fletcher ─ bows and crossbows
 house ─ tax in gold        keep ─ a small income
 ```
 
 ## The army
 
-| Unit | Barracks | Needs, per man | For |
-|---|---|---|---|
-| Militia | 1 | wood (a shield) | cheap line, quick to run |
-| Pikemen | 1 | weapon, leather | stopping cavalry |
-| Archers | 1 | bow, leather | shooting to 80 m |
-| Swordsmen | 2 | weapon, mail | winning the infantry fight |
-| Halberdiers | 2 | weapon, mail | hitting hard, stopping horses |
-| Crossbowmen | 2 | bow, leather, wood | bolts through mail, to 70 m |
-| Light cavalry | 2 | horse, weapon, leather | archers, engines, pursuit |
-| Heavy cavalry | 3 | horse, weapon, mail | the breaking charge |
-| Ballistae (2) | 2 | wood 12, weapons 2 each | armour-piercing bolts to 110 m |
-| Trebuchet (1) | 3 | wood 40, stone 10 | stones to 135 m, walls |
+| Age | Keep | Foot | Horse | Guns (gun foundry) |
+|---|---|---|---|---|
+| Middle ages | 1–3 | militia, pikemen, archers, swordsmen, halberdiers, crossbowmen | light cavalry, knights | cannon, mortar |
+| Early modern | 4 | musketeers | cuirassiers, dragoons | falconets, culverins |
+| 19th century | 5 | line infantry, riflemen | hussars | horse guns, field guns |
+
+Prices, equipment, statistics, ranges, re-arming paths and the guns' limbering are in
+[`docs/UNITS.md`](docs/UNITS.md).
 
 ## Layout
 

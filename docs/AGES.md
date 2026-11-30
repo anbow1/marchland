@@ -61,7 +61,9 @@ Wybrane z właścicielem projektu: **dobudować epoki** do istniejącej gry (dot
 | Budynki na poziomie 4 i 5 | ten sam budynek w materiałach epoki: 4 — dachówka i bielony tynk, 5 — kamień, łupek, malowane belki (`ERA_LOOK` w `surfaceModel.ts`) | spójne modele epoki: szachulec i cegła, potem cegła i tynk |
 | Katedra | **z zestawu Blendera** (27.11, `buildings.py`): nawa z nawami bocznymi, przypory i łuki, transept, absyda, dwie wieże z hełmami, sygnaturka, rozeta; ok. 4 tys. trójkątów, kamień jak domy | — |
 | Rusznikarnia, prochownia, ratusz, manufaktura | bryły z kodu (`buildingGeometry.ts`); manufaktura z cegły z kominem | modele |
-| Broń i tarcze średniowiecza: mała tarcza pikiniera, długa pika i duża tarcza halabardnika, kopia rycerza, tarcza lekkiej jazdy | zasady działają, na modelach broń dotychczasowa | modele broni dopięte do istniejących szkieletów |
+| Broń i tarcze średniowiecza | **z modeli** (30.11, `tools/weapons.py`): włócznia i okrągła tarcza milicji, pika i tarcza pikinierów, tarcza miecznika, kopia rycerzy, włócznia i tarcza lekkiej jazdy, szabla kirasjerów i huzarów (props/CREDITS.md) | halabarda (brak modelu) |
+| Armaty (epoka 1) | **z modelu** (30.11): działo z brązu na lawecie (Wirtualne Muzea Małopolski, CC0); obsługa z artylerzysty | — |
+| Przodek i zaprzęg | **z modelu** (30.11): przodek (`props/limber.json`) i konie zaprzęgu idące stępa albo kłusem | — |
 
 ## 4. Czego szukamy (lista dla właściciela projektu)
 

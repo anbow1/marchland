@@ -22,8 +22,12 @@ zmień konfigurację (albo tekst w `tools/docs.ts`) i wygeneruj ponownie.*
 Docelowy skład: **milicja** (włócznia i tarcza, bez zbroi), **skórzane** (pikinierzy z piką i małą tarczą,
 łucznicy, kusznicy, lekka jazda z włócznią, mieczem i tarczą), **ciężkozbrojne** (miecznicy w pełnej zbroi z
 mieczem i tarczą, halabardnicy-lancknechci z długą piką i dużą tarczą, rycerze z kopią, mieczem i tarczą).
-Zbroja skórzana to towar „zbroje skórzane”, ciężka to „kolczugi” z płatnerza. Wygląd broni i tarcz na modelach
-czeka na nowe modele (zasady już działają).
+Zbroja skórzana to towar „zbroje skórzane”, ciężka to „kolczugi” z płatnerza. Epoka 2 i 3 (zamek 4 i 5): muszkieterowie,
+kirasjerzy i dragoni, potem piechota liniowa, strzelcy i huzarzy — broń palna to „muszkiety” z rusznikarni i „proch”
+z prochowni. Broń na modelach to osobne modele (ASSETS.md): włócznia i okrągła tarcza (milicja), pika i tarcza (pikinierzy),
+miecz i tarcza (miecznicy), włócznia i tarcza (lekka jazda), kopia i tarcza (rycerze), szabla (kirasjerzy, huzarzy),
+muszkiet (muszkieterowie, dragoni, piechota liniowa, strzelcy); tarcze z licem w barwie strony. Działa to modele
+dział z obsługą z artylerzystów.
 
 Cena obejmuje cały regiment. Atak / obrona to punkty; pancerz to część ciosu, którą zbiera zbroja.
 
@@ -68,6 +72,23 @@ Cena obejmuje cały regiment. Atak / obrona to punkty; pancerz to część ciosu
 | **Armaty polowe** | 12–210 m | 65 | 95 % | 8 s | — | 45 |
 
 Zamek strzela sam: zasięg 55 m, strzała co 1 s, 9 obrażeń.
+Zaznaczony oddział strzelców albo dział pokazuje swój zasięg na ziemi (przerywany łuk lub koło).
+
+### Działa w polu
+
+Działo strzela tylko w łuku ±15° od kierunku, w który stoi; na cel poza łukiem obsługa najpierw je obraca.
+Przed marszem obsługa sama je **przodkuje** (podpina do przodka z zaprzęgiem), a po dojściu **odprzodkowuje** — w tym
+czasie działo ani nie idzie, ani nie strzela (panel pokazuje „zaprzęga” i „odprzęga”). Nie przodkuje się dla przesunięcia
+o 2 m ani gdy cel jest już w zasięgu. Zaprzęg idzie stępa albo kłusem; armatę i moździerz ciągnie obsługa.
+
+| Działo | Przodkowanie | Obrót | Konie w zaprzęgu | Marsz |
+|---|---|---|---|---|
+| **Armaty** | 12 s | 7°/s | ciągnięte przez obsługę | 0.9 m/s |
+| **Moździerz** | 20 s | 5°/s | ciągnięte przez obsługę | 0.6 m/s |
+| **Falkonety** | 6 s | 17°/s | 2 | 1.8 m/s |
+| **Kolubryny** | 15 s | 6°/s | 4 | 0.9 m/s |
+| **Działa konne** | 5 s | 17°/s | 4 | 2.8 m/s |
+| **Armaty polowe** | 10 s | 10°/s | 4 | 1.4 m/s |
 
 ## 4. Do czego służą
 
@@ -122,7 +143,9 @@ Konni zostają konnymi, machin się nie przezbraja.
 - **Jazda** rozjeżdża **strzelców** i **machiny** oraz dobija uciekających.
 - **Strzelcy** wykrwawiają **pikinierów** i **halabardników** (brak tarcz); **kusze** biją **kolczugi**.
 - **Miecznicy** wygrywają z każdą piechotą w zwarciu i znoszą ostrzał za tarczą.
-- **Trebusz** rozbija zwarty szyk i mury; **balista** zdejmuje pojedynczych ciężkozbrojnych z daleka.
+- **Armaty** i **działa** biją na wprost: kula przebija każdą zbroję i toczy się przez kolumnę; **moździerz** stromym
+  torem rozbija szyk za murem i burzy mury. Wszystkie bezradne, gdy wróg dojdzie — osłaniać piechotą.
+- **Muszkiety** i **karabiny** przebijają zbroje rycerzy; **bagnet** piechoty liniowej trzyma jazdę jak pika.
 - Atak z **flanki** i od **tyłu** trafia łatwiej i łamie morale szybciej niż jakakolwiek przewaga punktów.
 
 ## 7. Łańcuchy ekwipunku
@@ -132,3 +155,9 @@ Konni zostają konnymi, machin się nie przezbraja.
 - kolczuga ← płatnerz ← żelazo ← huta ← ruda + drewno
 - łuk ← łuczarz ← drewno
 - koń ← stajnia ← zboże
+- muszkiet ← rusznikarnia ← żelazo + drewno (zamek 4)
+- proch ← prochownia ← 2 drewna + kamień (zamek 4): do muszkietów i dział epok 2 i 3
+
+Gracz dostaje broń, łuki, zbroje, kolczugi, konie, muszkiety i proch tylko na zamówienie: warsztaty startują od
+zamówienia 0, a karty zamówień w panelu werbunku (ikona jednostki nad ikonami potrzebnych towarów) dodają
+ekwipunek jednego regimentu na każde kliknięcie. Komputer pracuje bez limitu.

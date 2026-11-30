@@ -1,6 +1,6 @@
 // docs/RULES.md: every rule of the game in one place (Polish), the numbers read from src/config.ts so the
 // document cannot drift from the game. Written by tools/docs.ts (npm run docs).
-import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
+import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
 import { type ResourceId, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 import { GOOD_PL, UNIT_PL } from './docs.ts';
 
@@ -29,7 +29,7 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
 
 - **Potyczka:** wygrywa strona, która zburzy zamek przeciwnika (${TOWN.keepHp} punktów wytrzymałości na poziomie 1,
   więcej na wyższych). Zamek bronią łucznicy na murach: strzelają do wroga w promieniu ${TOWN.keepRangeM} m co
-  ${KEEP_LEVELS.map((l) => `${l.shotIntervalS}`).join(' / ')} s (poziom zamku 1 / 2 / 3), za ${TOWN.keepArrowDamage} obrażeń.
+  ${KEEP_LEVELS.map((l) => `${l.shotIntervalS}`).join(' / ')} s (poziom zamku ${KEEP_LEVELS.map((_, i) => i + 1).join(' / ')}), za ${TOWN.keepArrowDamage} obrażeń.
 - **Obrona:** ${sec(DEFENCE.lengthS)} przeciw falom; pierwsza po ${sec(DEFENCE.firstWaveS)}, kolejne co
   ${sec(DEFENCE.waveEveryS)}; fale rosną. Przetrwanie do końca to wygrana, upadek zamku — przegrana.
 - **Samouczek:** kroki od drwala do koszar; bez przeciwnika.
@@ -61,7 +61,7 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
 - **Epoka na start** (potyczka): ${ERAS.map((e, i) => `${i + 1} — zamek ${e.keepLevel}`).join(', ')}. W epoce 2 i 3 każde miasto
   zaczyna z zamkiem tej epoki, gotowymi koszarami tego poziomu i zapasem: ${START_AGE.stock.slice(1).map((s, i) => `epoka ${i + 2} — ${goods(s)}`).join('; ')}.
   Komputer od razu stawia rusznikarnię i prochownię i werbuje wojska epoki.
-- Zamek: poziomy 1–3 (${KEEP_UPGRADE_SECONDS} s rozbudowy): zasięg budowy ${KEEP_LEVELS.map((l) => l.territoryM).join(' / ')} m, wytrzymałość
+- Zamek: poziomy 1–${KEEP_LEVELS.length} (rozbudowa ${KEEP_UPGRADE_SECONDS_BY_LEVEL.slice(1).join(' / ')} s na poziom 2–${KEEP_LEVELS.length}; 4 i 5 to nowe epoki): zasięg budowy ${KEEP_LEVELS.map((l) => l.territoryM).join(' / ')} m, wytrzymałość
   ${KEEP_LEVELS.map((l) => l.hp).join(' / ')}, koszary do poziomu ${KEEP_LEVELS.map((l) => l.barracks).join(' / ')}.
 - Głód (brak racji): produkcja zwalnia, podatki ustają, a górna granica morale wojska spada o
   ${FOOD.starvingMoralePenalty}. Żołnierz zjada ${FOOD.soldierRationsPerMinute} racji na minutę.
@@ -191,8 +191,9 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na ${AI.pikeWallAtM}
   wszystkich; wróg bije w niego wręcz (${pct(WALLS.meleeFactor)} obrażeń ciosu) albo z machin. Pocisk o sile oblężniczej co najmniej
   ${WALLS.breakingShotMin} rozbija mur w promieniu ${WALLS.siegeRadiusM} m od upadku. Rozbita komórka to gruz, przez który się przechodzi (wyłom).
 - **Brama:** ${GATE.cells * 2} m, ${GATE.cost.wood} drewna i ${GATE.cost.stone} kamienia, wytrzymałość ${GATE.hp}; własna strona przechodzi (skrzydła otwierają się,
-  gdy ktoś swój jest do ${GATE.openRadiusM} m), dla wroga to mur.
-- **Wieża:** do ${TOWER.maxGarrison} strzelców jednego rodzaju (łucznicy, kusznicy, muszkieterowie, strzelcy), +${TOWER.garrisonPerLevel} na każdy poziom
+  gdy ktoś swój jest do ${GATE.openRadiusM} m), dla wroga to mur. Stawia się ją w luce własnego muru albo jako osobną budowlę
+  w polu (wtedy dochodzi ${GATE.cells * WALLS.stonePerCell} kamienia za jej odcinek muru); R obraca ją o 90°.
+- **Wieża:** do ${TOWER.maxGarrison} strzelców jednego rodzaju (każdy oddział strzelający, nie działa), +${TOWER.garrisonPerLevel} na każdy poziom
   wieży powyżej pierwszego; strzelają z góry ${TOWER.rangeBonusM} m dalej (+${TOWER.rangePerLevelM} m na poziom). Nowi strzelcy innego rodzaju zmieniają
   załogę, która wychodzi przed drzwi. Gdy wieża padnie, załoga ginie razem z nią.
 - **Co daje poziom budynku:** warsztaty pracują szybciej (×${LEVEL_SPEED.join(' / ×')}), domy mieszczą więcej ludzi, gospodarstwa

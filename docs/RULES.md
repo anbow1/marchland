@@ -9,7 +9,7 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
 
 - **Potyczka:** wygrywa strona, która zburzy zamek przeciwnika (1800 punktów wytrzymałości na poziomie 1,
   więcej na wyższych). Zamek bronią łucznicy na murach: strzelają do wroga w promieniu 55 m co
-  1 / 0.75 / 0.5 / 0.4 / 0.3 s (poziom zamku 1 / 2 / 3), za 9 obrażeń.
+  1 / 0.75 / 0.5 / 0.4 / 0.3 s (poziom zamku 1 / 2 / 3 / 4 / 5), za 9 obrażeń.
 - **Obrona:** 30 min przeciw falom; pierwsza po 7 min, kolejne co
   4 min; fale rosną. Przetrwanie do końca to wygrana, upadek zamku — przegrana.
 - **Samouczek:** kroki od drwala do koszar; bez przeciwnika.
@@ -41,7 +41,7 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
 - **Epoka na start** (potyczka): 1 — zamek 1, 2 — zamek 4, 3 — zamek 5. W epoce 2 i 3 każde miasto
   zaczyna z zamkiem tej epoki, gotowymi koszarami tego poziomu i zapasem: epoka 2 — 1500 złoto, 300 drewno, 200 deski, 400 kamień, 60 żelazo, 60 zboże, 40 chleb, 24 muszkiety, 48 proch; epoka 3 — 2200 złoto, 400 drewno, 300 deski, 600 kamień, 120 żelazo, 80 zboże, 60 chleb, 36 muszkiety, 72 proch.
   Komputer od razu stawia rusznikarnię i prochownię i werbuje wojska epoki.
-- Zamek: poziomy 1–3 (60 s rozbudowy): zasięg budowy 280 / 330 / 380 / 420 / 460 m, wytrzymałość
+- Zamek: poziomy 1–5 (rozbudowa 60 / 60 / 180 / 240 s na poziom 2–5; 4 i 5 to nowe epoki): zasięg budowy 280 / 330 / 380 / 420 / 460 m, wytrzymałość
   1800 / 2600 / 3600 / 4800 / 6000, koszary do poziomu 1 / 2 / 3 / 4 / 5.
 - Głód (brak racji): produkcja zwalnia, podatki ustają, a górna granica morale wojska spada o
   25. Żołnierz zjada 0.25 racji na minutę.
@@ -171,8 +171,9 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na 55 m, i podnosi t
   wszystkich; wróg bije w niego wręcz (60 % obrażeń ciosu) albo z machin. Pocisk o sile oblężniczej co najmniej
   10 rozbija mur w promieniu 2.5 m od upadku. Rozbita komórka to gruz, przez który się przechodzi (wyłom).
 - **Brama:** 10 m, 20 drewna i 12 kamienia, wytrzymałość 400; własna strona przechodzi (skrzydła otwierają się,
-  gdy ktoś swój jest do 12 m), dla wroga to mur.
-- **Wieża:** do 4 strzelców jednego rodzaju (łucznicy, kusznicy, muszkieterowie, strzelcy), +1 na każdy poziom
+  gdy ktoś swój jest do 12 m), dla wroga to mur. Stawia się ją w luce własnego muru albo jako osobną budowlę
+  w polu (wtedy dochodzi 15 kamienia za jej odcinek muru); R obraca ją o 90°.
+- **Wieża:** do 4 strzelców jednego rodzaju (każdy oddział strzelający, nie działa), +1 na każdy poziom
   wieży powyżej pierwszego; strzelają z góry 12 m dalej (+4 m na poziom). Nowi strzelcy innego rodzaju zmieniają
   załogę, która wychodzi przed drzwi. Gdy wieża padnie, załoga ginie razem z nią.
 - **Co daje poziom budynku:** warsztaty pracują szybciej (×1 / ×1.6 / ×2.3 / ×2.9 / ×3.5), domy mieszczą więcej ludzi, gospodarstwa

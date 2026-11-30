@@ -189,7 +189,7 @@ wydeptują **polną drogę**: prosto od drzwi do najbliższej ulicy, węższą i
 kopcu (1), kamienna wieża w murze (2), zamek (3), zamek z basztami działowymi i kurtyną od frontu (4), zamknięty
 pierścień z bastionami (5).
 
-**Zagroda i winnica** zajmują od razu ziemię na wszystkie trzy poziomy (paski za budynkiem, aż do wody, lasu,
+**Zagroda i winnica** zajmują od razu ziemię na wszystkie poziomy (pola rosną do poziomu 3) (paski za budynkiem, aż do wody, lasu,
 skały albo innego budynku; co najmniej 4). Podgląd pokazuje paski w kolorach poziomów: zielone — uprawiane od
 poziomu 1, bursztynowe — od poziomu 2, jasne — od poziomu 3. Na mapie ziemia czekająca na wyższy poziom ma
 wydeptaną miedzę dookoła: jest zajęta, nic na niej nie stanie, a ulepszenie zawsze ma gdzie urosnąć.
@@ -422,7 +422,7 @@ w zasięgu, ani o mniej niż 2 m: nie traci czasu na zaprzęganie.
 - **Drogi** przyspieszają ludzi; ludzie sami je wybierają. **Skład** to drugi magazyn — tragarze idą do
   najbliższego.
 - **Zamówienia i priorytety** sterują, co się robi i co się nosi najpierw (§7.1–7.3).
-- **Pola**: zagroda obsiewa 4/8/12 pasków (poziomy 1–3) jeden po drugim, więc stoją w różnych fazach. Winnica
+- **Pola**: zagroda obsiewa 4/8/12 pasków (poziomy 1–3; 4 i 5 tyle co 3) jeden po drugim, więc stoją w różnych fazach. Winnica
   podobnie. **Leśnik** sadzi przy pniach; drwal tnie tylko dorosłe drzewa.
 - **Targ** ratuje zatkany łańcuch, ale po złym kursie; każdy poziom targu zbliża cenę kupna do ceny sprzedaży.
 - **Każde ulepszenie coś daje:** warsztaty szybciej, domy więcej ludzi, pola, wyższe jednostki, a także targ (kurs),
@@ -486,7 +486,7 @@ różnicę sprzętu i po kilku sekundach zmienia rodzaj („przezbraja się → 
 - **Jak:** klik w budynek → **Ulepsz** (w przycisku koszt następnego poziomu; brakujące towary na czerwono).
   Każdy budynek ma 3 poziomy średniowiecza i 2 poziomy kolejnych epok (4 i 5, §7.6); na najwyższym zamiast
   przycisku jest napis „Najwyższy poziom”. Na dotyku tak samo.
-- **Koszt:** poziom 2 kosztuje 1,5 ×, poziom 3 — 2,5 × ceny budowy (każdy towar). Od poziomu 2 połowa drewna
+- **Koszt:** poziom 2 kosztuje 1,5 ×, poziom 3 — 2,5 ×, poziom 4 — 3,5 ×, poziom 5 — 5 × ceny budowy (każdy towar). Od poziomu 2 połowa drewna
   przychodzi jako **deski**, więc do ulepszeń potrzebny jest tartak.
 - **Przebieg:** złoto schodzi od razu, a drewno, deski i kamień tragarze niosą na plac jak na nową budowę.
   Budowniczowie pracują około 15 s, gdy materiał jest na miejscu; panel pokazuje „Budowa: x% · materiał
@@ -497,20 +497,29 @@ różnicę sprzętu i po kilku sekundach zmienia rodzaj („przezbraja się → 
 
 **Co daje poziom:**
 
-| Budynek | Poziom 1 | Poziom 2 | Poziom 3 |
-|---|---|---|---|
-| warsztaty i zbieracze (tempo cyklu) | × 1 | × 1,6 | × 2,3 |
-| chata (mieszkańców) | 8 | 12 | 16 |
-| zagroda, winnica (obrabianych pasków pola) | 4 | 8 | 12 |
-| koszary (milicja szkoli się przy zamku, bez koszar) | pikinierzy, łucznicy | + miecznicy, halabardnicy, kusznicy, lekka jazda | + rycerze |
-| ludwisarnia | armata | + moździerz | — |
-| każdy budynek (wytrzymałość) | × 1 | × 2 | × 3 |
+| Budynek | Poziom 1 | Poziom 2 | Poziom 3 | Poziom 4 | Poziom 5 |
+|---|---|---|---|---|---|
+| warsztaty i zbieracze (tempo cyklu) | × 1 | × 1,6 | × 2,3 | × 2,9 | × 3,5 |
+| chata (mieszkańców) | 8 | 12 | 16 | 20 | 24 |
+| zagroda, winnica (obrabianych pasków pola) | 4 | 8 | 12 | 12 | 12 |
+| koszary (milicja szkoli się przy zamku, bez koszar) | pikinierzy, łucznicy | + miecznicy, halabardnicy, kusznicy, lekka jazda | + rycerze | + muszkieterowie, kirasjerzy, dragoni | + piechota liniowa, strzelcy, huzarzy |
+| ludwisarnia | armata | + moździerz | — | + falkonety, kolubryny | + działa konne, armaty polowe |
+| targ (sprzedaż / kupno, % wartości) | 60 / 160 | 68 / 145 | 76 / 132 | 82 / 122 | 88 / 114 |
+| kaplica (morale wszystkich oddziałów) | +6 | +8 | +10 | +12 | +14 |
+| studnia (zasięg do chat) | 40 m | 50 m | 60 m | 70 m | 80 m |
+| wieża (strzelców / zasięg ponad ziemię) | 4 / +12 m | 5 / +16 m | 6 / +20 m | 7 / +24 m | 8 / +28 m |
+| katedra (morale) | +8 | +10 | +12 | +14 | +16 |
+| ratusz (złota więcej) / manufaktura (tempo warsztatów) | 25 % / 20 % | 30 % / 25 % | 35 % / 30 % | 40 % / 35 % | 45 % / 40 % |
+| każdy budynek (wytrzymałość) | × 1 | × 2 | × 3 | × 4 | × 5 |
+
+Liczy się najlepsza kaplica i najlepszy targ miasta. Liczby generowane z konfiguracji: [BUILDINGS.md](BUILDINGS.md) i
+[RULES.md](RULES.md) §12.
 
 Wyższy poziom ma też własny model (większy, z dodatkowymi detalami). Zagroda i winnica dostają więcej pasków tylko wtedy, gdy za budynkiem jest na nie miejsce (panel
 pokazuje „Pola: obrabiane/wszystkie”). Dokładne receptury i ile czego daje każdy poziom: [BUILDINGS.md](BUILDINGS.md).
 
-**Inne ulepszenia** (w panelu zamku i w zakładce Produkcja): **zamek** (poziom 2 i 3: zasięg budowy,
-wytrzymałość, szybsze strzały, wyższe koszary; 60 s, §4.6) i **transport** (wózki ręczne, potem wozy konne,
+**Inne ulepszenia** (w panelu zamku i w zakładce Produkcja): **zamek** (poziomy 2–5: zasięg budowy,
+wytrzymałość, szybsze strzały, wyższe koszary, nowy wygląd; 60 s, wejście w epokę 3 i 4 min, §4.6, §7.6) i **transport** (wózki ręczne, potem wozy konne,
 §4.3).
 
 **Rozbierz** oddaje połowę ceny budowy. Komputer też ulepsza swoje budynki, tym wyżej, im dłużej trwa wojna.

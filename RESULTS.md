@@ -5,6 +5,20 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-11-30 · Dokumentacja dogoniła grę
+
+- **Generowane z `src/config.ts`** (`npm run docs`, pilnuje `tests/docs.test.ts`):
+  - UNITS.md: tabela dział (przodkowanie, obrót, konie zaprzęgu, marsz), łuk ±15°, zasięg po zaznaczeniu, łańcuchy
+    muszkietu i prochu, zamówienia uzbrojenia, broń na modelach. Zniknęły trebusz i balista.
+  - BUILDINGS.md: brama jako osobny wiersz (w murze albo osobno), pięć poziomów zamku z wyglądem i czasami
+    rozbudowy, co daje każdy poziom (targ, kaplica, studnia, wieża, wielkie budowle), łańcuchy z tartakiem,
+    rusznikarnią, prochownią i działami epok. Opisy kaplicy, studni, targu, wieży i wielkich budowli biorą liczby
+    z konfiguracji, nie z tekstu. Sekcja „brakuje” mówi już tylko o modelach.
+  - RULES.md: zamek 1–5 z czasami 60 / 60 / 180 / 240 s, brama osobno, wieża dla każdego oddziału strzelającego.
+- **Pisane ręcznie:** README (trzy epoki, skład według epok, łańcuchy, odsyłacze do UNITS/BUILDINGS/ECONOMY),
+  GAMEPLAY (stan na dziś, pięć poziomów zamku, działa zamiast balist, ulice gracza), MANUAL (tabela poziomów 1–5 z
+  efektami każdego budynku), AGES (modele broni, armata z brązu, przodek).
+
 ## 2026-11-30 · Prawdziwa broń i tarcze; armata z brązu
 
 - **Postacie ze szkieletem** (pikinierzy, milicja, miecznicy): źródeł tych postaci nie ma w tym kontenerze, więc
