@@ -22,8 +22,17 @@ jeszcze nie mierzyłem.
 - **Wczytywanie** (`tools/measure/load.mjs`, WebGPU na SwiftShaderze, zajęty procesor): 189 potoków, 229 modułów
   shaderów, 103,6 MB tekstur na GPU (w tym 80 MB skompresowanych blokowo), 67,1 MB w renderze; gotowe po 46,3 s,
   GPU bez pracy po 55,1 s. Sekundy tylko do porównań na tej maszynie.
-- **Trzech panów do końca — jeszcze nie:** w partiach 125–165 min żadne miasto nie padło. Diagnoza: fale stoją
-  w „szturmie” przy murach wroga po 25+ minut, a jego zamek nie traci życia — komputer nie robi wyłomów. Następny krok.
+- **Trzech panów do końca:**
+  - w partiach 125–165 min żadne miasto nie padło;
+  - przyczyna: formacja (kotwica oddziału) obchodziła własny mur komputera, a żołnierze zostawali za nim; kotwica
+    szła sama pod zamek wroga i czekała tam do końca gry (żołnierze stali 440 m za nią);
+  - dwa miasta nie miały bramy, bo środek muru nie przyjmował bramy, a komputer próbował tylko tam.
+  - **Poprawka:**
+    - przegrupowanie (`ARMY.regroup*`, `regroup` w `movement.ts`): gdy ludzie zostają w tyle o ponad 30 m, albo o
+      ponad 8 m z murem lub wodą pomiędzy, przez 5 s i nie walczą, formacja wraca do nich i szuka drogi od nowa;
+    - komputer próbuje postawić bramę co 6 m wzdłuż muru;
+    - test w `tests/crossing.test.ts`: bez poprawki ludzie nigdy nie dochodzą, z poprawką po 70 s.
+  - Powtórka od 75. minuty: pierwsze miasto pada w 92. minucie. Pełne partie do końca: w toku.
 
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 

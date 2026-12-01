@@ -88,6 +88,8 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
 
 - Oddział ma „kotwicę” (czoło) i miejsca w szyku; żołnierze idą do swoich miejsc nieco szybciej niż oddział
   (×${ARMY.catchUpFactor}). Gdy ludzie zostają w tyle średnio o ponad ${ARMY.cohesionLagM} m, oddział zwalnia do ${pct(ARMY.cohesionSlowFactor)} tempa.
+  Gdy zostają w tyle średnio o ponad ${ARMY.regroupLagM} m (albo o ponad ${ARMY.regroupWalledLagM} m z murem lub wodą między nimi
+  a oddziałem) przez ${ARMY.regroupAfterS} s i nie walczą, oddział wraca do nich i szuka drogi od nowa (np. przez bramę, w kolumnie).
 - Marsz i bieg: tempo jednostki (UNITS.md); bieg męczy (§8). Do ataku podchodzi się biegiem w ostatnich ${ARMY.runWithinM} m.
 - Woda, skała, cudze mury: oddział sam szuka drogi (bród, grobla, brama własnej strony) i idzie kolumną po
   ${ARMY.columnFiles}, trzymając się śladu czoła; rozwija się po przejściu ostatniego szeregu. Przez jedną przeprawę idzie naraz

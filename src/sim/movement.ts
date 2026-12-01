@@ -167,7 +167,40 @@ function stepLimber(r: Regiment, onLeg: boolean, faceGoal: boolean, goalX: numbe
 /** Metres short of its place an unlimbered gun is left standing rather than hitched up again. */
 const LIMBER_SLACK_M = 2;
 
+/**
+ * The formation has gone on without its men (they are held behind a wall it went round, or at a ford): it
+ * comes back to them, onto the man nearest their middle, forgets its way and its trail, and finds the way
+ * again from there, through the gate in column. Without this it marched on alone to the enemy and waited
+ * there for men who could not follow, for the rest of the game.
+ */
+function regroup(world: World, r: Regiment, dtSeconds: number): void {
+  const strayed = r.lagM > ARMY.regroupLagM || (r.lagM > ARMY.regroupWalledLagM && blockedBetween(world.nav, r.side, r.centreX, r.centreZ, r.anchorX, r.anchorZ));
+  r.strayS = strayed && !isEngaged(r) ? (r.strayS ?? 0) + dtSeconds : 0;
+  if (r.strayS < ARMY.regroupAfterS) return;
+  r.strayS = 0;
+  let best: Soldier | null = null;
+  let bestD = Number.POSITIVE_INFINITY;
+  for (const s of r.soldiers) {
+    if (!s.alive) continue;
+    const d = (s.x - r.centreX) ** 2 + (s.z - r.centreZ) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = s;
+    }
+  }
+  if (!best) return;
+  r.anchorX = best.x;
+  r.anchorZ = best.z;
+  r.route.length = 0;
+  r.routeAt = 0;
+  r.routeCheckS = 0;
+  if (r.trail) r.trail.length = 0;
+  r.marchFiles = 0;
+  r.columnLeftM = 0;
+}
+
 function stepAnchor(world: World, r: Regiment, dtSeconds: number): void {
+  regroup(world, r, dtSeconds);
   let goalX = r.destX;
   let goalZ = r.destZ;
   let goalFacing = r.destFacingRad;

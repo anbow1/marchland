@@ -282,8 +282,10 @@ function runTown(world: World, ai: AiState): void {
   }
   // The gate goes in once there is timber for it (the wall alone does not shut the town: it can be walked round).
   if (ai.walled && !world.gates.some((g) => g.side === ai.side) && town.stock.wood >= GATE.cost.wood) {
+    // In the middle, or where the wall runs straight and whole nearest it (a breach or a bend there).
     const [cx, cz] = frontWallMiddle(ai.side);
-    if (cmdBuildGate(world, ai.side, cx, cz) === 'ok') return;
+    const [ax, az] = wallAxis(ai.side);
+    for (const k of GATE_TRIES) if (cmdBuildGate(world, ai.side, cx + ax * k, cz + az * k) === 'ok') return;
   }
   if (ai.buildIndex >= BARRACKS_UPGRADE_AFTER) {
     // The barracks rises no higher than the keep: the keep first.
@@ -360,8 +362,7 @@ function buildFrontWall(world: World, ai: AiState): void {
   const [cx, cz] = frontWallMiddle(ai.side);
   const half = AI.wallHalfM;
   // Across the approach: along the side's own cross axis (with two towns the map's, as it always was).
-  const ax = SIDE_COUNT === 3 ? frameX(ai.side, 0, 1) : SIDE_X;
-  const az = SIDE_COUNT === 3 ? frameZ(ai.side, 0, 1) : SIDE_Z;
+  const [ax, az] = wallAxis(ai.side);
   const x0 = cx - ax * half;
   const z0 = cz - az * half;
   const x1 = cx + ax * half;
@@ -372,6 +373,14 @@ function buildFrontWall(world: World, ai: AiState): void {
   if (cmdBuildWall(world, ai.side, x0, z0, x1, z1) !== 'ok') return;
   cmdBuildGate(world, ai.side, cx, cz);
 }
+
+/** Along the wall across the approach: the side's own cross axis (with two towns the map's, as it always was). */
+function wallAxis(side: Side): [number, number] {
+  return SIDE_COUNT === 3 ? [frameX(side, 0, 1), frameZ(side, 0, 1)] : [SIDE_X, SIDE_Z];
+}
+
+/** Where along the wall (metres from its middle) the computer tries to set its gate, nearest first. */
+const GATE_TRIES = [0, 6, -6, 12, -12, 18, -18, 24, -24];
 
 /** The middle of the wall across the approach: out from the keep towards the enemy. */
 function frontWallMiddle(side: Side): [number, number] {

@@ -132,6 +132,8 @@ export interface Regiment {
   /** Where the regiment has marched lately (x, z pairs, a point every 2 m, newest last): men cut off from their
    * places by water follow it (over the ford it took) instead of wading into the river. Absent in old saves. */
   trail?: number[];
+  /** Seconds its men have been far behind their places without a fight (ARMY.regroupLagM). Absent in old saves. */
+  strayS?: number;
   /** Metres the column still marches after its way round is done, so its tail is through before it deploys. */
   columnLeftM?: number;
   /** Standing back from a ford or a gate while another regiment of its side goes through; how long so far, and until when it goes through regardless (it waited its fill). */

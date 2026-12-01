@@ -681,6 +681,14 @@ export const ARMY = {
   /** The regiment waits (at this share of its speed) when its men lag this far behind their places on average. */
   cohesionLagM: 2.5,
   cohesionSlowFactor: 0.35,
+  /**
+   * Men this far behind their places on average for this long, and not fighting (shut out by a wall the
+   * formation went round, lost at a ford): the formation goes back to them and finds its way again.
+   */
+  regroupLagM: 30,
+  regroupAfterS: 5,
+  /** …or this far behind with a wall or water between their middle and the formation. */
+  regroupWalledLagM: 8,
   /** A soldier takes on an enemy this close; with an attack order, a little further. */
   engageRadiusM: 5,
   engageRadiusAttackingM: 7,

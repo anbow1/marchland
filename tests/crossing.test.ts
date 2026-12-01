@@ -125,4 +125,26 @@ describe('through a gate', () => {
     expect(got.arrived.every((a) => a >= 0)).toBe(true);
     expect(got.together).toBeLessThanOrEqual(2);
   });
+
+  it('men shut behind their own wall while the formation is through: it comes back for them and leads them through the gate', { timeout: 60_000 }, () => {
+    const world = quiet();
+    const stock = world.towns[PLAYER].stock;
+    stock.stone = 99999;
+    stock.wood = 99999;
+    const x = townX(PLAYER) + 45;
+    const gz = townZ(PLAYER) - 20;
+    expect(cmdBuildWall(world, PLAYER, x, townZ(PLAYER) - 90, x, townZ(PLAYER) + 50)).toBe('ok');
+    expect(cmdBuildGate(world, PLAYER, x, gz)).toBe('ok');
+    const r = spawnRegiment(world, PLAYER, 'pikemen', x - 15, gz - 40, Math.PI / 2);
+    fillRegiment(r, 20);
+    // The formation is already over the wall (as when its head slipped round), its men are not.
+    r.anchorX = x + 12;
+    r.anchorZ = gz - 40;
+    const tx = x + 40;
+    const tz = gz - 40;
+    expect(cmdMove(world, r.id, tx, tz, null, false)).toBe('ok');
+    const got = march(world, [{ r, x: tx, z: tz }], 240, () => false);
+    console.log('shut behind the wall:', JSON.stringify(got));
+    expect(got.arrived[0]).toBeGreaterThanOrEqual(0);
+  });
 });
