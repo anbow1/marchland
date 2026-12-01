@@ -261,7 +261,9 @@ export class Markers {
       if (n < MAX_BANNERS) {
         this.p.set(r.centreX, heightAtM(r.centreX, r.centreZ), r.centreZ);
         this.q.setFromAxisAngle(this.up, -cameraYawRad);
-        this.s.set(1, 1, 1);
+        // The general's standard: half as tall again over the regiment he rides with.
+        const general = (world.generals?.[r.side] ?? -1) === r.id ? 1.5 : 1;
+        this.s.set(general, general, general);
         mesh.setMatrixAt(n, this.m.compose(this.p, this.q, this.s));
         // A routing regiment's banner is drained of colour.
         const colour = r.state === 'routing' ? this.dim.copy(this.teamColours[r.side]).lerp(SELECT_COLOUR, 0.75) : this.teamColours[r.side];

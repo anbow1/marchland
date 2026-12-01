@@ -274,8 +274,10 @@ szybsze strzały łuczników z murów i wyższe koszary (60 s budowy).
 - **Tempo:** Marsz · Bieg. **Szeregi:** 2 · 3 · 4 · 6 (piechota). **Szyk:** Prostokąt · Klin (jazda) ·
   Luźny (piechota). **Postawa:** Zwykła · Tarcze (milicja, pikinierzy, miecznicy, lancknechci, kusznicy) · Ściana pik
   (pikinierzy, lancknechci). **Strzelanie:** Dowolne · Na rozkaz (strzelcy i działa).
-- Jeden zaznaczony oddział: **Uzupełnij** (koszt i ilu brakuje) i **Przezbrój** (na co, koszt; tylko przy
-  koszarach).
+- Jeden zaznaczony oddział: **⚑ Wódz tutaj** (wódz armii jedzie odtąd z tym oddziałem: oddziały do 45 m od niego mają
+  +6 morale, a gdy oddział wodza ucieknie albo zginie, cała armia traci 10 morale; bez wyboru gracza wodza dostaje
+  najsilniejszy oddział, gdy armia ma ich 3; nad oddziałem wodza większy sztandar), **Uzupełnij** (koszt i ilu
+  brakuje) i **Przezbrój** (na co, koszt; tylko przy koszarach).
 - Działa: notka, jak nimi strzelać.
 
 ---

@@ -5,6 +5,40 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
+
+- **Benchmark** (menu pauzy → „Test wydajności”, albo `?bench`):
+  - sześć widoków po 5 s, każdy poprzedzony sekundą na ustalenie; co najmniej 5 klatek na widok;
+  - regulator jakości wyłączony, gra biegnie;
+  - tabela: fps, p95, CPU na klatkę (symulacja, render, interfejs), wywołania, trójkąty, GPU, gdzie mierzony;
+  - przycisk „Kopiuj”; wynik też w `window.__bench`.
+  - Na SwiftShaderze w kontenerze (zajętym przez partie bez ekranu) High dawał 4–14 fps, a bez minimum klatek trzy
+    widoki nie dostawały żadnej klatki. Prawdziwe liczby wymagają telefonu albo karty graficznej (PLAN W5).
+- **Drugi wygląd chaty** (`house_1b…3b`, `build.py VARIANTS`): co druga chata, wybierana po położeniu.
+  - szczyt od ulicy, przybudówka z boku;
+  - na poziomie 2 kamienny parter, na 3 wysoka kamienica z nadwieszonymi piętrami i wykuszem;
+  - 2,5–6,8 tys. trójkątów;
+  - na poziomach 4 i 5 ten sam przód epoki co pierwszy wygląd.
+- **Ulice:**
+  - każda komórka drogi łączy się z sąsiadami pasem, także na skos, więc drogi na ukos biegną gładko zamiast schodków;
+  - brukowana ulica ma kamienny krawężnik i wydeptany, ciemniejszy środek.
+- **Obóz najeźdźcy** w misjach 1 i 2 (`camp_1.glb`, 4,4 tys. trójkątów):
+  - pierścień zaostrzonych pali z bramą w stronę miasta, za wojskiem najeźdźcy;
+  - namioty w dwóch rzędach, okrągły namiot dowódcy, ognisko z kociołkiem, koniowiązy, stojaki z bronią, chorągwie;
+  - ziemia wydeptana wewnątrz pierścienia.
+- **Wódz armii** (`GENERAL`, `stepGenerals`, `cmdMakeGeneral`):
+  - jedzie z jednym oddziałem; gracz wybiera go przyciskiem „Wódz tutaj”, inaczej od 3 oddziałów dostaje go
+    najsilniejszy, jazda najpierw;
+  - nad jego oddziałem sztandar półtora raza większy;
+  - +6 morale oddziałom do 45 m od niego;
+  - gdy jego oddział ucieknie albo zginie, cała strona traci 10 morale, a nowy wódz przychodzi po 2 minutach;
+  - testy w `tests/general.test.ts`.
+- **Trzech panów:**
+  - po poprawce narzędzia (miasto gracza prowadzone przez komputer nie miało broni, bo zamówienia gracza startują
+    od 0) wszystkie trzy miasta po 105 minutach stały z 85–96 ludźmi każde, czyli pat;
+  - przyczyna: komputer celowo nie szedł na miasto, na które szedł już inny;
+  - teraz po godzinie wojny we trzech (`AI.gangUpAfterS`) obaj idą na słabszego.
+
 ## 2026-12-01 · Komputer w epokach: salwy, szyk, kontry, broń epoki; Obrona w epokach; wielkie budowle widoczne
 
 - **Salwy szeregami** (wszystkich stron): piechota z bronią palną strzela szereg po szeregu, następny szereg 4 s później,

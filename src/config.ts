@@ -448,6 +448,14 @@ export const CAPTAIN = {
   recoverFactorWithout: 0.5,
 };
 
+/**
+ * The army's general: he rides with one regiment of his side (the player may choose which; else the strongest is
+ * given him once the side has `minRegiments`). Regiments within `auraM` of his regiment fight with `morale` more heart;
+ * when his regiment breaks or is cut down, every regiment of the side loses `fallShock` at once, and a new general
+ * comes after `newAfterS`.
+ */
+export const GENERAL = { auraM: 45, morale: 6, fallShock: 10, newAfterS: 120, minRegiments: 3 } as const;
+
 /** Filling a thinned regiment by its barracks (militia by the keep): gold and arms for each new man, his walk and his training. */
 export const REINFORCE = {
   radiusM: 40,
@@ -1044,6 +1052,8 @@ export const POINTS = {
 export const AI = {
   /** A part of the foe's army (horse, shooters, heavy armour) this large is answered in the call-ups (ai.ts counterKinds). */
   counterShare: 0.35,
+  /** A war of three: after this long, two computers no longer split their foes but fall on the same one. */
+  gangUpAfterS: 3600,
   /** In a later age: below this many muskets (and this much iron) the computer buys iron, then muskets, and powder,
    * keeping this much gold besides its upgrade reserve (ai.ts buyForArms). */
   armsMusketTarget: 24,

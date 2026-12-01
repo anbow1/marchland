@@ -53,19 +53,19 @@ CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic
 ### 3.3 Obraz
 
 1. ~~Cienie kontaktowe pod budynkami; gęstsza trawa z bliska~~ — zrobione 27.11.
-2. Warianty budynków (dwa wyglądy chaty na poziom); poziomy szczegółów z daleka.
-3. Ulice: krawężnik, wydeptany środek, płynniejsze skosy polnych dróg.
+2. ~~Dwa wyglądy chaty na poziom~~ — zrobione 1.12; zostały poziomy szczegółów z daleka.
+3. ~~Ulice: krawężnik, wydeptany środek, płynniejsze skosy~~ — zrobione 1.12.
 
 ### 3.4 Wydajność
 
-1. **Przycisk Benchmark** w menu pauzy i `?bench` ([ROUTINE.md R8](ROUTINE.md)) — do pomiaru na telefonie (W5).
+1. ~~Przycisk Benchmark~~ — zrobione 1.12: menu pauzy „Test wydajności” i `?bench` ([ROUTINE.md R8](ROUTINE.md)); do pomiaru na telefonie (W5).
 2. Profil partii 3 × komputer na Trzech panach po 60 minutach (cel ≤ 4 ms symulacji na krok).
 3. Pomiar wczytywania i pamięci z nowymi modelami epok.
 
 ### 3.5 Kampania
 
-1. Misja 2: palisada i namioty obozu.
-2. Kapitan całej armii.
+1. ~~Misja 2: palisada i namioty obozu~~ — zrobione 1.12 (także w misji 1).
+2. ~~Kapitan całej armii~~ — zrobione 1.12: wódz z aurą morale i wstrząsem przy upadku.
 3. Misja 6 w epoce 2 (oblężenie z armatami i muszkietami).
 
 ## 4. Proponowana kolejność

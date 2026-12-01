@@ -1,6 +1,6 @@
 // docs/RULES.md: every rule of the game in one place (Polish), the numbers read from src/config.ts so the
 // document cannot drift from the game. Written by tools/docs.ts (npm run docs).
-import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
+import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GENERAL, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
 import { type ResourceId, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 import { GOOD_PL, UNIT_PL } from './docs.ts';
 
@@ -155,7 +155,10 @@ obrażenia ×${COMBAT.chargeDamageFactor}, a cel traci morale o „wstrząs szar
 ## 9. Morale, ucieczka, zbiórka
 
 - **Górna granica morale** = morale jednostki + ${VETERANS.moralePerRank} za stopień − ${CAPTAIN.moraleWithout} bez kapitana − ${FOOD.starvingMoralePenalty} przy głodzie −
-  ${PAY.unpaidMoralePenalty} bez żołdu + ${CHAPEL.morale} z kaplicą (+${CHAPEL.perLevel} na poziom).
+  ${PAY.unpaidMoralePenalty} bez żołdu + ${CHAPEL.morale} z kaplicą (+${CHAPEL.perLevel} na poziom) + ${GENERAL.morale} w promieniu ${GENERAL.auraM} m od wodza.
+- **Wódz armii** jedzie z jednym oddziałem strony (gracz wybiera przyciskiem „Wódz tutaj”; inaczej, gdy strona ma
+  ${GENERAL.minRegiments} oddziały, dostaje go najsilniejszy, jazda najpierw); nad tym oddziałem większy sztandar. Gdy oddział wodza
+  ucieknie albo zginie, wszystkie oddziały strony tracą od razu ${GENERAL.fallShock} morale, a nowy wódz przychodzi po ${sec(GENERAL.newAfterS)}.
 - **Spada:** za każdego poległego ${MORALE.casualtyShock} (dla oddziału 12 ludzi, proporcjonalnie dla innych), cios z boku
   ${MORALE.flankHitShock}, od tyłu ${MORALE.rearHitShock}, strzała ${MORALE.arrowHitShock}, kula armatnia ${num(MORALE.arrowHitShock * 3)}, moździerz ${MORALE.stoneShock}, szarża (wstrząs
   jednostki), śmierć kapitana ${CAPTAIN.fallShock}, ucieczka sąsiedniego oddziału własnej strony w promieniu ${MORALE.contagionRadiusM} m

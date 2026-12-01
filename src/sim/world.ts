@@ -4,7 +4,7 @@ import { AI, type AiCharacter, AI_TUNING, ARMS_GOODS, ARMY, BUILDINGS, CAMPAIGN,
 import { Rng } from '../core/rng.ts';
 import { type AiState, createAiState, createDefence, type DefenceState, stepAi, stepDefence } from './ai.ts';
 import { campaignRegiment, type CampaignSetup, type CampaignState, setupCampaign, stepCampaign } from './campaign.ts';
-import { stepMelee, stepMorale } from './combat.ts';
+import { stepGenerals, stepMelee, stepMorale } from './combat.ts';
 import { createTown, keepRules, stepEconomy, towerPlaces, type Town } from './economy.ts';
 import { EventQueue } from './events.ts';
 import { type Arrow, createArrowPool, stepMissiles } from './missiles.ts';
@@ -63,6 +63,9 @@ export interface World {
   difficulty: Difficulty;
   /** Men each side has brought down, for the end screen. */
   kills: [number, number, number];
+  /** Each side's general: the id of the regiment he rides with (-1 none), and when he last fell (game seconds). */
+  generals: [number, number, number];
+  generalFellAtS: [number, number, number];
   stepCount: number;
   /** The age the game began in (START_AGE); 1 (or absent, an older save) the middle ages. */
   startAge?: number;
@@ -130,6 +133,8 @@ export function createWorld(options: WorldOptions): World {
     keepShotCooldownS: [0, 0, 0],
     difficulty: options.difficulty,
     kills: [0, 0, 0],
+    generals: [-1, -1, -1],
+    generalFellAtS: [-1e9, -1e9, -1e9],
     stepCount: 0,
     startAge: 1,
   };
@@ -382,6 +387,7 @@ export function stepWorld(world: World, dtSeconds: number): void {
   stepMelee(world);
   stepMissiles(world, dtSeconds);
   stepMorale(world, dtSeconds);
+  stepGenerals(world);
   for (const town of world.towns) {
     if (town.keepHp <= 0 && !town.absent && world.winner === -1) {
       if (world.towns.length === 2) {

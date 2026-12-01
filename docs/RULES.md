@@ -135,7 +135,10 @@ obrażenia ×1.5, a cel traci morale o „wstrząs szarży” jednostki. Klin ja
 ## 9. Morale, ucieczka, zbiórka
 
 - **Górna granica morale** = morale jednostki + 8 za stopień − 10 bez kapitana − 25 przy głodzie −
-  15 bez żołdu + 6 z kaplicą (+2 na poziom).
+  15 bez żołdu + 6 z kaplicą (+2 na poziom) + 6 w promieniu 45 m od wodza.
+- **Wódz armii** jedzie z jednym oddziałem strony (gracz wybiera przyciskiem „Wódz tutaj”; inaczej, gdy strona ma
+  3 oddziały, dostaje go najsilniejszy, jazda najpierw); nad tym oddziałem większy sztandar. Gdy oddział wodza
+  ucieknie albo zginie, wszystkie oddziały strony tracą od razu 10 morale, a nowy wódz przychodzi po 2 min.
 - **Spada:** za każdego poległego 8.5 (dla oddziału 12 ludzi, proporcjonalnie dla innych), cios z boku
   0.5, od tyłu 1, strzała 0.6, kula armatnia 1.8, moździerz 6, szarża (wstrząs
   jednostki), śmierć kapitana 12, ucieczka sąsiedniego oddziału własnej strony w promieniu 35 m

@@ -36,6 +36,8 @@ export interface HudActions {
   togglePaused(plot: number): void;
   recruit(kind: UnitKind): void;
   rearm(regimentId: number, kind: UnitKind): void;
+  /** The side's general rides with this regiment. */
+  makeGeneral(regimentId: number): void;
   reinforce(regimentId: number): void;
   upgradeTransport(): void;
   /** Carriers' priority for a good: 1 high, 0 normal, −1 low. */
@@ -418,6 +420,9 @@ export class Hud {
         break;
       case 'recruit':
         this.actions.recruit(arg as UnitKind);
+        break;
+      case 'general':
+        this.actions.makeGeneral(Number(arg));
         break;
       case 'rearm': {
         const [id, kind] = arg.split(':');
@@ -874,6 +879,13 @@ export class Hud {
   }
 
   /** Re-arm buttons for one selected regiment: what it may become, and what that costs. */
+  /** The general: shown where he rides; elsewhere a button to give him this regiment. */
+  private generalHtml(world: World, r: Regiment): string {
+    if (r.side !== PLAYER || r.def.engine || r.def.defenceOnly) return '';
+    if ((world.generals?.[PLAYER] ?? -1) === r.id) return `<div class="status">⚑ ${T.generalHere}</div>`;
+    return `<div class="row"><button class="option" data-act="general" data-arg="${r.id}" data-tip="${T.makeGeneralTip}"><span class="name">⚑ ${T.makeGeneral}</span></button></div>`;
+  }
+
   private rearmHtml(world: World, r: Regiment): string {
     const town = world.towns[PLAYER];
     // The later ages' arms show once the keep has entered that age (the middle ages' always).
@@ -914,7 +926,7 @@ export class Hud {
     // One regiment chosen: what it may be re-armed as.
     if (selected.size === 1) {
       const only = world.regiments.find((r) => selected.has(r.id) && r.aliveMen > 0);
-      if (only) html += this.reinforceHtml(world, only) + this.rearmHtml(world, only);
+      if (only) html += this.generalHtml(world, only) + this.reinforceHtml(world, only) + this.rearmHtml(world, only);
     }
     return html;
   }

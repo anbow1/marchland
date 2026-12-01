@@ -1,4 +1,4 @@
-import { ARMY, CAPTAIN, COMBAT, ELEVATION, FATIGUE, FOOD, FORMATION, MORALE, PAY, TOWN, VETERANS, WALLS } from '../config.ts';
+import { ARMY, CAPTAIN, COMBAT, GENERAL, ELEVATION, FATIGUE, FOOD, FORMATION, MORALE, PAY, TOWN, VETERANS, WALLS } from '../config.ts';
 import { cathedralMorale, chapelMorale } from './economy.ts';
 import { buildingRadiusM, buildingStands, buildingX, buildingZ } from './movement.ts';
 import { assignSlots, captainOf, facingToward, forwardX, forwardZ, hasCaptain, isArcher, isEngaged, type Regiment, type Soldier, veteranRank } from './regiment.ts';
@@ -51,8 +51,59 @@ export function topMorale(world: World, r: Regiment): number {
     (town.starving ? FOOD.starvingMoralePenalty : 0) -
     (town.unpaid ? PAY.unpaidMoralePenalty : 0) +
     chapelMorale(town) +
-    cathedralMorale(town)
+    cathedralMorale(town) +
+    (nearGeneral(world, r) ? GENERAL.morale : 0)
   );
+}
+
+/** True when `r` is within GENERAL.auraM of its side's general (his own regiment included). */
+export function nearGeneral(world: World, r: Regiment): boolean {
+  const id = world.generals?.[r.side] ?? -1;
+  if (id < 0) return false;
+  const g = id === r.id ? r : world.regiments.find((q) => q.id === id);
+  if (!g || g.aliveMen === 0) return false;
+  return hypot2(g.centreX - r.centreX, g.centreZ - r.centreZ) <= GENERAL.auraM;
+}
+
+/** The strongest standing regiment of a side to give the general to (horse first, then by men and blows); -1 none. */
+function generalFor(world: World, side: Side): number {
+  let best = -1;
+  let bestScore = -1;
+  let count = 0;
+  for (const r of world.regiments) {
+    if (r.side !== side || r.aliveMen === 0 || r.state !== 'formed' || r.def.engine || r.def.defenceOnly) continue;
+    count++;
+    const score = (r.def.cavalry ? 1000 : 0) + r.aliveMen * r.def.hp;
+    if (score > bestScore) {
+      best = r.id;
+      bestScore = score;
+    }
+  }
+  return count >= GENERAL.minRegiments ? best : -1;
+}
+
+/**
+ * The generals, each step: one falls with his regiment (it breaks, or is cut down), shaking the whole side; a side
+ * without one is given one after GENERAL.newAfterS (the player's own choice stands while its regiment does).
+ */
+export function stepGenerals(world: World): void {
+  world.generals ??= [-1, -1, -1];
+  world.generalFellAtS ??= [-1e9, -1e9, -1e9];
+  for (const town of world.towns) {
+    const side = town.side;
+    const id = world.generals[side];
+    if (id >= 0) {
+      const g = world.regiments.find((q) => q.id === id);
+      if (g && g.aliveMen > 0 && g.state !== 'routing') continue;
+      world.generals[side] = -1;
+      world.generalFellAtS[side] = world.timeS;
+      for (const r of world.regiments) if (r.side === side && r.aliveMen > 0) r.morale -= GENERAL.fallShock;
+      world.events.push('generalFell', g?.centreX ?? 0, g?.centreZ ?? 0, side);
+      continue;
+    }
+    if (world.timeS - world.generalFellAtS[side] < GENERAL.newAfterS) continue;
+    world.generals[side] = generalFor(world, side);
+  }
 }
 
 export function wound(world: World, victim: Soldier, damage: number, bySide: Side, by: Regiment | null): void {

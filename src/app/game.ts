@@ -2,7 +2,7 @@ import { AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POI
 import { streetYaw } from '../sim/streets.ts';
 import { FixedLoop } from '../core/loop.ts';
 import { BenchRecorder, formatBench } from '../render/benchRecorder.ts';
-import { freeGateCells, wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost } from '../sim/commands.ts';
+import { freeGateCells, wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost, cmdMakeGeneral } from '../sim/commands.ts';
 import type { GameEvent } from '../sim/events.ts';
 import { type Formation, frontageM, type Regiment, type Stance } from '../sim/regiment.ts';
 import { cellX, cellZ, gateCells, roadCells, wallCellAt } from '../sim/nav.ts';
@@ -152,6 +152,7 @@ export class Game implements ControlTarget {
       togglePaused: (plot) => this.report(cmdTogglePaused(this.world, PLAYER, plot)),
       recruit: (kind) => this.report(cmdRecruit(this.world, PLAYER, kind)),
       rearm: (id, kind) => this.report(cmdRearm(this.world, id, kind)),
+      makeGeneral: (id) => this.report(cmdMakeGeneral(this.world, id)),
       reinforce: (id) => this.report(cmdReinforce(this.world, id)),
       upgradeTransport: () => this.report(cmdUpgradeTransport(this.world, PLAYER)),
       setPriority: (good, priority) => this.report(cmdPriority(this.world, PLAYER, good, priority)),
@@ -479,6 +480,10 @@ export class Game implements ControlTarget {
         break;
       case 'fed':
         if (mine) this.hud.toast(T.fed, 'good');
+        break;
+      case 'generalFell':
+        this.sound.play('hornLow', distanceM);
+        this.hud.toast(mine ? T.generalFell : T.enemyGeneralFell, mine ? 'bad' : 'good', [e.x, e.z]);
         break;
       case 'greatBuilt': {
         // News on every side: whose, and where (the toast's "show" takes the camera there).

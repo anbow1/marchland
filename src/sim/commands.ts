@@ -138,6 +138,16 @@ export function cmdFormation(world: World, regimentId: number, formation: Format
   return 'ok';
 }
 
+/** The side's general rides with this regiment from now on (a formed regiment of the side, not an engine nor the home guard). */
+export function cmdMakeGeneral(world: World, regimentId: number): CommandResult {
+  const r = commandable(world, regimentId);
+  if (typeof r === 'string') return r;
+  if (r.def.engine || r.def.defenceOnly || r.state !== 'formed') return 'notThisUnit';
+  world.generals ??= [-1, -1, -1];
+  world.generals[r.side] = r.id;
+  return 'ok';
+}
+
 /** A shield wall (only men who carry shields), a pike wall (only pikemen and landsknechts), or neither. */
 export function cmdStance(world: World, regimentId: number, stance: Stance): CommandResult {
   const r = commandable(world, regimentId);

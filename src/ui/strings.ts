@@ -27,6 +27,12 @@ interface Strings {
   barracksUpTo: string;
   keepRaised: string;
   /** A great building raised ({b} its name): by this town, or by an enemy. */
+  /** The army's general: where he rides, the button to move him, his fall (ours, theirs). */
+  generalHere: string;
+  makeGeneral: string;
+  makeGeneralTip: string;
+  generalFell: string;
+  enemyGeneralFell: string;
   greatBuiltMine: string;
   greatBuiltOther: string;
   /** A town entered a new age ({a} its name). */
@@ -440,6 +446,11 @@ const pl: Strings = {
   keepReach: 'zasięg budowy',
   barracksUpTo: 'koszary do poziomu',
   keepRaised: 'Zamek rozbudowany!',
+  generalHere: 'Wódz jedzie z tym oddziałem: +6 morale oddziałom do 45 m.',
+  makeGeneral: 'Wódz tutaj',
+  makeGeneralTip: 'Wódz armii jedzie z tym oddziałem: oddziały do 45 m od niego walczą z większym sercem. Gdy ten oddział ucieknie albo zginie, cała armia traci serce.',
+  generalFell: 'Wódz poległ! Cała armia traci serce.',
+  enemyGeneralFell: 'Wódz wroga poległ!',
   greatBuiltMine: 'Wzniesiono wielką budowlę: {b}!',
   greatBuiltOther: 'Wróg wznosi wielką budowlę: {b}',
   ageEnteredMine: 'Nowa epoka: {a}!',
@@ -922,6 +933,11 @@ const en: Strings = {
   keepReach: 'building reach',
   barracksUpTo: 'barracks up to level',
   keepRaised: 'The keep is raised!',
+  generalHere: 'The general rides with this regiment: +6 morale to regiments within 45 m.',
+  makeGeneral: 'General here',
+  makeGeneralTip: 'The army\'s general rides with this regiment: regiments within 45 m of him fight with more heart. Should it break or fall, the whole army loses heart.',
+  generalFell: 'The general has fallen! The whole army loses heart.',
+  enemyGeneralFell: 'The enemy\'s general has fallen!',
   greatBuiltMine: 'A great building raised: {b}!',
   greatBuiltOther: 'The enemy raises a great building: {b}',
   ageEnteredMine: 'A new age: {a}!',

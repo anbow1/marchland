@@ -761,8 +761,12 @@ export function pickFoe(world: World, side: Side): Side | null {
   let bestScore = Number.POSITIVE_INFINITY;
   for (const s of others) {
     const threat = near.get(s) ?? 0;
-    // Not both on the same one: a side another computer is already marching on counts as that much stronger.
-    const taken = world.ais.some((other) => other.side !== side && other.foe === s && other.mode !== 'gather') ? AI.sharedFoeMen : 0;
+    // Not both on the same one: a side another computer is already marching on counts as that much stronger. After
+    // AI.gangUpAfterS of a war of three with nobody fallen, the other way round: both fall on the weaker, or the
+    // three armies hold each other off for ever.
+    const marchedOn = world.ais.some((other) => other.side !== side && other.foe === s && other.mode !== 'gather');
+    const late = world.timeS >= AI.gangUpAfterS;
+    const taken = marchedOn ? (late ? -AI.sharedFoeMen : AI.sharedFoeMen) : 0;
     const score = threat > 0 ? -threat : (men.get(s) ?? 0) + taken + hypot2(townX(s) - townX(side), townZ(s) - townZ(side)) / 8;
     if (score < bestScore) {
       best = s;
