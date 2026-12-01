@@ -2,7 +2,7 @@ import { AI, AI_CHARACTERS, BUILDINGS, MARKET, type AiCharacter, AI_TUNING, DEFE
 import { squareAt } from './streets.ts';
 import { layTrack, pruneTracks, streetLaid, streetPlan, trackCells, trackFor } from './streetNet.ts';
 import { battleLineSpots, cmdAttackBuilding, cmdAttackRegiment, cmdBuild, cmdBuildStreet, streetCost, cmdTrade, cmdBuildGate, cmdBuildWall, cmdGarrison, cmdMove, cmdMoveGroup, cmdRearm, cmdRecruit, cmdReinforce, cmdStance, cmdUpgrade, cmdUpgradeKeep, cmdUpgradeTransport, lotPrice, missingMen, rearmCost, reinforceCost } from './commands.ts';
-import { barracksLevel, bestLevel, canAffordBuilding, eraOf, peopleFor, towerPlaces, type Town } from './economy.ts';
+import { barracksLevel, bestLevel, canAffordBuilding, canRecruit, eraOf, peopleFor, towerPlaces, trainingLevel, type Town } from './economy.ts';
 import { freePeople } from './people.ts';
 import { planSite } from './sitePlanner.ts';
 import { isArcher, isEngaged, type Regiment } from './regiment.ts';
@@ -10,7 +10,7 @@ import { facingToEnemy, frameX, frameZ, rallyX, rallyZ, SIDE_X, SIDE_Z, nearestF
 import { SIDE_COUNT } from './layout.ts';
 import { wallCells } from './nav.ts';
 import { type BuildingKind, COMPUTER, PLAYER, RESOURCE_IDS, type Side, type UnitKind, type ResourceId } from './types.ts';
-import { findRegiment, spawnRegiment, type World } from './world.ts';
+import { findRegiment, menAlive, spawnRegiment, type World } from './world.ts';
 import { hypot2 } from '../core/hypot.ts';
 
 // The computer player. It runs a town on the same economy and gives the same
@@ -273,6 +273,7 @@ function runTown(world: World, ai: AiState): void {
   if (sellSurplus(world, ai)) return;
   if (buyForKeep(world, ai)) return;
   if (buyForArms(world, ai)) return;
+  if (buyForGuns(world, ai)) return;
   extendStreets(world, ai);
   // The wall across the approach, once the keep stands at its second level and the stone is in: it costs no
   // gold and waits for nothing else.
@@ -387,6 +388,53 @@ function frontWallMiddle(side: Side): [number, number] {
   return [townX(side) + frameX(side, AI.wallForwardM, 0), townZ(side) + frameZ(side, AI.wallForwardM, 0)];
 }
 
+/** Guns are a support: at most one for every AI.regimentsPerGun other regiments (they eat the powder the muskets need). */
+function gunsAreFull(world: World, side: Side): boolean {
+  let guns = 0;
+  let regiments = 0;
+  for (const r of world.regiments) {
+    if (r.side !== side || r.aliveMen === 0 || r.def.defenceOnly) continue;
+    regiments++;
+    if (r.def.engine) guns++;
+  }
+  for (const order of world.towns[side].recruitQueue) if (UNITS[order.kind].engine) guns++;
+  return guns * AI.regimentsPerGun >= regiments - guns + 1;
+}
+
+/** The siege guns of each age, heaviest first: what breaks a keep (GUNS.keepFactor). */
+const SIEGE_GUNS: readonly (readonly UnitKind[])[] = [
+  ['mortar', 'cannon'],
+  ['culverins', 'falconets'],
+  ['fieldGuns', 'horseGuns'],
+];
+
+/** The heaviest siege gun of the town's age its foundry can cast now, stores apart; null without one. */
+function siegeGun(town: Town): UnitKind | null {
+  for (const kind of SIEGE_GUNS[eraOf(town) - 1] ?? []) if (trainingLevel(town, kind) >= UNITS[kind].barracksLevel) return kind;
+  return null;
+}
+
+/**
+ * A long war (AI.gangUpAfterS on): what the age's siege gun still lacks (iron above all, which the smithy and the
+ * armourer eat), bought at the market with gold to spare, so the computer brings guns to break the keeps.
+ */
+function buyForGuns(world: World, ai: AiState): boolean {
+  if (world.timeS < AI.gangUpAfterS || gunsAreFull(world, ai.side)) return false;
+  const town = world.towns[ai.side];
+  const kind = siegeGun(town);
+  if (!kind) return false;
+  const def = UNITS[kind];
+  const level = bestLevel(town, 'market');
+  const reserve = AI.upgradeReserveGold + def.goldCost;
+  for (const good of RESOURCE_IDS) {
+    const need = (def.equipment[good] ?? 0) * def.men;
+    if (need === 0 || good === 'gold' || town.stock[good] >= need) continue;
+    if (town.stock.gold - lotPrice(good, true, level) < reserve) return false;
+    return cmdTrade(world, ai.side, good, true) === 'ok';
+  }
+  return false;
+}
+
 function recruit(world: World, ai: AiState): void {
   const town = world.towns[ai.side];
   // Saving for the keep's second level (it opens the better barracks): no new regiments while the gold for
@@ -405,11 +453,13 @@ function recruit(world: World, ai: AiState): void {
       if (town.stock.gold < gold + AI.keepSavingMarginGold) return;
     }
   }
-  // Guns are a support: at most one for every AI.regimentsPerGun other regiments (they eat the powder the muskets need).
-  let guns = 0;
-  for (const r of world.regiments) if (r.side === ai.side && r.aliveMen > 0 && r.def.engine) guns++;
-  for (const order of town.recruitQueue) if (UNITS[order.kind].engine) guns++;
-  const gunsFull = guns * AI.regimentsPerGun >= regiments - guns + 1;
+  const gunsFull = gunsAreFull(world, ai.side);
+  // A long war: the age's siege gun first, as soon as it can be raised (buyForGuns buys what it lacks).
+  const siege = world.timeS >= AI.gangUpAfterS && !gunsFull ? siegeGun(town) : null;
+  if (siege && canRecruit(town, siege, menAlive(world, ai.side)) === 'ok' && freePeople(world, ai.side) - peopleFor(siege) >= 0 && cmdRecruit(world, ai.side, siege) === 'ok') {
+    ai.sinceRecruitS = 0;
+    return;
+  }
   // Men are not called up while the town would be left without hands to carry for its workshops.
   let buildings = 0;
   for (const b of world.towns[ai.side].plots) if (b) buildings++;
