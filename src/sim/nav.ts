@@ -15,6 +15,8 @@ const CELLS = N * N;
 const COST_ROAD = 1 / ROADS.roadSpeedFactor;
 const COST_OPEN = 1 / ROADS.openSpeedFactor;
 const COST_FOREST = 1 / ROADS.forestSpeedFactor;
+/** A regiment's way search leans this much towards the goal (weighted A*): a way a little longer, found far sooner. */
+const ROUTE_GREED = 1.3;
 
 // The land itself never changes: forest, and water or sheer rock, per cell, worked out once.
 const FOREST = new Uint8Array(CELLS);
@@ -466,10 +468,13 @@ export function findPath(nav: Nav, sx: number, sz: number, tx: number, tz: numbe
       gScore[next] = g;
       stamp[next] = generation;
       cameFrom[next] = cell;
-      // Octile distance at the price of the best ground there is: never more than the true cost.
+      // Octile distance at the price of the best ground there is: never more than the true cost. A regiment's way
+      // (passSide set) is priced as open ground and a little over: it crosses fields, not streets, and at the price of
+      // a road the search spread over the whole map and gave up past 300 m (ROADS.maxCellsPerSearch), so guns sent
+      // at a keep 450 m off went straight and stood at the first wall for the rest of the game.
       const ax = Math.abs(nx - goalX);
       const az = Math.abs(nz - goalZ);
-      heapPush(next, g + (Math.max(ax, az) + (Math.SQRT2 - 1) * Math.min(ax, az)) * COST_ROAD);
+      heapPush(next, g + (Math.max(ax, az) + (Math.SQRT2 - 1) * Math.min(ax, az)) * (passSide >= 0 ? COST_OPEN * ROUTE_GREED : COST_ROAD));
     }
   }
   nav.budget -= looked;

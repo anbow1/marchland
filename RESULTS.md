@@ -82,7 +82,11 @@ jeszcze nie mierzyłem.
       epoki (moździerz/armata, kolubryna/falkonet, działo polowe/konne), i werbuje je pierwsze, gdy jest na nie
       miejsce (`buyForGuns`, `siegeGun`). Powtórka od 75. min: każdy komputer ma 2–3 armaty i wysyła je na zamek;
     - ale armaty szły 0,32 m/s zamiast 0,9: obsługa stoi 2–3 m od miejsc, więc działało spowolnienie szyku, i fala
-      wracała, zanim dojechały 450 m. Działo nie zwalnia już przez obsługę; pomiar: w toku.
+      wracała, zanim dojechały 450 m. Działo nie zwalnia już przez obsługę;
+    - mimo to armaty stały przez 30 min przy pierwszym murze: wyszukiwanie drogi oddziału poddawało się powyżej
+      ok. 300 m (limit 12 000 komórek, bo heurystyka liczyła odległość po cenie drogi), więc działa jechały na wprost.
+      Teraz droga oddziału liczona jest po cenie otwartego terenu × 1,3 (ważone A*): trasy na 450 m po 600–1400
+      komórkach, 1–9 ms; pomiar partiami: w toku.
 
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 
