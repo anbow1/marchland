@@ -40,7 +40,12 @@ jeszcze nie mierzyłem.
     - dwaj komputerowie idący na słabszego przychodzą po kolei, nie razem.
   - Druga poprawka (`AI.joinWithRegiments`): po godzinie wojny we trzech komputer, którego cel szturmuje właśnie
     inny, rusza od razu z tym, co ma (co najmniej 3 oddziały). W `tools/ageGame.ts` miasto gracza jest zwykłym
-    komputerem w `world.ais`, więc inni widzą, dokąd idą jego fale. Pełne partie z tą zmianą: w toku.
+    komputerem w `world.ais`, więc inni widzą, dokąd idą jego fale.
+  - Z tą zmianą w obu partiach epoki 1 jedno miasto pada (w 70. i 115. minucie), ale pozostałe dwa stoją do 240. minuty:
+    pojedynek równych komputerów z murami, wieżami i zamkiem strzelającym co 0,4 s wygrywa obrona, a złoto rośnie
+    do 2–6 tys.
+  - Trzecia poprawka (`AI.strikeWhenFoeShare`): po godzinie wojny komputer rusza od razu (co najmniej 3 oddziały),
+    gdy wróg ma pod bronią mniej niż 60 % jego ludzi w domu — uderza, zanim tamten odbuduje szeregi. Pomiar: w toku.
 
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 

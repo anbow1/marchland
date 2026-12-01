@@ -10,7 +10,7 @@ import { facingToEnemy, frameX, frameZ, rallyX, rallyZ, SIDE_X, SIDE_Z, nearestF
 import { SIDE_COUNT } from './layout.ts';
 import { wallCells } from './nav.ts';
 import { type BuildingKind, COMPUTER, PLAYER, RESOURCE_IDS, type Side, type UnitKind, type ResourceId } from './types.ts';
-import { findRegiment, spawnRegiment, type World } from './world.ts';
+import { findRegiment, menAlive, spawnRegiment, type World } from './world.ts';
 import { hypot2 } from '../core/hypot.ts';
 
 // The computer player. It runs a town on the same economy and gives the same
@@ -838,7 +838,9 @@ function command(world: World, ai: AiState): void {
     // A war of three grown old: another computer is storming this foe now, so go at once with what there is
     // (two waves one after another are beaten one at a time; together they take the town).
     const joining = world.timeS >= AI.gangUpAfterS && marching >= AI.joinWithRegiments && world.ais.some((other) => other.side !== side && other.foe === foe && other.mode === 'assault');
-    if (threatened || marching === 0 || (homeMen < needMen && !joining && !(ai.sinceWaveS >= tuning.waveTimeoutS * character.waveWait && marching >= 2))) return;
+    // A long war, and the foe has bled (his wave broken on our walls or in the field): strike before he has filled his ranks again.
+    const opening = world.timeS >= AI.gangUpAfterS && marching >= AI.joinWithRegiments && menAlive(world, foe) < homeMen * AI.strikeWhenFoeShare;
+    if (threatened || marching === 0 || (homeMen < needMen && !joining && !opening && !(ai.sinceWaveS >= tuning.waveTimeoutS * character.waveWait && marching >= 2))) return;
     ai.mode = 'stage';
     ai.stageS = 0;
     ai.waveIds = home.filter((r) => !r.def.defenceOnly).map((r) => r.id);
