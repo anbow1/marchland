@@ -5,6 +5,26 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-01 · Menu na telefonie, budynki z daleka, misja 6, pomiary
+
+- **Menu na niskim ekranie** (telefon poziomo, do 520 px wysokości; zrzut 860 × 390, dotyk):
+  - górny pasek w jednym wierszu: zasoby przewijają się w bok, przyciski zostają po prawej;
+  - dolny panel najwyżej 34 % wysokości; przyciski budowy w jednym przewijanym rzędzie, jednowierszowe;
+  - podpowiedź w jednej małej linii;
+  - przycisk **▾** zwija panel do karty ▴ (zapamiętane w przeglądarce); nowe zaznaczenie otwiera go sam.
+- **Budynki z daleka** (`tools/blender/far.py`, `townView.ts`): 108 plików `*_far.glb` (22 % trójkątów, najmniej 300,
+  razem 3,3 MB); od 160 m od kamery budynek rysuje cieńszą bryłę, z powrotem przy 148 m (bez migotania na granicy).
+- **Misja 6 — Bastion** (epoka 2): twierdza z misji 5 z murami 3 × twardszymi, muszkieterami na wieżach,
+  kirasjerami w gwardii; gracz z miastem epoki 2 i 2 kolubrynami, 2 falkonetami ([CAMPAIGN.md](docs/CAMPAIGN.md)).
+  Test przechodzi; bilansu botem jeszcze nie ma.
+- **Symulacja partii 3 × komputer** (Trzech panów, `tools/ageGame.ts`): średnio 2,96–3,68 ms na krok, najgorszy krok
+  26–43 ms (kontener zajęty innymi partiami). Cel ≤ 4 ms spełniony.
+- **Wczytywanie** (`tools/measure/load.mjs`, WebGPU na SwiftShaderze, zajęty procesor): 189 potoków, 229 modułów
+  shaderów, 103,6 MB tekstur na GPU (w tym 80 MB skompresowanych blokowo), 67,1 MB w renderze; gotowe po 46,3 s,
+  GPU bez pracy po 55,1 s. Sekundy tylko do porównań na tej maszynie.
+- **Trzech panów do końca — jeszcze nie:** w partiach 125–165 min żadne miasto nie padło. Diagnoza: fale stoją
+  w „szturmie” przy murach wroga po 25+ minut, a jego zamek nie traci życia — komputer nie robi wyłomów. Następny krok.
+
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 
 - **Benchmark** (menu pauzy → „Test wydajności”, albo `?bench`):

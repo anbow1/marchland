@@ -950,6 +950,25 @@ export const CAMPAIGN = {
   breachStarS: 600,
   /** Lost when the player has had no regiment at all for this long. */
   noArmyLostS: 60,
+  /**
+   * Mission 6, the bastion: the fortress of mission 5 in the second age. Its walls are faced for guns (`wallHpFactor`
+   * times the player's), musketeers man its towers; who holds it, sallies and guards; his relief; the player's
+   * siege train, army, keep level and stock (the age's workshops stand: gunsmith, powder mill, market).
+   */
+  bastion: {
+    wallHpFactor: 3,
+    towerMen: 3,
+    towerKind: 'musketeers',
+    garrison: ['musketeers', 'pikemen', 'musketeers', 'landsknechts'],
+    sally: ['cuirassiers', 'dragoons'],
+    guard: ['cuirassiers', 'cuirassiers'],
+    recruits: ['musketeers', 'pikemen', 'musketeers'],
+    relief: ['cuirassiers', 'musketeers', 'dragoons'],
+    siegeTrain: ['culverins', 'culverins', 'falconets', 'falconets'],
+    army: ['musketeers', 'musketeers', 'musketeers', 'pikemen', 'landsknechts', 'cuirassiers', 'cuirassiers', 'dragoons'],
+    keepLevel: 4,
+    stock: { gold: 2500, planks: 200, wood: 300, stone: 300, iron: 80, bread: 300, musket: 48, powder: 160, leatherArmor: 24 },
+  },
 } as const;
 
 export const DEFENCE = {

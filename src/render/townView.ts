@@ -50,6 +50,10 @@ const LEVEL_SIZE = [0.88, 0.95, 1, 1.05, 1.1];
 /** How far behind the host's first rank the camp's ring stands (its middle), m. */
 const CAMP_BEHIND_M = 48;
 
+/** Beyond this distance from the camera a building is drawn from its thinned body (and back within it less the margin). */
+const FAR_FROM_M = 160;
+const FAR_HYSTERESIS_M = 12;
+
 /** The middle of the camp's ring: behind the host at (campX, campZ), away from the player's town. */
 export function campCentre(campX: number, campZ: number): [number, number] {
   const f = facingToEnemy(COMPUTER);
@@ -76,6 +80,12 @@ export class TownView {
   private readonly ghost: Mesh;
   /** Models from Blender by kind, level and side; empty until loadModels() has run. */
   private readonly models = new Map<string, SurfaceModel>();
+  /** The buildings seen from afar (tools/blender/far.py): thinned bodies by kind, level (with 'b' for a second look) and side. */
+  private readonly farModels = new Map<string, BufferGeometry>();
+  /** Their level-3 scenes, to dress for the later ages when first needed. */
+  private readonly farScenes = new Map<string, Object3D>();
+  /** Where the camera stands (set each frame by the world view): buildings beyond FAR_FROM_M of it are drawn thinned. */
+  private readonly viewer = new Vector3();
   /** The later ages' fronts (levels 4 and 5: machines and street furniture before the door), by kind and level. */
   private readonly fronts = new Map<string, Object3D>();
   /** The level-3 models as loaded, to dress them for the later ages (levels 4 and 5) when first needed. */
@@ -239,7 +249,7 @@ export class TownView {
       console.warn(`[models] no index at ${base}buildings/index.json (${response.status}): buildings keep their shapes from code`);
       return 0;
     }
-    const index = (await response.json()) as Record<string, { file: string; front?: boolean }>;
+    const index = (await response.json()) as Record<string, { file: string; front?: boolean; far?: string }>;
     const loader = new GLTFLoader();
     // Several levels may share one file (tools/blender/convert.py's one_file): fetched and parsed once.
     const files = new Map<string, ReturnType<GLTFLoader['loadAsync']>>();
@@ -307,6 +317,11 @@ export class TownView {
         const era = n >= 4 ? n - 2 : 1;
         for (const side of SIDES) this.models.set(`${kind}:${level}:${side}`, surfaceModel(gltf.scene, this.lib, TEAM_HEX[side], era));
         if (n === 3) this.scenes.set(second ? `${kind}b` : kind, gltf.scene);
+        if (entry.far) {
+          const far = await load(entry.far);
+          for (const side of SIDES) this.farModels.set(`${kind}:${level}:${side}`, surfaceModel(far.scene, this.lib, TEAM_HEX[side], era).body);
+          if (n === 3) this.farScenes.set(second ? `${kind}b` : kind, far.scene);
+        }
       } catch (error) {
         console.warn(`[models] ${entry.file} did not load: ${String(error)}`);
       }
@@ -392,6 +407,33 @@ export class TownView {
       this.cache.set(key, g);
     }
     return g;
+  }
+
+  /**
+   * The thinned body of a building for the far view, or null where there is none: as loaded for levels 1–3; for 4 and 5
+   * the level-3 one in the age's surfaces with the age's front joined (made the first time it is asked for).
+   */
+  private farGeometry(kind: BuildingKind, level: number, side: Side, second: boolean): BufferGeometry | null {
+    const look = second && this.farModels.has(`${kind}:${Math.min(level, 3)}b:${side}`) ? 'b' : '';
+    const key = `${kind}:${level}${look}:${side}`;
+    const known = this.farModels.get(key);
+    if (known || level <= 3) return known ?? null;
+    const scene = this.farScenes.get(`${kind}${look}`);
+    if (!scene) return null;
+    const parts = [surfaceModel(scene, this.lib, TEAM_HEX[side], level - 2).body];
+    const frontScene = this.fronts.get(`${kind}:${level}`);
+    if (frontScene) parts.push(surfaceModel(frontScene, this.lib, TEAM_HEX[side], level - 2).body);
+    const body = parts.length > 1 ? mergeGeometries(parts) : parts[0];
+    if (!body) return null;
+    body.computeBoundingBox();
+    body.computeBoundingSphere();
+    this.farModels.set(key, body);
+    return body;
+  }
+
+  /** The camera's place, each frame before update(): it decides which buildings are drawn thinned. */
+  setViewer(x: number, y: number, z: number): void {
+    this.viewer.set(x, y, z);
   }
 
   /** Makes every geometry the player can call up, so the first click on a building does not hitch. */
@@ -485,6 +527,9 @@ export class TownView {
           mover.userData['part'] = false;
           if (b) {
             mesh.geometry = this.geometry(b.kind, b.level, side, secondLook(b));
+            mesh.userData['near'] = mesh.geometry;
+            mesh.userData['far'] = this.farGeometry(b.kind, b.level, side, secondLook(b));
+            mesh.userData['isFar'] = false;
             const box = mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox);
             mesh.userData['height'] = box ? box.max.y : 4;
             ((this.scaffolds[side] as Mesh[])[slot] as Mesh).geometry = this.scaffoldGeometry(body(mesh.geometry));
@@ -519,6 +564,17 @@ export class TownView {
           if (mover.visible && b.cycleStarted && b.workRate > 0 && b.constructionLeftS <= 0) mover.rotation.z += frameSeconds * SAIL_TURN_RAD_S * b.workRate;
           const built = b.constructionLeftS > 0 && b.constructionTotalS > 0 ? 1 - b.constructionLeftS / b.constructionTotalS : 1;
           const site = built < 1;
+          // From afar the thinned body (not for a site or a ruin: they are cut by height, and the near model holds the cut).
+          const far = mesh.userData['far'] as BufferGeometry | null;
+          if (far) {
+            const d = Math.hypot(b.x - this.viewer.x, b.z - this.viewer.z, (mesh.position.y - this.viewer.y) * 0.5);
+            const wasFar = mesh.userData['isFar'] === true;
+            const wantFar = !site && !b.ruin && (wasFar ? d > FAR_FROM_M - FAR_HYSTERESIS_M : d > FAR_FROM_M);
+            if (wantFar !== wasFar) {
+              mesh.geometry = wantFar ? far : (mesh.userData['near'] as BufferGeometry);
+              mesh.userData['isFar'] = wantFar;
+            }
+          }
           const scaffold = (this.scaffolds[side] as Mesh[])[slot] as Mesh;
           if (b.ruin) {
             // Burnt out: the walls broken off at under half their height, black with soot; no roof, no sails.

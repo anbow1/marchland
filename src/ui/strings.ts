@@ -240,6 +240,8 @@ interface Strings {
   fireOnOrder: string;
   formationTips: { wedge: string; loose: string; shields: string; pikeWall: string; fire: string };
   saveGame: string;
+  /** The button that folds the bottom panel down (and opens it). */
+  foldPanel: string;
   /** The benchmark button and its sheet; copy the table. */
   benchmark: string;
   copy: string;
@@ -495,6 +497,11 @@ const pl: Strings = {
       briefing:
         'Czas zakończyć tę wojnę pod murami jego zamku. Twierdza stoi na płaskowyżu: dwa pierścienie murów dwa razy twardszych od Twoich, 12 wież z kusznikami, brama zewnętrzna od Twojej strony, wewnętrzna z boku. Między murami stoi załoga, przy bramie oddział wypadowy, a na dziedzińcu przed donżonem gwardia pana zamku: dwa oddziały ciężkiej jazdy. Masz armię z poprzedniej misji, dwa działa i dwa moździerze oraz koszary z ludwisarnią w obozie. Moździerze robią wyłomy w murach, działa łamią bramy. Gdy działa podejdą pod bramę, wyjdzie wypad, a w 15. minucie od tyłu nadejdzie odsiecz. Wygrana: gwardia na dziedzińcu rozbita. Przegrana: padnie obóz albo przez minutę nie masz żadnego oddziału. Druga gwiazdka: wyłom w ciągu 10 minut i żadne działo nie stracone.',
     },
+    {
+      title: 'Bastion',
+      briefing:
+        'Lata później, w nowej epoce: jego syn odbudował twierdzę na płaskowyżu po nowemu — mury obłożone ziemią pod działa, trzy razy twardsze od Twoich, na wieżach muszkieterowie, w obu dziedzińcach muszkieterowie i pikinierzy, przy bramie kirasjerzy i dragoni gotowi do wypadu na Twoje działa, w wewnętrznym dziedzińcu jego gwardia kirasjerów. Masz miasto epoki 2: rusznikarnię, prochownię, targ, koszary i ludwisarnię na poziomie 4, muszkiety i proch w składzie, a pod miastem dwie kolubryny i dwa falkonety. Zrób wyłom, wejdź przez dwa pierścienie i rozbij gwardię w wewnętrznym dziedzińcu. Po 15 minutach przychodzi mu odsiecz z tyłu. Druga gwiazdka: wyłom w 10 minut i żadne działo nie stracone.',
+    },
   ],
   campaignTitle: 'Kampania',
   missionLabel: 'Misja',
@@ -689,6 +696,7 @@ const pl: Strings = {
     fire: 'Dowolne: strzelcy sami wybierają cel w zasięgu. Na rozkaz: tylko w to, na co ich poślesz.',
   },
   saveGame: 'Zapisz grę',
+  foldPanel: 'Zwiń / rozwiń panel (więcej mapy)',
   benchmark: 'Test wydajności',
   copy: 'Kopiuj',
   loadGame: 'Wczytaj grę',
@@ -982,6 +990,11 @@ const en: Strings = {
       briefing:
         'Time to end this war under the walls of his castle. The fortress stands on a plateau: two rings of walls twice as hard as yours, 12 towers manned by crossbowmen, the outer gate on your side, the inner on a flank. A garrison stands between the walls, a sally party by the gate, and before the donjon the lord\'s guard: two regiments of heavy horse. You have the army of the last mission, two guns and two mortars, and barracks and a gun foundry in your camp. Mortars breach walls, guns break gates. When your guns come near the gate a sally comes out, and in the 15th minute his relief comes at your back. Won when the guard in the yard is broken. Lost when the camp falls or you have had no regiment for a minute. Second star: a breach within 10 minutes and no gun lost.',
     },
+    {
+      title: 'The bastion',
+      briefing:
+        'Years later, in a new age: his son has rebuilt the fortress on the plateau in the new way — walls banked with earth against guns, three times as hard as yours, musketeers on the towers, musketeers and pikes in both yards, cuirassiers and dragoons at the gate ready to sally at your guns, his guard of cuirassiers in the inner yard. Your town is of the second age: a gunsmith, a powder mill, a market, barracks and a gun foundry at level 4, muskets and powder in store, and two culverins and two falconets by the town. Make a breach, come through both rings and break the guard in the inner yard. After 15 minutes his relief comes from behind. Second star: a breach within 10 minutes and no gun lost.',
+    },
   ],
   campaignTitle: 'Campaign',
   missionLabel: 'Mission',
@@ -1176,6 +1189,7 @@ const en: Strings = {
     fire: 'At will: the shooters pick targets in range. On order: only what you send them against.',
   },
   saveGame: 'Save game',
+  foldPanel: 'Fold / unfold the panel (more of the map)',
   benchmark: 'Benchmark',
   copy: 'Copy',
   loadGame: 'Load game',

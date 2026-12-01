@@ -133,6 +133,23 @@ Zasada: kampania nie dokłada nowych jednostek, budynków ani grafiki. Dokłada 
   albo stracony obóz z koszarami.
 - **Gwiazdka:** wyłom zrobiony w mniej niż 10 minut, bez utraty dział.
 
+### Misja 6 — Bastion
+
+> **Stan (1.12):** grywalna na układzie *Twierdza*, w epoce 2. Test w `tests/campaign.test.ts` (na
+> `MARCHLAND_MAP=fortress`). Bilansu botem jeszcze nie mierzyłem.
+
+*Lata później, w nowej epoce: jego syn odbudował twierdzę po nowemu.*
+
+- **Twierdza** ta sama co w misji 5 (`CAMPAIGN.bastion`), ale:
+  - mury obłożone ziemią pod działa: 3 × twardsze od zwykłych (w misji 5 — 2 ×);
+  - na każdej wieży 3 muszkieterów zamiast 2 kuszników;
+  - między murami muszkieterowie, pikinierzy i lancknechci; wypad: kirasjerzy i dragoni; gwardia: 2 oddziały kirasjerów;
+  - jego koszary wystawiają muszkieterów i pikinierów; odsiecz w 15. minucie: kirasjerzy, muszkieterowie, dragoni.
+- **Gracz** ma miasto epoki 2: zamek na poziomie 4, rusznikarnię, prochownię i targ, koszary i ludwisarnię na
+  poziomie 4; w składzie m.in. 2500 złota, 48 muszkietów i 160 prochu. Pod miastem 2 kolubryny i 2 falkonety.
+  Armia z misji 5, a bez niej: 3 × muszkieterowie, pikinierzy, lancknechci, 2 × kirasjerzy, dragoni.
+- **Wygrana, przegrana i gwiazdki** jak w misji 5: gwardia rozbita; wyłom w 10 minut bez straty działa.
+
 ## 2. Ciągłość między misjami
 
 - **Wojsko przechodzi dalej:** do 8 oddziałów (rodzaj, liczba ludzi, stopień weteranów) z końca misji
@@ -200,3 +217,4 @@ Oba układy przydadzą się też w potyczce, więc menu „Mapa” urośnie z tr
 | Misja 3 (osada: wieś w środku *Doliny*, 5 oddziałów i wieża z kusznikami, odsiecz w 12. minucie) | ✔ grywalna |
 | Misja 4 (osada Twoja, 6 ruin do odbudowy za pół ceny, cel: 160 ludzi w 10 oddziałach i zamek 3, trzy zagony) | ✔ grywalna |
 | Misja 5 (układ *Twierdza*, mury scenariuszem, wypady, odsiecz) | ✔ grywalna: płaskowyż, dwa pierścienie murów gry (12 wież, 2 bramy), donżon wycięty z `fortress_1.glb` |
+| Misja 6 (*Bastion*: twierdza w epoce 2, muszkiety, kolubryny, mury 3 ×) | ✔ grywalna; bilans niezmierzony |

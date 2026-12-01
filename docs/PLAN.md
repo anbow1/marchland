@@ -15,7 +15,7 @@ Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](..
 | M5 — przeciwnik i tryby (charaktery, kontry, Obrona, samouczek) | ✔ |
 | M6 — telefon i wydanie (KTX2, ustawienia, zapis, PWA, Windows) | ✔ poza przyciskiem Benchmark (§3.4) i pomiarem na telefonie (W3) |
 | M7 — epoki | zasady ✔, pojedynki i epoka na start ✔; wszystkie jednostki epok z modeli ✔; przodek i pole ostrzału dział ✔; **budynki epok — czekają** |
-| Kampania — pięć misji | ✔ grywalne ([CAMPAIGN.md](CAMPAIGN.md)); drobiazgi w §3.5 |
+| Kampania — sześć misji | ✔ grywalne ([CAMPAIGN.md](CAMPAIGN.md)); drobiazgi w §3.5 |
 | Miasto — szachownica, ulice od skrzyżowania do skrzyżowania, polne drogi, ulice gracza na później | ✔ |
 
 ## 2. Czeka na właściciela projektu
@@ -53,20 +53,20 @@ CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic
 ### 3.3 Obraz
 
 1. ~~Cienie kontaktowe pod budynkami; gęstsza trawa z bliska~~ — zrobione 27.11.
-2. ~~Dwa wyglądy chaty na poziom~~ — zrobione 1.12; zostały poziomy szczegółów z daleka.
+2. ~~Dwa wyglądy chaty na poziom; poziomy szczegółów z daleka~~ — zrobione 1.12 (`*_far.glb`, od 160 m).
 3. ~~Ulice: krawężnik, wydeptany środek, płynniejsze skosy~~ — zrobione 1.12.
 
 ### 3.4 Wydajność
 
 1. ~~Przycisk Benchmark~~ — zrobione 1.12: menu pauzy „Test wydajności” i `?bench` ([ROUTINE.md R8](ROUTINE.md)); do pomiaru na telefonie (W5).
-2. Profil partii 3 × komputer na Trzech panach po 60 minutach (cel ≤ 4 ms symulacji na krok).
-3. Pomiar wczytywania i pamięci z nowymi modelami epok.
+2. ~~Profil partii 3 × komputer na Trzech panach~~ — zmierzone 1.12: średnio 3,0–3,7 ms symulacji na krok (cel ≤ 4 ms).
+3. ~~Pomiar wczytywania i pamięci z nowymi modelami epok~~ — zmierzone 1.12 (RESULTS).
 
 ### 3.5 Kampania
 
 1. ~~Misja 2: palisada i namioty obozu~~ — zrobione 1.12 (także w misji 1).
 2. ~~Kapitan całej armii~~ — zrobione 1.12: wódz z aurą morale i wstrząsem przy upadku.
-3. Misja 6 w epoce 2 (oblężenie z armatami i muszkietami).
+3. ~~Misja 6 w epoce 2~~ — zrobione 1.12: *Bastion* ([CAMPAIGN.md](CAMPAIGN.md)); bilans botem jeszcze niezmierzony.
 
 ## 4. Proponowana kolejność
 

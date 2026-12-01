@@ -283,3 +283,31 @@ pre.bench {
   padding: 8px;
   border-radius: 6px;
 }
+
+/* The goods' strip and the game's buttons: on a short screen the strip scrolls sideways in one line, the buttons
+   stay in view at the right. */
+.resStrip { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-width: 0; }
+
+/* The bottom panel folds down to its button (more of the map); it opens again on a new selection. */
+.panelBox { position: relative; }
+button.fold { position: absolute; top: -1px; right: -1px; z-index: 2; width: 30px; height: 24px; padding: 0; background: #2a2c22; border: 1px solid #5d5843; border-radius: 0 3px 0 3px; color: #e8dcb4; font-size: 14px; line-height: 20px; }
+.panelBox.folded { flex: none; width: 46px; height: 26px; padding: 0; }
+.panelBox.folded .panel, .panelBox.folded .tip { display: none; }
+.panelBox.folded button.fold { position: static; width: 100%; height: 100%; border-radius: 3px; }
+
+/* A phone on its side: one line of goods, the build list in one sideways-scrolling row of one-line buttons, the panel
+   at most a third of the screen, the hint in one short line. */
+@media (max-height: 520px) {
+  .topbar { flex-wrap: nowrap; padding: 3px 6px; gap: 6px; }
+  .resStrip { flex: 1 1 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .resStrip::-webkit-scrollbar { display: none; }
+  .resStrip .chips { flex-wrap: nowrap; }
+  .chips.right { flex: none; flex-wrap: nowrap; }
+  .chip { font-size: 11px; padding: 0 4px; }
+  .chip i { width: 15px; height: 15px; }
+  .panel { max-height: 34vh; }
+  .panel .row.wrap { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+  .panel .option { flex-direction: row; align-items: center; gap: 6px; flex: none; min-width: 0; padding: 2px 6px; }
+  .tip { margin-top: 2px; padding-top: 2px; font-size: 11px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panelBox { padding: 4px 6px; padding-right: 34px; }
+}

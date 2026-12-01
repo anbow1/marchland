@@ -3,7 +3,7 @@ import { layTrack, streetPlan, trackFor } from './streetNet.ts';
 import { hypot2 } from '../core/hypot.ts';
 import { adjustStances, fight } from './ai.ts';
 import { cmdAttackRegiment, cmdBuild, cmdBuildRoad, cmdBuildStreet, cmdMove, wallCellsFor } from './commands.ts';
-import { isBuilt, startBuilding } from './economy.ts';
+import { isBuilt, keepRules, startBuilding } from './economy.ts';
 import { cellX, cellZ, gateCells, layGate, layWall, stampBuilding } from './nav.ts';
 import { fortressFrame, fortressPoint, INNER, insideRing, OUTER, ringCorners } from './fortress.ts';
 import type { Point } from './points.ts';
@@ -36,7 +36,16 @@ export const MISSIONS: readonly MissionDef[] = [
   { n: 3, layout: 'valley', start: 1, ready: true },
   { n: 4, layout: 'valley', start: 1, ready: true },
   { n: 5, layout: 'fortress', start: 0, ready: true },
+  { n: 6, layout: 'fortress', start: 0, ready: true },
 ];
+
+/** The fortress's people and walls by mission: 5 the middle ages', 6 the bastion of the second age. */
+function fortressArms(mission: number) {
+  const B = CAMPAIGN.bastion;
+  return mission === 6
+    ? { wallHpFactor: B.wallHpFactor, towerMen: B.towerMen, towerKind: B.towerKind as UnitKind, garrison: B.garrison, sally: B.sally, guard: B.guard, recruits: B.recruits, relief: B.relief }
+    : { wallHpFactor: CAMPAIGN.fortress.wallHpFactor, towerMen: CAMPAIGN.fortress.towerCrossbowmen, towerKind: 'crossbowmen' as UnitKind, garrison: CAMPAIGN.fortressGarrison, sally: CAMPAIGN.sally, guard: CAMPAIGN.guard, recruits: CAMPAIGN.fortressRecruits, relief: CAMPAIGN.fortressRelief };
+}
 
 /** A regiment carried from one mission to the next. */
 export interface CarriedRegiment {
@@ -210,7 +219,7 @@ export function settlement(world: World): Point {
 }
 
 /** A watchtower of `side` put up by the scenario at (x, z) (or the nearest open ground), built and manned by crossbowmen. */
-function scenarioTower(world: World, side: Side, x: number, z: number, crossbowmen: number, exact = false): void {
+function scenarioTower(world: World, side: Side, x: number, z: number, crossbowmen: number, exact = false, kind: UnitKind = 'crossbowmen'): void {
   let px = x;
   let pz = z;
   for (let k = 0; k < 24 && !exact && isImpassable(px, pz); k++) {
@@ -229,23 +238,23 @@ function scenarioTower(world: World, side: Side, x: number, z: number, crossbowm
   b.matDelivered = b.matTotal;
   b.matWaiting.wood = b.matWaiting.stone = b.matWaiting.planks = 0;
   b.garrison = crossbowmen;
-  b.garrisonKind = 'crossbowmen';
+  b.garrisonKind = kind;
 }
 
 const fortCells: number[] = [];
 
 /** A wall of the fortress from one point to another, `factor` times as hard to break as the player's. */
-function fortressWall(world: World, from: [number, number], to: [number, number]): void {
+function fortressWall(world: World, from: [number, number], to: [number, number], factor: number): void {
   wallCellsFor(world, COMPUTER, from[0], from[1], to[0], to[1], fortCells);
-  layWall(world.nav, fortCells, COMPUTER, from[0], from[1], to[0], to[1], WALLS.hp * CAMPAIGN.fortress.wallHpFactor);
+  layWall(world.nav, fortCells, COMPUTER, from[0], from[1], to[0], to[1], WALLS.hp * factor);
 }
 
 /** A gate into the fortress's wall at a point (its stretch must be straight there). */
-function fortressGate(world: World, at: [number, number]): void {
+function fortressGate(world: World, at: [number, number], factor: number): void {
   if (gateCells(world.nav, at[0], at[1], COMPUTER, GATE.cells, fortCells) < GATE.cells) throw new Error(`no straight wall for the fortress's gate at ${at[0].toFixed(0)}, ${at[1].toFixed(0)}`);
   const middle = fortCells[(GATE.cells - 1) >> 1] as number;
   world.gates.push({ side: COMPUTER, cells: [...fortCells], x: cellX(middle), z: cellZ(middle), dir: world.nav.wallDir[middle] as number });
-  layGate(world.nav, fortCells, GATE.hp * CAMPAIGN.fortress.wallHpFactor);
+  layGate(world.nav, fortCells, GATE.hp * factor);
 }
 
 /** Regiments of `kinds` at the given points of the fortress (across, along), facing the player's camp, full. */
@@ -268,6 +277,7 @@ function posted(world: World, kinds: readonly UnitKind[], at: readonly [number, 
 /** Mission 5: the fortress — two rings of walls with their towers and gates, the donjon's ground, and its men. */
 function layFortress(world: World, c: CampaignState): void {
   const F = CAMPAIGN.fortress;
+  const arms = fortressArms(c.mission);
   const o = F.outer;
   const n = F.inner;
   // Towers first: the walls run into them. The outer ring's corners, the middles of its sides, either side of its gate.
@@ -278,15 +288,15 @@ function layFortress(world: World, c: CampaignState): void {
   const innerTowers: [number, number][] = [[-n.halfWidthM, -n.backM], [n.halfWidthM, -n.backM], [n.halfWidthM, n.frontM], [-n.halfWidthM, n.frontM]];
   for (const [a, b] of [...outerTowers, ...innerTowers]) {
     const [x, z] = fortressPoint(a, b);
-    scenarioTower(world, COMPUTER, x, z, F.towerCrossbowmen, true);
+    scenarioTower(world, COMPUTER, x, z, arms.towerMen, true, arms.towerKind);
   }
   for (const ring of [OUTER, INNER]) {
     const corners = ringCorners(ring);
-    corners.forEach((p, i) => fortressWall(world, p, corners[(i + 1) % 4] as [number, number]));
+    corners.forEach((p, i) => fortressWall(world, p, corners[(i + 1) % 4] as [number, number], arms.wallHpFactor));
   }
   // The outer gate in the middle of the front wall, the inner in the middle of its left wall: no straight way through.
-  fortressGate(world, fortressPoint(0, o.frontM));
-  fortressGate(world, fortressPoint(-n.halfWidthM, (n.frontM - n.backM) / 2));
+  fortressGate(world, fortressPoint(0, o.frontM), arms.wallHpFactor);
+  fortressGate(world, fortressPoint(-n.halfWidthM, (n.frontM - n.backM) / 2), arms.wallHpFactor);
   // The donjon's ground: built over, so nobody walks through it.
   const h = F.donjonHalfM;
   for (let a = -h + 3; a <= h - 3; a += 5) for (let b = -h + 3; b <= h - 3; b += 5) {
@@ -316,17 +326,17 @@ function layFortress(world: World, c: CampaignState): void {
   c.recruitNextS = CAMPAIGN.fortressRecruitEveryS;
   c.recruited = 0;
   // Between the rings: crossbowmen and swordsmen in the gate yard, pikes in the side yards; the sally by the gate.
-  const garrison = posted(world, CAMPAIGN.fortressGarrison, [[-30, front], [30, front], [-side, 0], [side, 0]]);
+  const garrison = posted(world, arms.garrison, [[-30, front], [30, front], [-side, 0], [side, 0]]);
   c.campIds = garrison.ids;
   c.posts = garrison.posts;
-  const sally = posted(world, CAMPAIGN.sally, [[-9, o.frontM - 10], [9, o.frontM - 10]]);
+  const sally = posted(world, arms.sally, [[-9, o.frontM - 10], [9, o.frontM - 10]]);
   c.sallyIds = sally.ids;
   c.sallyPosts = sally.posts;
   c.sallyOutS = -1;
   c.sallyNextS = 0;
   // The lord's guard in the inner yard, before the donjon.
   const yard = (F.donjonAtM + F.donjonHalfM + n.frontM) / 2;
-  const guard = posted(world, CAMPAIGN.guard, [[-16, yard], [16, yard], [0, yard]]);
+  const guard = posted(world, arms.guard, [[-16, yard], [16, yard], [0, yard]]);
   c.guardIds = guard.ids;
   c.guardPosts = guard.posts;
   c.fortWallCells = fortressWallCells(world);
@@ -401,7 +411,7 @@ export function setupCampaign(world: World, setup: CampaignSetup): CampaignState
   // last mission his town works behind the fortress's walls (laid by the scenario, no computer player): its
   // keep is the donjon, drawn from the castle model, too strong to be worth battering; the war is won in its yard.
   enemy.absent = true;
-  if (setup.mission === 5) enemy.keepHp = CAMPAIGN.fortressKeepHp;
+  if (setup.mission >= 5) enemy.keepHp = CAMPAIGN.fortressKeepHp;
   else {
     enemy.keepHp = 0;
     world.people = world.people.filter((p) => p.side !== COMPUTER);
@@ -467,6 +477,24 @@ export function setupCampaign(world: World, setup: CampaignSetup): CampaignState
     c.raidsSent = 0;
     c.raidIds = [];
     bringArmy(world, setup.carried, ['swordsmen', 'pikemen', 'crossbowmen', 'heavyCavalry']);
+  } else if (setup.mission === 6) {
+    // The bastion: the town in the second age, its workshops of the age standing, muskets and powder in store.
+    const B = CAMPAIGN.bastion;
+    player.keepLevel = B.keepLevel;
+    player.keepHp = keepRules(player).hp;
+    for (const kind of ['gunsmith', 'powderMill', 'market'] as const) buildNow(world, kind);
+    for (const b of player.plots) if (b && (b.kind === 'barracks' || b.kind === 'foundry')) b.level = B.keepLevel;
+    for (const [id, n] of Object.entries(B.stock)) player.stock[id as ResourceId] += n;
+    layFortress(world, c);
+    bringArmy(world, setup.carried, B.army);
+    const facing = facingToEnemy(PLAYER);
+    B.siegeTrain.forEach((kind, i) => {
+      const x = rallyX(PLAYER) + Math.cos(facing) * (i - 1.5) * 14 + Math.sin(facing) * 24;
+      const z = rallyZ(PLAYER) - Math.sin(facing) * (i - 1.5) * 14 + Math.cos(facing) * 24;
+      campaignRegiment(spawnRegiment(world, PLAYER, kind, x, z, facing));
+    });
+    c.enginesAtStart = B.siegeTrain.length;
+    c.reliefIds = [];
   } else if (setup.mission === 5) {
     player.stock.gold += 1500;
     player.stock.wood += 300;
@@ -575,7 +603,7 @@ export function stepCampaign(world: World, c: CampaignState, dtSeconds: number):
   }
   if (c.mission === 3) stepSettlement(world, c);
   else if (c.mission === 4) stepRebuilding(world, c);
-  else if (c.mission === 5) stepFortress(world, c);
+  else if (c.mission >= 5) stepFortress(world, c);
 }
 
 /** Mission 3: the garrison holds the settlement, the relief comes; won once the settlement is the player's. */
@@ -704,7 +732,8 @@ function stepFortress(world: World, c: CampaignState): void {
     const town = world.towns[COMPUTER];
     const plot = town.plots.findIndex((b) => b !== null && b.kind === 'barracks' && isBuilt(b));
     if (plot >= 0) {
-      const kind = CAMPAIGN.fortressRecruits[(c.recruited ?? 0) % CAMPAIGN.fortressRecruits.length] as UnitKind;
+      const recruits = fortressArms(c.mission).recruits;
+      const kind = recruits[(c.recruited ?? 0) % recruits.length] as UnitKind;
       c.recruited = (c.recruited ?? 0) + 1;
       const r = spawnRegiment(world, COMPUTER, kind, doorX(town, plot), doorZ(town, plot), fortressFrame().yawRad);
       campaignRegiment(r);
@@ -717,7 +746,7 @@ function stepFortress(world: World, c: CampaignState): void {
   // The relief, from behind the player's camp.
   if ((c.reliefIds ?? []).length === 0 && world.timeS >= CAMPAIGN.fortressReliefAtS) {
     const [rx, rz] = behindCamp();
-    c.reliefIds = host(world, CAMPAIGN.fortressRelief, rx, rz, 4);
+    c.reliefIds = host(world, fortressArms(c.mission).relief, rx, rz, 4);
     world.events.push('reliefCame', rx, rz, COMPUTER);
   }
   const relief = living(world, c.reliefIds ?? []);

@@ -49,7 +49,7 @@ ruszy, gra sama przechodzi na WebGL2 i pokazuje okno z raportem grafiki do wysł
 - **Obrona** — 30 minut przeciw falom (pierwsza po 7 min, potem co 4 min, coraz większe); komputer nie
   buduje. Pasek u góry: „Obrona: do końca mm:ss · fal N · następna za N s”.
 - **Samouczek** — 7 kroków od drwala do koszar; pasek u góry pokazuje bieżący krok i odhacza go sam.
-- **Kampania** — 5 misji jednej wojny (§10).
+- **Kampania** — 6 misji jednej wojny (§10).
 
 ### 1.2 Mapy
 
@@ -172,6 +172,11 @@ w podpowiedzi); przy przeciąganiu frontu widać belkę każdego oddziału i zna
 ## 4. Panel dolny
 
 Bez zaznaczenia panel ma cztery zakładki.
+
+**Zwiń (▾)** w prawym górnym rogu panelu chowa go do małej karty ▴ przy dolnej krawędzi; gra pamięta to
+między uruchomieniami, a panel otwiera się sam, gdy zaznaczysz coś nowego. Na niskim ekranie (telefon poziomo,
+wysokość do 520 px) górny pasek mieści się w jednym wierszu (zasoby przewijają się w bok, przyciski zostają po
+prawej), panel zajmuje najwyżej jedną trzecią wysokości, a przyciski budowy stoją w jednym przewijanym rzędzie.
 
 ### 4.1 Buduj
 
@@ -632,6 +637,7 @@ i połowa złota (do 800); postęp zapisuje się na urządzeniu.
 | 3. Odbicie osady | Dolina | 20 s na rynku wsi bez wroga w 30 m | przed odsieczą (12. min) |
 | 4. Odbudowa i wielka armia | Dolina | 160 ludzi w 10 oddziałach i zamek 3; 6 ruin do odbudowy za pół ceny | wróg nie zburzy budynku |
 | 5. Twierdza | Twierdza | rozbić gwardię na dziedzińcu | wyłom w 10 min, żadne działo nie stracone |
+| 6. Bastion | Twierdza (epoka 2) | rozbić gwardię kirasjerów w wewnętrznym dziedzińcu | wyłom w 10 min, żadne działo nie stracone |
 
 Szczegóły i pomiary: [CAMPAIGN.md](CAMPAIGN.md).
 

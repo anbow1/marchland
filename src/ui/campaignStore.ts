@@ -25,12 +25,12 @@ export function loadProgress(): CampaignProgress {
       for (const into of Object.values(carryInto)) {
         for (const c of into.carried) if ((c.kind as string) === 'halberdiers') c.kind = 'landsknechts';
       }
-      return { unlocked: p.unlocked ?? 1, stars: p.stars ?? [0, 0, 0, 0, 0], carryInto };
+      return { unlocked: p.unlocked ?? 1, stars: p.stars ?? [0, 0, 0, 0, 0, 0], carryInto };
     }
   } catch {
     // Private mode or blocked storage: start from the beginning.
   }
-  return { unlocked: 1, stars: [0, 0, 0, 0, 0], carryInto: {} };
+  return { unlocked: 1, stars: [0, 0, 0, 0, 0, 0], carryInto: {} };
 }
 
 export function storeProgress(p: CampaignProgress): void {

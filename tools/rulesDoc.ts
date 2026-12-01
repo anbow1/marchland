@@ -33,7 +33,7 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
 - **Obrona:** ${sec(DEFENCE.lengthS)} przeciw falom; pierwsza po ${sec(DEFENCE.firstWaveS)}, kolejne co
   ${sec(DEFENCE.waveEveryS)}; fale rosną. Przetrwanie do końca to wygrana, upadek zamku — przegrana.
 - **Samouczek:** kroki od drwala do koszar; bez przeciwnika.
-- **Kampania:** pięć misji z własnymi celami (§14).
+- **Kampania:** sześć misji z własnymi celami (§14).
 
 ## 2. Mapa
 
@@ -241,5 +241,7 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na ${AI.pikeWallAtM}
 - Misja 5: wypad, gdy działo gracza podejdzie na ${CAMPAIGN.sallyWithinM} m do bramy (najwyżej co ${sec(CAMPAIGN.sallyEveryS)}, wraca po ${CAMPAIGN.sallyForS} s); koszary
   twierdzy wystawiają oddział co ${sec(CAMPAIGN.fortressRecruitEveryS)}, dopóki stoją; odsiecz po ${sec(CAMPAIGN.fortressReliefAtS)}; przegrana także po ${CAMPAIGN.noArmyLostS} s
   bez żadnego oddziału; gwiazdka za wyłom w ${sec(CAMPAIGN.breachStarS)} bez straty dział.
+- Misja 6 (epoka 2): ta sama twierdza, mury ${CAMPAIGN.bastion.wallHpFactor} × twardsze od zwykłych, na wieżach po ${CAMPAIGN.bastion.towerMen} muszkieterów;
+  zamek gracza na poziomie ${CAMPAIGN.bastion.keepLevel}, oblężenie: ${CAMPAIGN.bastion.siegeTrain.length} działa; reszta zasad jak w misji 5.
 `;
 }

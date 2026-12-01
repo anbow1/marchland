@@ -13,7 +13,7 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
 - **Obrona:** 30 min przeciw falom; pierwsza po 7 min, kolejne co
   4 min; fale rosną. Przetrwanie do końca to wygrana, upadek zamku — przegrana.
 - **Samouczek:** kroki od drwala do koszar; bez przeciwnika.
-- **Kampania:** pięć misji z własnymi celami (§14).
+- **Kampania:** sześć misji z własnymi celami (§14).
 
 ## 2. Mapa
 
@@ -221,3 +221,5 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na 55 m, i podnosi t
 - Misja 5: wypad, gdy działo gracza podejdzie na 230 m do bramy (najwyżej co 4 min, wraca po 150 s); koszary
   twierdzy wystawiają oddział co 5 min, dopóki stoją; odsiecz po 15 min; przegrana także po 60 s
   bez żadnego oddziału; gwiazdka za wyłom w 10 min bez straty dział.
+- Misja 6 (epoka 2): ta sama twierdza, mury 3 × twardsze od zwykłych, na wieżach po 3 muszkieterów;
+  zamek gracza na poziomie 4, oblężenie: 4 działa; reszta zasad jak w misji 5.

@@ -361,7 +361,7 @@ export class Game implements ControlTarget {
       const rebuilt = ` · ${T.ruinsRebuilt}: ${CAMPAIGN.ruins.length - ruins}/${CAMPAIGN.ruins.length}`;
       return `<b>${title}</b> · ${mark(army.men >= CAMPAIGN.armyGoalMen && army.regiments >= CAMPAIGN.armyGoalRegiments, `${T.armyGoal} ${army.men}/${CAMPAIGN.armyGoalMen} ${T.men}, ${army.regiments}/${CAMPAIGN.armyGoalRegiments}`)} · ${mark(keep >= CAMPAIGN.keepGoalLevel, `${T.keepGoal} ${keep}/${CAMPAIGN.keepGoalLevel}`)} · ${raid}${rebuilt}${lost}`;
     }
-    if (c.mission === 5) {
+    if (c.mission >= 5) {
       const guard = (c.guardIds ?? []).map((id) => world.regiments.find((r) => r.id === id)).filter((r) => r && r.aliveMen > 0 && r.state !== 'routing');
       const guardMen = guard.reduce((n, r) => n + (r?.aliveMen ?? 0), 0);
       const breach = (c.breachS ?? -1) >= 0 ? `<span class="ok">${T.breachMade} ${clock(c.breachS as number)}</span>` : `${T.noBreach} · ${clock(world.timeS)}`;

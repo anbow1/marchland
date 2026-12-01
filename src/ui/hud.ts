@@ -4,7 +4,7 @@ import { canRearm, canReinforce, missingMen, orderedGoodsFor, rearmCost, reinfor
 import { trainingLevel, type Building, buildingCost, canAffordBuilding, eraOf, rebuildCost, canAffordUnit, emptyStock, flowRates, keepRules, lackingInput, peopleFor, rationsIn, type Town, towerPlaces, bestLevel, workState } from '../sim/economy.ts';
 import { freePeople } from '../sim/people.ts';
 import { hasCaptain, isEngaged, type Regiment, veteranRank } from '../sim/regiment.ts';
-import { type BuildingKind, BUILDING_KINDS, KEEP, PLAYER, type ResourceId, RESOURCE_IDS, type UnitKind, UNIT_KINDS, WORKLESS } from '../sim/types.ts';
+import { type BuildingKind, BUILDING_KINDS, KEEP, NOWHERE, PLAYER, type ResourceId, RESOURCE_IDS, type UnitKind, UNIT_KINDS, WORKLESS } from '../sim/types.ts';
 import { menAlive, type World } from '../sim/world.ts';
 import { TEAM_CSS } from '../render/palette.ts';
 import { Minimap } from './minimap.ts';
@@ -100,6 +100,8 @@ const BUILD_GROUPS: Record<BuildGroup, readonly BuildingKind[]> = {
   defence: ['tower'],
 };
 const GROUP_OF = new Map<BuildingKind, BuildGroup>(Object.entries(BUILD_GROUPS).flatMap(([g, kinds]) => kinds.map((k) => [k, g as BuildGroup] as const)));
+/** localStorage: the bottom panel folded down to its tab. */
+const FOLD_KEY = 'marchland.panelFolded';
 const COMPACT_KEY = 'marchland.compactBar';
 
 const UNIT_GLYPH: Record<UnitKind, string> = { militia: '⛨', pikemen: '↟', archers: '➶', swordsmen: '⚔', landsknechts: '⇞', crossbowmen: '⌖', lightCavalry: '♞', heavyCavalry: '♛', cannon: '⇶', mortar: '☄', musketeers: '⁍', cuirassiers: '♜', dragoons: '♘', lineInfantry: '⦿', riflemen: '⊕', hussars: '♝', falconets: '⇢', culverins: '⇉', horseGuns: '⇝', fieldGuns: '⇛' };
@@ -176,6 +178,9 @@ export class Hud {
   private pausedShown = false;
   private readonly panel: HTMLElement;
   private readonly tip: HTMLElement;
+  private panelBox: HTMLElement | null = null;
+  /** What was selected at the last update, to open a folded panel when that changes. */
+  private lastPick = '';
   private readonly toasts: HTMLElement;
   /** A standing line at the top: the tutorial's step, or the defence's clock. */
   private readonly banner: HTMLElement;
@@ -217,8 +222,10 @@ export class Hud {
   ) {
     root.innerHTML = '';
     const top = el('div', 'topbar', root);
+    // The goods in one strip that scrolls sideways on a short screen, the game's buttons always in view at the right.
+    const strip = el('div', 'resStrip', top);
     for (const group of RESOURCE_GROUPS) {
-      const box = el('div', 'chips', top);
+      const box = el('div', 'chips', strip);
       for (const id of group) {
         const chip = el('span', 'chip', box);
         chip.title = T.resources[id];
@@ -332,6 +339,23 @@ export class Hud {
     this.minimap = new Minimap((x, z) => actions.jump(x, z));
     bottom.appendChild(this.minimap.canvas);
     const panelBox = el('div', 'panelBox', bottom);
+    this.panelBox = panelBox;
+    // Folds the panel down to a tab, for more of the map: remembered; it opens again by itself on a new selection.
+    const fold = el('button', 'fold', panelBox) as HTMLButtonElement;
+    fold.title = T.foldPanel;
+    fold.textContent = '▾';
+    let folded = false;
+    try {
+      folded = localStorage.getItem(FOLD_KEY) === '1';
+    } catch {
+      // No storage: open.
+    }
+    panelBox.classList.toggle('folded', folded);
+    fold.textContent = folded ? '▴' : '▾';
+    fold.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      this.setFolded(!panelBox.classList.contains('folded'));
+    });
     this.panel = el('div', 'panel', panelBox);
     this.tip = el('div', 'tip', panelBox);
     this.tip.textContent = T.hintIdle;
@@ -1042,7 +1066,28 @@ export class Hud {
   }
 
   /** Once per rendered frame. `corners` is the camera's footprint for the minimap. */
+  /** Folds the panel down to its tab, or opens it; remembered for the next game. */
+  setFolded(folded: boolean): void {
+    const box = this.panelBox;
+    if (!box) return;
+    box.classList.toggle('folded', folded);
+    const fold = box.querySelector('.fold');
+    if (fold) fold.textContent = folded ? '▴' : '▾';
+    try {
+      localStorage.setItem(FOLD_KEY, folded ? '1' : '0');
+    } catch {
+      // Not kept.
+    }
+  }
+
   update(world: World, selection: Selection, project: Project, groundY: (x: number, z: number) => number, corners: readonly number[] | null, frameSeconds: number): void {
+    // Something newly chosen (a building, regiments, a tool) opens a folded panel: its orders are there.
+    const pick = `${selection.plot}|${[...selection.regiments].join(',')}|${selection.tool}`;
+    if (pick !== this.lastPick) {
+      const chosen = selection.regiments.size > 0 || selection.tool !== '' || selection.plot !== NOWHERE;
+      if (chosen && this.panelBox?.classList.contains('folded')) this.setFolded(false);
+      this.lastPick = pick;
+    }
     const town = world.towns[PLAYER];
     for (const id of RESOURCE_IDS) {
       const value = town.stock[id];

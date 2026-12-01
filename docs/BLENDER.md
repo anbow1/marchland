@@ -310,6 +310,13 @@ Kuźnia i wieża mają modele spoza zestawu: na poziomach 4 i 5 tylko materiały
 - ludwisarnia: kamienna odlewnia z kominem pieca, wiata nad dołem odlewniczym, nowe działo na pokaz; potem drugi
   komin i formy, przybudówka wiertni.
 
+**Modele z daleka** (1.12, `tools/blender/far.py`): dla każdego pliku z indeksu (bez przodów epok, zamku, murów i
+obozu) cieńsza kopia `<plik>_far.glb`: sama bryła (części ruchome zostają z bliskiego modelu), krawędzie zwinięte
+do 22 % trójkątów (najmniej 300), bez normalnych i UV. Indeks dostaje `far` i `farTriangles`; widok miasta
+przełącza budynek na nią od 160 m od kamery (z powrotem przy 148 m). 108 plików, razem 3,3 MB.
+
+    bl/bin/python -I tools/blender/far.py public/buildings [rodzaj ...]
+
 Dzisiejsze wersje z kodu (do podejrzenia układu):
 `src/render/buildingGeometry.ts`.
 

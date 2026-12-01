@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAMPAIGN, TOWN } from '../src/config.ts';
+import { CAMPAIGN, WALLS, TOWN } from '../src/config.ts';
 import { canPayTribute, carryOut, fillRegiment, payTribute, settlement } from '../src/sim/campaign.ts';
 import { cmdBuild, cmdBuildWall, cmdMerge, cmdMove, cmdRebuild, cmdReinforce, missingMen } from '../src/sim/commands.ts';
 import { fight } from '../src/sim/ai.ts';
@@ -379,6 +379,36 @@ describe('campaign, mission 4 ruins', () => {
     expect(cmdRebuild(world, PLAYER, plot)).toBe('alreadyBuilt');
     runUntil(world, 900, () => isBuilt(house));
     expect(isBuilt(house)).toBe(true);
+  });
+});
+
+describe('campaign, mission 6', () => {
+  it('the bastion: the fortress in the second age — musketeers on its towers, its walls harder, the player\'s town and guns of the age', () => {
+    const world = mission(6);
+    const c = world.campaign;
+    if (!c) throw new Error('no campaign');
+    const B = CAMPAIGN.bastion;
+    const towers = world.towns[COMPUTER].plots.filter((b) => b !== null && b.kind === 'tower');
+    expect(towers.length).toBe(12);
+    for (const t of towers) {
+      expect(t?.garrison).toBe(B.towerMen);
+      expect(t?.garrisonKind).toBe(B.towerKind);
+    }
+    expect(c.guardIds?.length).toBe(B.guard.length);
+    const kinds = c.campIds.map((id) => world.regiments.find((q) => q.id === id)?.kind);
+    expect(kinds).toEqual([...B.garrison]);
+    // Walls three times the player's.
+    const hp = new Set<number>();
+    for (let i = 0; i < world.nav.wallHp.length; i++) if (world.nav.wallSide[i] === COMPUTER && (world.nav.wallHp[i] as number) > 0) hp.add(world.nav.wallHp[i] as number);
+    expect(hp.has(WALLS.hp * B.wallHpFactor)).toBe(true);
+    // The player's town of the age: its keep, its workshops, its guns.
+    const town = world.towns[PLAYER];
+    expect(town.keepLevel).toBe(B.keepLevel);
+    for (const kind of ['gunsmith', 'powderMill', 'market'] as const) expect(town.plots.some((b) => b !== null && b.kind === kind)).toBe(true);
+    expect(town.plots.find((b) => b !== null && b.kind === 'barracks')?.level).toBe(B.keepLevel);
+    expect(town.stock.musket).toBeGreaterThanOrEqual(B.stock.musket);
+    const guns = world.regiments.filter((r) => r.side === PLAYER && r.def.engine).map((r) => r.kind);
+    expect(guns.sort()).toEqual([...B.siegeTrain].sort());
   });
 });
 

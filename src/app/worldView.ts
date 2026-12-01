@@ -176,6 +176,7 @@ export class WorldView {
     this.clockS += frameSeconds;
     this.grass.update(cam.position, targetY, this.clockS, frameSeconds, cam.fov, this.stage.renderer.domElement.height);
     this.clearings.update(world);
+    this.town.setViewer(cam.position.x, cam.position.y, cam.position.z);
     this.town.update(world, frameSeconds);
     this.contact?.update(world);
     this.town.setGhost(ghost ? ghost.kind : null, ghost?.x ?? 0, ghost?.z ?? 0, ghost?.yawRad ?? 0, ghost?.allowed ?? false);
