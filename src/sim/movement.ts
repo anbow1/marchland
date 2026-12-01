@@ -322,7 +322,9 @@ function stepAnchor(world: World, r: Regiment, dtSeconds: number): void {
     let speed = (run ? runSpeedMs(r) : r.def.walkSpeedMs) * terrainSpeedFactor(world, r, r.anchorX, r.anchorZ);
     // Behind a shield wall the ranks shuffle forward.
     if (r.stance === 'shields') speed *= FORMATION.shieldSpeedFactor;
-    if (r.lagM > ARMY.cohesionLagM) speed *= ARMY.cohesionSlowFactor;
+    // (Not a gun: its crew walks round it, a few metres off their places, and hauling it at a third of its pace left the
+    // computer's guns half way when the assault was over.)
+    if (r.lagM > ARMY.cohesionLagM && !r.def.engine) speed *= ARMY.cohesionSlowFactor;
     // In a formation of several regiments: the pace of the slowest, so the formation keeps its shape.
     if (r.paceCapMs > 0) speed = Math.min(speed, r.paceCapMs * terrainSpeedFactor(world, r, r.anchorX, r.anchorZ));
     // In melee the formation only leans on the enemy; a move order pulls it out of the fight.

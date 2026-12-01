@@ -80,7 +80,9 @@ jeszcze nie mierzyłem.
       komputery nie mają **ani jednego działa** — całe żelazo zjada kuźnia i płatnerz, a ludwisarnia stoi późno;
     - poprawka: po godzinie wojny komputer z ludwisarnią dokupuje na targu, czego brakuje na działo oblężnicze
       epoki (moździerz/armata, kolubryna/falkonet, działo polowe/konne), i werbuje je pierwsze, gdy jest na nie
-      miejsce (`buyForGuns`, `siegeGun`); pomiar: w toku.
+      miejsce (`buyForGuns`, `siegeGun`). Powtórka od 75. min: każdy komputer ma 2–3 armaty i wysyła je na zamek;
+    - ale armaty szły 0,32 m/s zamiast 0,9: obsługa stoi 2–3 m od miejsc, więc działało spowolnienie szyku, i fala
+      wracała, zanim dojechały 450 m. Działo nie zwalnia już przez obsługę; pomiar: w toku.
 
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 
