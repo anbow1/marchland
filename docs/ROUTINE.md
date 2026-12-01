@@ -116,7 +116,7 @@ Wzór pętli: funkcja `duel` w `tests/combat.test.ts`.
 **Kryterium:** tabela w `RESULTS.md`; lista par łamiących miary z
 `docs/GAMEPLAY.md` §6 (bez zmiany liczb w `config.ts` — to osobna decyzja).
 
-### R8. Przycisk Benchmark
+### R8. Przycisk Benchmark — zrobione 1.12 (`Game.benchmark`, menu pauzy „Test wydajności”, `?bench`)
 **Cel:** przycisk w menu pauzy i `?bench`: 6 widoków (`spot`) po 5 s każdy,
 tabela: fps, p95 ms, CPU ms (sim / draw / hud), wywołania, trójkąty.
 **Pliki:** `src/render/benchRecorder.ts` jest skopiowany bez zmian — użyj go

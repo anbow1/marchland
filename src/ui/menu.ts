@@ -57,6 +57,8 @@ export interface PauseActions {
   changed(settings: Settings): void;
   /** The graphics actually loaded, and the renderer: shown under the help. */
   graphics: string;
+  /** Runs the benchmark (the menu closes meanwhile); resolves to its table. */
+  bench(): Promise<string>;
 }
 
 function settingsRows(settings: Settings): string {
@@ -190,7 +192,7 @@ export class Menu {
   pause(loadedSeconds: number, actions: PauseActions): void {
     const settings = { ...actions.settings };
     const sheet = this.show(
-      `<h2>${T.paused}</h2><button class="primary" data-do="resume">${T.resume}</button><button data-do="save">${T.saveGame}</button><p class="small saveNote"></p><button data-do="restart">${T.restart}</button>` +
+      `<h2>${T.paused}</h2><button class="primary" data-do="resume">${T.resume}</button><button data-do="save">${T.saveGame}</button><p class="small saveNote"></p><button data-do="restart">${T.restart}</button><button data-do="bench">${T.benchmark}</button>` +
         settingsRows(settings) +
         `${helpHtml()}<p class="small">${T.version} ${BUILD} · ${loadedSeconds.toFixed(1)} s · ${T.quality}: ${actions.graphics}</p>`,
     );
@@ -199,6 +201,10 @@ export class Menu {
       const what = target.dataset['do'];
       if (what === 'resume') actions.resume();
       if (what === 'restart') actions.restart();
+      if (what === 'bench') {
+        this.hide();
+        void actions.bench().then((table) => this.benchResult(table, () => this.pause(loadedSeconds, actions)));
+      }
       if (what === 'save') (sheet.querySelector('.saveNote') as HTMLElement).textContent = actions.save();
       const name = target.dataset['name'];
       if (name === 'volume') settings.volume = Number(target.dataset['value']);
@@ -207,6 +213,16 @@ export class Menu {
         for (const other of sheet.querySelectorAll(`[data-name="${name}"]`)) other.classList.toggle('on', other === target);
         actions.changed({ ...settings });
       }
+    });
+  }
+
+  /** The benchmark's table, to read (or photograph) and copy. */
+  benchResult(table: string, back: () => void): void {
+    const sheet = this.show(`<h2>${T.benchmark}</h2><pre class="bench">${table.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre><button class="primary" data-do="back">${T.resume}</button><button data-do="copy">${T.copy}</button>`);
+    sheet.addEventListener('click', (e) => {
+      const what = (e.target as HTMLElement).dataset['do'];
+      if (what === 'back') back();
+      if (what === 'copy') void navigator.clipboard?.writeText(table);
     });
   }
 

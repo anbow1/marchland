@@ -82,7 +82,10 @@ daje towary co minutę, dopóki nie zajmie go przeciwnik. Maszt nad punktem ma b
 ## 2. Menu w czasie gry (przycisk „Menu” albo Esc bez zaznaczenia)
 
 Gra staje. **Wznów**, **Zapisz grę** (jeden zapis w przeglądarce; napis „Zapisano” albo „Przeglądarka nie
-przyjęła zapisu”), **Od nowa**, a w ustawieniach:
+przyjęła zapisu”), **Od nowa**, **Test wydajności** (około 36 s: kamera staje kolejno nad zamkiem, punktem
+zbiórki, polem, z bliska, nad zamkiem wroga i nad całą mapą; potem tabela: klatki na sekundę, 95. percentyl czasu
+klatki, czas procesora na klatkę, wywołania rysowania, trójkąty — przycisk **Kopiuj** kopiuje ją do schowka; to samo
+robi adres `?bench`, np. `?autostart&scene=battle&q=low&bench`), a w ustawieniach:
 
 | Ustawienie | Wybory |
 |---|---|

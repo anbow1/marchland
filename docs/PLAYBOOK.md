@@ -407,6 +407,9 @@ Pełna lista z autorami i licencjami jest w `ASSETS.md`, a podpisy w `public/*/C
   płaskiego ujęcia.
 - **Podgląd modeli w Blenderze bez okna**: renderer Cycles na CPU (Workbench potrzebuje EGL), z
   `clip_end` dopasowanym do skali pliku (modele w centymetrach znikały za płaszczyzną odcięcia).
+- **Benchmark**: menu pauzy → Test wydajności, albo `?autostart&scene=battle&q=high|low&bench` (tabela w konsoli,
+  w `window.__bench` i na ekranie): sześć widoków po 5 s (po sekundzie na ustalenie), regulator jakości wyłączony,
+  gra biegnie; CPU = kroki symulacji tej klatki + render + interfejs. Na telefonie: zdjęcie tabeli albo „Kopiuj”.
 - **Partie bez ekranu**: `npx vite-node tools/timeline.ts [minuty] [ziarno]` (stan miasta komputera co minutę);
   `MARCHLAND_MAP=triangle npx vite-node tools/ageGame.ts [epoka] [minuty] [ziarno]` — same komputery (także
   miasto gracza), co 5 minut ludzie, oddziały wg epok, muszkiety, proch, zbroje, żelazo, złoto; po upadku miasta

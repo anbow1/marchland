@@ -234,6 +234,9 @@ interface Strings {
   fireOnOrder: string;
   formationTips: { wedge: string; loose: string; shields: string; pikeWall: string; fire: string };
   saveGame: string;
+  /** The benchmark button and its sheet; copy the table. */
+  benchmark: string;
+  copy: string;
   loadGame: string;
   saved: string;
   saveFailed: string;
@@ -675,6 +678,8 @@ const pl: Strings = {
     fire: 'Dowolne: strzelcy sami wybierają cel w zasięgu. Na rozkaz: tylko w to, na co ich poślesz.',
   },
   saveGame: 'Zapisz grę',
+  benchmark: 'Test wydajności',
+  copy: 'Kopiuj',
   loadGame: 'Wczytaj grę',
   saved: 'Zapisano',
   saveFailed: 'Przeglądarka nie przyjęła zapisu',
@@ -1155,6 +1160,8 @@ const en: Strings = {
     fire: 'At will: the shooters pick targets in range. On order: only what you send them against.',
   },
   saveGame: 'Save game',
+  benchmark: 'Benchmark',
+  copy: 'Copy',
   loadGame: 'Load game',
   saved: 'Saved',
   saveFailed: 'The browser would not take the save',

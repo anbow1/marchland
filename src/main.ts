@@ -39,6 +39,8 @@ interface DebugApi {
 declare global {
   interface Window {
     __ready?: boolean;
+    /** The benchmark's table once `?bench` has run. */
+    __bench?: string;
     __debug?: DebugApi;
   }
 }
@@ -286,6 +288,7 @@ async function run(): Promise<void> {
       },
       restart: () => location.reload(),
       save: () => (writeSave(saveWorld(game.world)) ? T.saved : T.saveFailed),
+      bench: () => game.benchmark(),
       settings,
       changed: (next) => {
         Object.assign(settings, next);
@@ -359,6 +362,26 @@ async function run(): Promise<void> {
     else requestAnimationFrame(waitForFrames);
   };
   requestAnimationFrame(waitForFrames);
+  // `?bench`: the benchmark once the game stands (combine with `&scene=battle&q=high|low`); the table in the console,
+  // in window.__bench and on screen.
+  if (params.has('bench')) {
+    const go = (): void => {
+      if (!window.__ready) {
+        window.setTimeout(go, 200);
+        return;
+      }
+      void game.benchmark().then((table) => {
+        console.log(table);
+        window.__bench = table;
+        game.loop.paused = true;
+        menu.benchResult(table, () => {
+          game.loop.paused = false;
+          menu.hide();
+        });
+      });
+    };
+    go();
+  }
 }
 
 run().catch((err: unknown) => {

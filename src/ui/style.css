@@ -271,3 +271,15 @@ button.group.on { background: #4a4f32; border-color: #d8bf6a; color: #f2ead2; }
 .option { position: relative; }
 .option .badge { position: absolute; top: -5px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: #e8c45a; color: #2a2116; font-size: 10px; font-weight: 700; line-height: 15px; text-align: center; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); pointer-events: none; }
 .option .badge small { font-size: 9px; font-weight: 600; opacity: 0.8; margin-left: 1px; }
+
+/* The benchmark's table: monospaced, scrolls sideways on a phone rather than wrapping. */
+pre.bench {
+  font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: left;
+  overflow-x: auto;
+  max-width: 100%;
+  white-space: pre;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 8px;
+  border-radius: 6px;
+}

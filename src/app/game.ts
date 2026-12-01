@@ -1,6 +1,7 @@
 import { AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POINTS, ROADS, TOWN, WALLS } from '../config.ts';
 import { streetYaw } from '../sim/streets.ts';
 import { FixedLoop } from '../core/loop.ts';
+import { BenchRecorder, formatBench } from '../render/benchRecorder.ts';
 import { freeGateCells, wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost } from '../sim/commands.ts';
 import type { GameEvent } from '../sim/events.ts';
 import { type Formation, frontageM, type Regiment, type Stance } from '../sim/regiment.ts';
@@ -51,6 +52,11 @@ const RAID_RADIUS_M = 30;
 const RAID_GAP_S = 40;
 /** A workshop's yard full this long raises an alarm (and again after three times as long). */
 const YARD_FULL_ALARM_S = 60;
+/** The benchmark's views, and how long each is settled and measured (seconds). */
+const BENCH_SPOTS = ['town', 'rally', 'field', 'close', 'enemy', 'overview'] as const;
+const BENCH_SETTLE_S = 1;
+const BENCH_MEASURE_S = 5;
+const BENCH_MIN_FRAMES = 5;
 
 export class Game implements ControlTarget {
   /** The game being played; replaced whole when a saved game is loaded. */
@@ -82,6 +88,9 @@ export class Game implements ControlTarget {
   private lastWarningS = -WARNING_GAP_S;
   private fps = 60;
   private framesDrawn = 0;
+  /** A benchmark under way: the recorder of the spot being measured (null otherwise), and the sim time this frame. */
+  private bench: BenchRecorder | null = null;
+  private simMsThisFrame = 0;
   /** Called once when a keep falls. */
   onEnd: ((winner: Side) => void) | null = null;
   /** Called when the player asks for the menu (Esc with nothing selected, or the button). */
@@ -228,7 +237,9 @@ export class Game implements ControlTarget {
 
   private step(dtSeconds: number): void {
     this.timer.begin();
+    const t0 = performance.now();
     stepWorld(this.world, dtSeconds);
+    this.simMsThisFrame += performance.now() - t0;
     this.timer.lap('sim');
     const events = this.world.events;
     for (let i = 0; i < events.count; i++) this.onEvent(events.items[i] as GameEvent);
@@ -574,6 +585,7 @@ export class Game implements ControlTarget {
   }
 
   private render(frameSeconds: number): void {
+    const frameT0 = performance.now();
     if (frameSeconds > 0) this.fps += (1 / frameSeconds - this.fps) * 0.05;
     this.controls.update(frameSeconds);
     this.camera.update(frameSeconds);
@@ -591,6 +603,41 @@ export class Game implements ControlTarget {
     // The pause banner follows the loop (the menu pauses and resumes it too).
     this.hud.setPaused(this.loop.paused);
     this.framesDrawn++;
+    if (this.bench) {
+      const info = this.view.stage.renderer.info.render;
+      // CPU of the frame: its simulation steps, the scene's render call and the interface.
+      this.bench.frame(frameSeconds, this.simMsThisFrame + (performance.now() - frameT0), info.drawCalls, info.triangles);
+    }
+    this.simMsThisFrame = 0;
+  }
+
+  /**
+   * The benchmark (docs/ROUTINE.md R8): the six named views in turn, each settled for a second and then measured for
+   * five, with the governor off, the game running. Returns the table to read (and paste into RESULTS.md).
+   */
+  async benchmark(): Promise<string> {
+    const governor = this.view.stage.governor;
+    const wasEnabled = governor.enabled;
+    governor.enabled = false;
+    governor.reset();
+    const paused = this.loop.paused;
+    this.loop.paused = false;
+    const waitS = (seconds: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, seconds * 1000));
+    const rows = [];
+    for (const name of BENCH_SPOTS) {
+      this.spot(name);
+      await waitS(BENCH_SETTLE_S);
+      this.bench = new BenchRecorder();
+      await waitS(BENCH_MEASURE_S);
+      // A slow device draws few frames in five seconds: at least a few, for at most half a minute more.
+      for (let extra = 0; this.bench.frames < BENCH_MIN_FRAMES && extra < 120; extra++) await waitS(0.25);
+      rows.push(this.bench.finish(name, this.view.stage.passTimer));
+      this.bench = null;
+    }
+    governor.enabled = wasEnabled;
+    this.loop.paused = paused;
+    const stage = this.view.stage;
+    return formatBench(`Marchland ${stage.settings.quality} · ${stage.backendName} · ${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}`, rows);
   }
 
   /** Ground points at the four screen corners, for the minimap; corners that see sky fall back to far points. */
