@@ -22,14 +22,14 @@ Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](..
 
 | # | Co | Po co |
 |---|---|---|
-| W0 | Pages ✔ (https://anbow1.github.io/marchland/ odświeża się po każdym pushu); Marchland.exe ✔ (27.11, https://github.com/anbow1/marchland/releases/tag/marchland-windows). Zostało: `anbow1/FPS` na prywatne, jeśli jeszcze nie jest | porządek |
+| W0 | ~~Pages, Marchland.exe, `anbow1/FPS` prywatne~~ — zrobione (1.12) | — |
 | W1 | ~~Działa z XVII w. i obsługa~~ — zrobione 27.11: falkonet, kolubryna (hongipo), działa konne (12-funtówka); obsługa z artylerzysty 1815 | — |
 | W2 | ~~Broń i tarcze~~ — zrobione 30.11 (pika, włócznia, kopia, szabla, dwie tarcze); halabarda niepotrzebna: halabardników zastąpili lancknechci z piką (30.11) | — |
 | W3 | ~~Budynki epok~~ — zrobione 30.11 z własnego zestawu (gotowych modeli nie było): rusznikarnia, prochownia, ratusz, manufaktura; poziomy 4–5 z przodem epoki, cegła i łupek z Poly Haven. Zostało opcjonalnie: modele z innym układem brył | — |
 | W4 | ~~Kłus konia i przodek~~ — zrobione 30.11 (z mediveal-village) | — |
 | W5 | Pomiar na prawdziwym telefonie i karcie graficznej (menu pauzy → „Test wydajności”, wynik do skopiowania) | liczby klatek są dziś z programowego GPU |
 | W6 | Opcjonalnie: towary do obejść (ryby w koszu, winogrona, sztabki, ruda, snopki) | dziś zastępcze skrzynie |
-| W7 | Usunięcie scalonej gałęzi `claude/close-camera-from-marchland` w mediveal-village | porządek |
+| W7 | ~~Usunięcie scalonej gałęzi w mediveal-village~~ — zrobione (1.12) | — |
 
 Szukając modeli: **wystarczy postać w pozie T albo A** — szkielet daje `tools/blender/autorig.py`. Licencje: CC0 albo
 CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic „NC”.
