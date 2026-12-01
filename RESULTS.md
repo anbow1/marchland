@@ -86,7 +86,10 @@ jeszcze nie mierzyłem.
     - mimo to armaty stały przez 30 min przy pierwszym murze: wyszukiwanie drogi oddziału poddawało się powyżej
       ok. 300 m (limit 12 000 komórek, bo heurystyka liczyła odległość po cenie drogi), więc działa jechały na wprost.
       Teraz droga oddziału liczona jest po cenie otwartego terenu × 1,3 (ważone A*): trasy na 450 m po 600–1400
-      komórkach, 1–9 ms; pomiar partiami: w toku.
+      komórkach, 1–9 ms; pełne testy przechodzą (165).
+    - 4 partie po 240 min z tym wszystkim (ziarna 3 i 7): w epoce 1 jedno miasto pada w 90. i 140. min, a dwa
+      pozostałe stoją do końca; w epoce 2 żadne nie pada. Symulacja 1,6–2,3 ms na krok. Pojedynek dwóch równych
+      komputerów wciąż się nie rozstrzyga.
 
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 

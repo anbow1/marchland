@@ -47,7 +47,7 @@ CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic
 
 1. ~~Taktyka komputera z bronią palną~~ — zrobione 1.12: salwy szeregami, szyk z jazdą na skrzydłach, kontry epok.
 2. ~~Armie komputera w epoce 2~~ — zrobione 1.12 (oszczędzanie na epokę, limit dział, targ i zakupy uzbrojenia).
-3. Partia trzech komputerów na mapie Trzech panów do końca — 1.12: naprawione utykanie fal za własnym murem i wspólny szturm; w epoce 1 jedno miasto pada w 65.–115. min, ale pojedynek dwóch ostatnich (i cała epoka 2) stoi do 240 min. Do decyzji: jak kończyć pojedynek równych (RESULTS 1.12).
+3. Partia trzech komputerów na mapie Trzech panów do końca — 1.12: naprawione utykanie fal za własnym murem i wspólny szturm; w epoce 1 jedno miasto pada w 65.–115. min, ale pojedynek dwóch ostatnich (i cała epoka 2) stoi do 240 min. Decyzja 1.12: mocniejsze działa przeciw zamkom; do tego komputer werbuje działa oblężnicze, a oddziały znajdują drogę przez całą mapę. Pojedynek dwóch ostatnich i epoka 2 nadal stoją do 240 min (RESULTS 1.12).
 4. ~~Epoki w trybie Obrona; wielkie budowle widoczne~~ — zrobione 1.12.
 
 ### 3.3 Obraz
