@@ -1083,8 +1083,6 @@ export const AI = {
   gangUpAfterS: 3600,
   /** …and then a computer joins another's assault on their common foe at once, with at least this many regiments. */
   joinWithRegiments: 3,
-  /** After AI.gangUpAfterS a computer also marches at once (with that many regiments) when its foe has fewer men under arms than this share of its own at home. */
-  strikeWhenFoeShare: 0.6,
   /** In a later age: below this many muskets (and this much iron) the computer buys iron, then muskets, and powder,
    * keeping this much gold besides its upgrade reserve (ai.ts buyForArms). */
   armsMusketTarget: 24,

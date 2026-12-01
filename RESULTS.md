@@ -44,8 +44,14 @@ jeszcze nie mierzyłem.
   - Z tą zmianą w obu partiach epoki 1 jedno miasto pada (w 70. i 115. minucie), ale pozostałe dwa stoją do 240. minuty:
     pojedynek równych komputerów z murami, wieżami i zamkiem strzelającym co 0,4 s wygrywa obrona, a złoto rośnie
     do 2–6 tys.
-  - Trzecia poprawka (`AI.strikeWhenFoeShare`): po godzinie wojny komputer rusza od razu (co najmniej 3 oddziały),
-    gdy wróg ma pod bronią mniej niż 60 % jego ludzi w domu — uderza, zanim tamten odbuduje szeregi. Pomiar: w toku.
+  - Próba trzeciej poprawki (atak, gdy wróg ma mniej niż 60 % ludzi atakującego) nie zadziałała ani razu: te same
+    minuty upadku, więc ją wycofałem.
+  - Wynik 7 partii po 240 min (`tools/ageGame.ts`, ziarna 3 i 7):
+    - epoka 1: jedno z trzech miast pada w 65.–115. minucie, dwa pozostałe stoją do końca;
+    - epoka 2: żadne miasto nie pada;
+    - symulacja średnio 1,6–2,6 ms na krok.
+  - Zostaje decyzja projektowa: jak ma się kończyć pojedynek dwóch równych komputerów. Działa mogą burzyć zamek z
+    daleka (kolubryna 170 m, zamek strzela na 55 m), ale obrońcy wychodzą i niszczą je.
 
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 
