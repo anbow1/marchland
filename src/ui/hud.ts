@@ -20,6 +20,10 @@ export interface HudActions {
   pickRoad(): void;
   pickWall(): void;
   pickGate(): void;
+  /** Touch: Yes, No or Turn on the panel over a building marked on the map. */
+  confirmBuild(): void;
+  cancelBuild(): void;
+  turnBuild(): void;
   /** Brings a tower's garrison out. */
   ungarrison(plot: number): void;
   /** Ranks, formation, stance or shooting for the selected regiments. */
@@ -179,6 +183,8 @@ export class Hud {
   private readonly panel: HTMLElement;
   private readonly tip: HTMLElement;
   private panelBox: HTMLElement | null = null;
+  private confirmBox: HTMLElement;
+  private confirmKey = '';
   /** What was selected at the last update, to open a folded panel when that changes. */
   private lastPick = '';
   private readonly toasts: HTMLElement;
@@ -370,6 +376,20 @@ export class Hud {
     this.panel.addEventListener('pointerover', (e) => {
       const target = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null;
       if (target) this.tip.textContent = target.dataset['tip'] as string;
+    });
+    // Yes / No and Turn under them, over a building marked on the map (touch): see-through, so the building,
+    // the ground it takes and its door show under it as it turns.
+    this.confirmBox = el('div', 'confirm', root);
+    this.confirmBox.style.display = 'none';
+    this.confirmBox.innerHTML = `<div class="yesNo"><button class="yes" data-act="yes">✓ ${T.confirmYes}</button><button class="no" data-act="no">✕ ${T.confirmNo}</button></div><div class="clear"></div><button class="turn" data-act="turn">⟳ ${T.confirmTurn}</button>`;
+    this.confirmBox.addEventListener('pointerdown', (e) => {
+      const target = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null;
+      e.stopPropagation();
+      if (!target) return;
+      const act = target.dataset['act'];
+      if (act === 'yes') this.actions.confirmBuild();
+      else if (act === 'no') this.actions.cancelBuild();
+      else if (act === 'turn') this.actions.turnBuild();
     });
     this.debug = el('pre', 'debug', root);
     this.debug.style.display = 'none';
@@ -627,6 +647,13 @@ export class Hud {
   /** The tool the group was last opened for. */
   private groupTool = '';
 
+  /** The build tab's groups, as a column beside the tabs. */
+  private groupsHtml(): string {
+    let html = '<div class="col groups">';
+    for (const g of Object.keys(BUILD_GROUPS) as BuildGroup[]) html += `<button class="group${g === this.buildGroup ? ' on' : ''}" data-act="group" data-arg="${g}">${T.buildGroups[g]}</button>`;
+    return `${html}</div>`;
+  }
+
   private buildHtml(town: Town, tool: string): string {
     // A building picked (by a hot key, say, from another group) opens its group, once: after that the
     // player may look through the other groups with it still in hand. (Doing this on every redraw held
@@ -638,9 +665,7 @@ export class Hud {
       else if (tool === 'road' || tool === 'wall' || tool === 'gate') this.buildGroup = 'defence';
     }
     const group = this.buildGroup;
-    let html = '<div class="row groups">';
-    for (const g of Object.keys(BUILD_GROUPS) as BuildGroup[]) html += `<button class="group${g === group ? ' on' : ''}" data-act="group" data-arg="${g}">${T.buildGroups[g]}</button>`;
-    html += '</div><div class="row wrap">';
+    let html = '<div class="row wrap">';
     for (const kind of BUILD_GROUPS[group]) {
       // A later age's building: shown with the keep it waits for, until the keep stands at that level.
       const needs = BUILDINGS[kind].keepLevel;
@@ -994,8 +1019,11 @@ export class Hud {
 
   /** Nothing selected: the building list, or (on its tab, once there is a barracks) the recruiting list. */
   private idleHtml(world: World, town: Town, tool: string): string {
-    const tabs = `<div class="row tabs"><button class="tab${this.tab === 'build' ? ' on' : ''}" data-act="tab" data-arg="build">${T.build}</button><button class="tab${this.tab === 'army' ? ' on' : ''}" data-act="tab" data-arg="army">${T.recruit}</button><button class="tab${this.tab === 'prod' ? ' on' : ''}" data-act="tab" data-arg="prod">${T.production}</button><button class="tab${this.tab === 'list' ? ' on' : ''}" data-act="tab" data-arg="list">${T.buildingsTab}</button></div>`;
-    return tabs + (this.tab === 'build' ? this.buildHtml(town, tool) : this.tab === 'army' ? this.recruitHtml(world, town) : this.tab === 'prod' ? this.productionHtml(town) : this.listHtml(town));
+    // Two parts: on the left what kind of thing (the tab, and for building its group), on the right the choice.
+    const tabs = `<div class="col tabs"><button class="tab${this.tab === 'build' ? ' on' : ''}" data-act="tab" data-arg="build">${T.build}</button><button class="tab${this.tab === 'army' ? ' on' : ''}" data-act="tab" data-arg="army">${T.recruit}</button><button class="tab${this.tab === 'prod' ? ' on' : ''}" data-act="tab" data-arg="prod">${T.production}</button><button class="tab${this.tab === 'list' ? ' on' : ''}" data-act="tab" data-arg="list">${T.buildingsTab}</button></div>`;
+    const choices = this.tab === 'build' ? this.buildHtml(town, tool) : this.tab === 'army' ? this.recruitHtml(world, town) : this.tab === 'prod' ? this.productionHtml(town) : this.listHtml(town);
+    const groups = this.tab === 'build' ? this.groupsHtml() : '';
+    return `<div class="split"><div class="cats">${tabs}${groups}</div><div class="choices">${choices}</div></div>`;
   }
 
   private updateCards(world: World, selected: ReadonlySet<number>, project: Project, groundY: (x: number, z: number) => number): void {
@@ -1067,6 +1095,37 @@ export class Hud {
 
   /** Once per rendered frame. `corners` is the camera's footprint for the minimap. */
   /** Folds the panel down to its tab, or opens it; remembered for the next game. */
+  /**
+   * Yes / No above a marked building at (x, y) on the screen and Turn below it, the building itself (`sizePx` across
+   * its middle on the screen) left clear between them; Yes dimmed where it may not stand.
+   */
+  showConfirm(x: number, y: number, sizePx: number, allowed: boolean): void {
+    const box = this.confirmBox;
+    const clear = Math.round(Math.min(Math.max(sizePx, 36), 220));
+    if (box.dataset['clear'] !== String(clear)) {
+      box.dataset['clear'] = String(clear);
+      (box.querySelector('.clear') as HTMLElement).style.height = `${clear}px`;
+    }
+    // Kept on the screen, clear of the top bar and the bottom panel.
+    const w = box.offsetWidth || 160;
+    const h = box.offsetHeight || 90;
+    const top = (this.bottomBox?.getBoundingClientRect().top ?? window.innerHeight) - h / 2 - 4;
+    const cx = Math.min(Math.max(x, w / 2 + 4), window.innerWidth - w / 2 - 4);
+    const cy = Math.min(Math.max(y, h / 2 + 48), top);
+    const key = `${Math.round(cx)}|${Math.round(cy)}|${allowed ? 1 : 0}`;
+    if (key === this.confirmKey) return;
+    this.confirmKey = key;
+    box.style.display = '';
+    box.style.transform = `translate(${Math.round(cx)}px, ${Math.round(cy)}px) translate(-50%, -50%)`;
+    box.classList.toggle('blocked', !allowed);
+  }
+
+  hideConfirm(): void {
+    if (this.confirmKey === '') return;
+    this.confirmKey = '';
+    this.confirmBox.style.display = 'none';
+  }
+
   setFolded(folded: boolean): void {
     const box = this.panelBox;
     if (!box) return;

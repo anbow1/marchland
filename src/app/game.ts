@@ -70,6 +70,13 @@ export class Game implements ControlTarget {
   private selectedPlot: number = NOWHERE;
   private tool: Tool | null = null;
   private readonly ghost: Ghost = { kind: 'house', x: 0, z: 0, yawRad: 0, allowed: false };
+  /**
+   * On a touch screen a tap does not build: it marks the spot, and the building waits there (turnable) for Yes or
+   * No on the panel over it. Kept with the tool it was marked for, so another tool forgets it.
+   */
+  private pending: { tool: Tool; x: number; z: number } | null = null;
+  private readonly confirmAt = { x: 0, y: 0 };
+  private readonly confirmEdge = { x: 0, y: 0 };
   /** A right-button drag laying out the selected regiments' line, in screen points; null when there is none. */
   private facingDrag: { x0: number; y0: number; x1: number; y1: number } | null = null;
   private readonly spotScratch: number[] = [];
@@ -118,6 +125,17 @@ export class Game implements ControlTarget {
       pickRoad: () => this.pickTool({ kind: 'road', fromX: 0, fromZ: 0, started: false }),
       pickWall: () => this.pickTool({ kind: 'wall', fromX: 0, fromZ: 0, started: false }),
       pickGate: () => this.pickTool({ kind: 'gate', turns: 0 }),
+      confirmBuild: () => this.confirmBuild(),
+      cancelBuild: () => {
+        this.pending = null;
+        this.tool = null;
+        this.setHint(T.hintIdle);
+        this.sound.play('click');
+      },
+      turnBuild: () => {
+        this.turnTool();
+        this.sound.play('click');
+      },
       ungarrison: (plot) => this.report(cmdUngarrison(this.world, PLAYER, plot)),
       rotateCamera: (direction) => this.camera.rotate(direction * CAMERA.rotateStepRad),
       upgrade: (plot) => this.report(cmdUpgrade(this.world, PLAYER, plot)),
@@ -601,6 +619,19 @@ export class Game implements ControlTarget {
     this.updateCorners();
     const tool = this.tool === null ? '' : this.tool.kind === 'build' ? this.tool.building : this.tool.kind;
     this.hud.update(this.world, { regiments: this.selected, plot: this.selectedPlot, tool }, (x, y, z, out) => this.view.project(x, y, z, out), heightAtM, this.corners, frameSeconds);
+    // Yes / No / Turn over a marked building, where it stands on the screen.
+    const spot = placing === 'ghost' ? this.pendingSpot() : null;
+    if (spot && this.view.project(spot.x, heightAtM(spot.x, spot.z) + 3, spot.z, this.confirmAt)) {
+      // How big the building is on the screen: the panel's parts go above and below it, not over it.
+      const cx = this.confirmAt.x;
+      const cy = this.confirmAt.y;
+      let sizePx = 0;
+      const reach = TOWN.buildingRadiusM + 1.5;
+      for (const [dx, dz] of [[reach, 0], [0, reach], [-reach, 0], [0, -reach]] as const) {
+        if (this.view.project(spot.x + dx, heightAtM(spot.x, spot.z) + 3, spot.z + dz, this.confirmEdge)) sizePx = Math.max(sizePx, 2 * Math.abs(this.confirmEdge.y - cy));
+      }
+      this.hud.showConfirm(cx, cy, sizePx * 1.35, this.ghost.allowed);
+    } else this.hud.hideConfirm();
     this.updateHover(frameSeconds);
     this.timer.lap('hud');
     if (this.hud.debugVisible) this.hud.setDebugText(this.debugText());
@@ -746,6 +777,29 @@ export class Game implements ControlTarget {
     if (!this.tool) this.setHint(T.hintIdle);
   }
 
+  /** The spot marked for the building in hand, if any (touch). */
+  private pendingSpot(): { x: number; z: number } | null {
+    return this.pending && this.pending.tool === this.tool ? this.pending : null;
+  }
+
+  /** Yes on the panel over a marked building: it is built there (and the tool put down); refused, it stays marked. */
+  private confirmBuild(): void {
+    const spot = this.pendingSpot();
+    const tool = this.tool;
+    if (!spot || tool?.kind !== 'build') return;
+    const result = cmdBuild(this.world, PLAYER, tool.building, spot.x, spot.z, this.yawOf(tool, spot.x, spot.z));
+    this.report(result);
+    if (result !== 'ok') return;
+    this.pending = null;
+    this.dropTool();
+  }
+
+  /** R, or Turn on the panel: the building in hand (or the gate) a step round. */
+  private turnTool(): void {
+    if (this.tool?.kind === 'build') this.tool.turns = (this.tool.turns + (this.gridOn ? 2 : 1)) % 8;
+    else if (this.tool?.kind === 'gate') this.tool.turns = (this.tool.turns + 1) % 2;
+  }
+
   private yawOf(tool: Tool & { kind: 'build' }, x: number, z: number): number {
     // The door looks along one of the map's four axes, the one nearest the way to the keep: buildings stand
     // square to each other and to the roads, not turned round the keep like spokes. R turns by an eighth
@@ -836,12 +890,13 @@ export class Game implements ControlTarget {
     this.tiles.values.length = 0;
     this.tiles.levels = undefined;
     if (tool.kind === 'build') {
-      if (!pointing) {
+      const spot = this.pendingSpot();
+      if (!pointing && !spot) {
         this.setHint(`${T.buildings[tool.building].name}: ${this.controls.touchInput ? T.hintBuildTouch : T.hintBuild}`);
         return 'none';
       }
-      const gx = this.placeX(this.hit.x);
-      const gz = this.placeZ(this.hit.z);
+      const gx = spot ? spot.x : this.placeX(this.hit.x);
+      const gz = spot ? spot.z : this.placeZ(this.hit.z);
       const yaw = this.yawOf(tool, gx, gz);
       const check = checkSite(this.world, PLAYER, tool.building, gx, gz, yaw);
       this.ghost.kind = tool.building;
@@ -877,7 +932,7 @@ export class Game implements ControlTarget {
         }
       }
       this.tiles.allowed = this.ghost.allowed;
-      let why: string = check.result === 'ok' ? (this.controls.touchInput ? T.hintBuildTouch : T.hintBuild) : T.results[check.result];
+      let why: string = check.result === 'ok' ? (spot ? T.hintConfirmBuild : this.controls.touchInput ? T.hintBuildTouch : T.hintBuild) : T.results[check.result];
       if (check.result === 'tooFar') {
         // How far it is: from the keep against its reach, and from the nearest building against 70 m.
         const fromKeep = Math.round(Math.hypot(gx - townX(PLAYER), gz - townZ(PLAYER)));
@@ -1237,6 +1292,12 @@ export class Game implements ControlTarget {
   tap(screenX: number, screenY: number, double: boolean): void {
     this.sound.unlock();
     if (!this.ground(screenX, screenY, this.hit)) return;
+    if (this.tool?.kind === 'build') {
+      // Marked, not built: Yes, No and Turn come up over it (another tap moves it).
+      this.pending = { tool: this.tool, x: this.placeX(this.hit.x), z: this.placeZ(this.hit.z) };
+      this.sound.play('click');
+      return;
+    }
     if (this.tool) {
       this.useTool(this.hit.x, this.hit.z, false);
       return;
@@ -1345,10 +1406,9 @@ export class Game implements ControlTarget {
     else if (action === 'selectAll') this.selectAll();
     else if (action === 'debug') this.hud.debugVisible = !this.hud.debugVisible;
     else if (action === 'turnBuilding') {
-      if (this.tool?.kind === 'build') this.tool.turns = (this.tool.turns + (this.gridOn ? 2 : 1)) % 8;
-      else if (this.tool?.kind === 'gate') this.tool.turns = (this.tool.turns + 1) % 2;
       // A building of the player's that is still going up turns where it stands.
-      else if (this.tool === null && this.selectedPlot >= 0) this.report(cmdTurnSite(this.world, PLAYER, this.selectedPlot, this.gridOn ? 2 : 1));
+      if (this.tool === null && this.selectedPlot >= 0) this.report(cmdTurnSite(this.world, PLAYER, this.selectedPlot, this.gridOn ? 2 : 1));
+      else this.turnTool();
     } else if (action === 'grid') this.toggleGrid();
     else if (action === 'pause') {
       if (this.world.winner === -1) this.togglePause();

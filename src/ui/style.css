@@ -311,3 +311,29 @@ button.fold { position: absolute; top: -1px; right: -1px; z-index: 2; width: 30p
   .tip { margin-top: 2px; padding-top: 2px; font-size: 11px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .panelBox { padding: 4px 6px; padding-right: 34px; }
 }
+
+/* The bottom panel with nothing selected, in two parts: on the left the kind of thing (tab, and for building its
+   group) in narrow columns, on the right the choice; only the right part scrolls. */
+.split { display: flex; gap: 8px; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+.cats { display: flex; gap: 4px; flex: none; overflow-y: auto; scrollbar-width: none; }
+.cats::-webkit-scrollbar { display: none; }
+.cats .col { display: flex; flex-direction: column; gap: 3px; }
+.cats button.tab { border-radius: 3px; text-align: left; white-space: nowrap; }
+.cats button.group { border-radius: 3px; text-align: left; white-space: nowrap; }
+.choices { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; border-left: 1px solid #45412f; padding-left: 8px; }
+@media (max-height: 520px) {
+  .cats button.tab, .cats button.group { padding: 2px 7px; font-size: 12px; line-height: 16px; }
+  .panel .choices .row.wrap { flex-wrap: wrap; overflow-x: visible; }
+  .choices { padding-left: 6px; }
+}
+
+/* Yes / No, and Turn under them, over a building marked on the map (touch): see-through, so its outline, the ground
+   it takes and its door show through as it turns. */
+.confirm { position: absolute; left: 0; top: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.confirm .clear { width: 1px; pointer-events: none; }
+.confirm button { pointer-events: auto; }
+.confirm .yesNo { display: flex; gap: 6px; }
+.confirm button { min-width: 76px; min-height: 40px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); padding: 4px 10px; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 600; color: #fff7dc; text-shadow: 0 1px 2px #000, 0 0 4px #000; background: rgba(40, 44, 30, 0.38); border: 1px solid rgba(240, 214, 122, 0.7); }
+.confirm button.yes { background: rgba(60, 120, 50, 0.45); border-color: rgba(150, 230, 120, 0.85); }
+.confirm button.no { background: rgba(130, 50, 40, 0.42); border-color: rgba(240, 140, 120, 0.85); }
+.confirm.blocked button.yes { opacity: 0.4; }

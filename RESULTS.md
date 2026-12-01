@@ -5,6 +5,19 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-01 · Panel w dwóch częściach, potwierdzanie budowy na dotyku
+
+- **Panel dolny bez zaznaczenia** w dwóch częściach: po lewej zakładki i (przy Buduj) grupy w wąskich kolumnach,
+  po prawej wybór, który przewija się sam. Na telefonie poziomo (zrzut 860 × 390) budynki grupy Osada mieszczą się
+  w trzech rzędach obok kategorii.
+- **Potwierdzenie budowy na dotyku:**
+  - stuknięcie zaznacza miejsce;
+  - ✓ Tak i ✕ Nie stoją nad budynkiem, ⟳ Obróć pod nim; przyciski są półprzezroczyste, a środek pusty, więc
+    widać zarys budynku, zajęty teren i znacznik wejścia;
+  - odstęp liczony z rozmiaru budynku na ekranie;
+  - sprawdzone zrzutem: Obróć zmienia kierunek (180° → 90°), Tak stawia budynek.
+  - Mysz bez zmian: klik stawia, R obraca.
+
 ## 2026-12-01 · Menu na telefonie, budynki z daleka, misja 6, pomiary
 
 - **Menu na niskim ekranie** (telefon poziomo, do 520 px wysokości; zrzut 860 × 390, dotyk):

@@ -242,6 +242,10 @@ interface Strings {
   saveGame: string;
   /** The button that folds the bottom panel down (and opens it). */
   foldPanel: string;
+  confirmYes: string;
+  confirmNo: string;
+  confirmTurn: string;
+  hintConfirmBuild: string;
   /** The benchmark button and its sheet; copy the table. */
   benchmark: string;
   copy: string;
@@ -697,6 +701,10 @@ const pl: Strings = {
   },
   saveGame: 'Zapisz grę',
   foldPanel: 'Zwiń / rozwiń panel (więcej mapy)',
+  confirmYes: 'Tak',
+  confirmNo: 'Nie',
+  confirmTurn: 'Obróć',
+  hintConfirmBuild: 'postawić tutaj? Tak / Nie · Obróć: drzwi w inną stronę · stuknij gdzie indziej: przesuń',
   benchmark: 'Test wydajności',
   copy: 'Kopiuj',
   loadGame: 'Wczytaj grę',
@@ -754,7 +762,7 @@ const pl: Strings = {
   yard: 'Podwórze',
   fields: 'Pola',
   hintBuild: 'Lewy przycisk: postaw · R: obróć · T: siatka · prawy przycisk / Esc: anuluj · Shift: stawiaj kolejne',
-  hintBuildTouch: 'Stuknij w mapę tam, gdzie ma stanąć · ten sam budynek w menu: anuluj',
+  hintBuildTouch: 'Stuknij w mapę tam, gdzie ma stanąć, potem potwierdź · ten sam budynek w menu: anuluj',
   grid: 'Siatka',
   gridTip: 'Miasto w szachownicę: budynki co 16 m w kwartałach 2×2, między kwartałami ulice (4 m). Drzwi patrzą na ulicę (R wybiera drugą ulicę narożnika), a ulica do zamku kładzie się razem z budynkiem, za kamień.',
   gridOn: 'wł.',
@@ -1190,6 +1198,10 @@ const en: Strings = {
   },
   saveGame: 'Save game',
   foldPanel: 'Fold / unfold the panel (more of the map)',
+  confirmYes: 'Yes',
+  confirmNo: 'No',
+  confirmTurn: 'Turn',
+  hintConfirmBuild: 'build it here? Yes / No · Turn: the door another way · tap elsewhere: move it',
   benchmark: 'Benchmark',
   copy: 'Copy',
   loadGame: 'Load game',
@@ -1247,7 +1259,7 @@ const en: Strings = {
   yard: 'Yard',
   fields: 'Fields',
   hintBuild: 'Left button: place · R: turn · T: grid · right button / Esc: cancel · Shift: place more',
-  hintBuildTouch: 'Tap the map where it should stand · the same building in the menu: cancel',
+  hintBuildTouch: 'Tap the map where it should stand, then confirm · the same building in the menu: cancel',
   grid: 'Grid',
   gridTip: 'A town on a chessboard: buildings 16 m apart in blocks of 2×2, streets (4 m) between the blocks. Doors face a street (R picks the corner\'s other street), and the street to the keep is laid with the building, for stone.',
   gridOn: 'on',
