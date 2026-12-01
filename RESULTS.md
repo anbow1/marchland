@@ -19,7 +19,8 @@ jeszcze nie mierzyłem.
   - Mysz bez zmian: klik stawia, R obraca.
 - Poprawki po pierwszym zrzucie z telefonu:
   - żółta strzałka na ziemi od drzwi w stronę, w którą patrzy budynek;
-  - podpowiedź przeniesiona pod wybór, do prawej części panelu;
+  - podpowiedź przeniesiona pod wybór, do prawej części panelu; na niskim ekranie w jednej linii, a przyciski
+    kategorii i budynków ciaśniejsze: panel na telefonie poziomo ma 113 zamiast 132 px wysokości;
   - Obróć na siatce pomija kroki, po których drzwi patrzą tak samo (kwadrat przy jednej ulicy ma jeden kierunek;
     wtedy komunikat mówi dlaczego).
 
@@ -74,7 +75,7 @@ jeszcze nie mierzyłem.
     - `GUNS.keepFactor` 3: ciężki pocisk (kula, kamień moździerza) zadaje zamkowi 3 × swoje obrażenia oblężnicze;
       kolubryny (2 działa) burzą zamek poziomu 4 (4800) w ok. 3,6 min, jeśli nikt im nie przeszkodzi;
     - komputer w szturmie kieruje działa na zamek, a do oddziałów strzelają tylko z bliska (`AI.gunGuardM` 40 m);
-    - pomiar partiami: w toku.
+    - pełne testy przechodzą (165); pomiar partiami: w toku.
 
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 
