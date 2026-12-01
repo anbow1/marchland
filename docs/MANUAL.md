@@ -173,7 +173,7 @@ w podpowiedzi); przy przeciąganiu frontu widać belkę każdego oddziału i zna
 
 Bez zaznaczenia panel ma cztery zakładki. Panel ma dwie części: **po lewej rodzaj** (zakładki Buduj, Werbunek,
 Produkcja, Budynki w wąskiej kolumnie, a przy Buduj obok niej grupy: Osada, Żywność, Surowce, Broń i wojsko, Obrona
-i drogi), **po prawej wybór** (budynki grupy, jednostki, towary); przewija się tylko prawa część.
+i drogi), **po prawej wybór** (budynki grupy, jednostki, towary), a pod nim podpowiedź; przewija się tylko wybór.
 
 **Zwiń (▾)** w prawym górnym rogu panelu chowa go do małej karty ▴ przy dolnej krawędzi; gra pamięta to
 między uruchomieniami, a panel otwiera się sam, gdy zaznaczysz coś nowego. Na niskim ekranie (telefon poziomo,
@@ -206,10 +206,11 @@ wydeptaną miedzę dookoła: jest zajęta, nic na niej nie stanie, a ulepszenie 
 
 **Stawianie:** wybierz, wskaż miejsce, lewy klik stawia (z Shift — kolejne), R obraca (z siatką o 90°), prawy
 klik albo Esc anuluje. Podgląd pokazuje **obszar, który budynek zajmie** (jasny kwadrat, czerwony, gdy nie wolno),
-i **wejście** (żółty znacznik przed drzwiami): obraca się razem z budynkiem, żeby wejście nie trafiło na drogę ani
+i **wejście** (żółty znacznik przed drzwiami i **żółta strzałka** w stronę, w którą patrzą drzwi): obraca się razem z budynkiem, żeby wejście nie trafiło na drogę ani
 w inny budynek. Na przyciskach budynków w menu jest **licznik**: ile ich stoi, a po „+” ile jest w budowie. Na dotyku stuknięcie w mapę tylko **zaznacza miejsce**:
 budynek czeka tam, a nad nim pojawiają się **✓ Tak** i **✕ Nie**, pod nim **⟳ Obróć**. Środek między nimi jest pusty, a
-przyciski półprzezroczyste, więc widać budynek, jego obszar i znacznik wejścia przy obracaniu. Tak stawia (przygaszone,
+przyciski półprzezroczyste, więc widać budynek, jego obszar i znacznik wejścia przy obracaniu. Na siatce drzwi muszą patrzeć na ulicę: Obróć przechodzi do następnego takiego kierunku, a gdy
+kwadrat ma tylko jedną ulicę, mówi o tym. Tak stawia (przygaszone,
 gdy tu nie wolno; powód w podpowiedzi), Nie odkłada budynek, stuknięcie gdzie indziej przesuwa miejsce. Ten sam
 budynek w menu też anuluje.
 

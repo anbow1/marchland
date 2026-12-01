@@ -17,6 +17,11 @@ jeszcze nie mierzyłem.
   - odstęp liczony z rozmiaru budynku na ekranie;
   - sprawdzone zrzutem: Obróć zmienia kierunek (180° → 90°), Tak stawia budynek.
   - Mysz bez zmian: klik stawia, R obraca.
+- Poprawki po pierwszym zrzucie z telefonu:
+  - żółta strzałka na ziemi od drzwi w stronę, w którą patrzy budynek;
+  - podpowiedź przeniesiona pod wybór, do prawej części panelu;
+  - Obróć na siatce pomija kroki, po których drzwi patrzą tak samo (kwadrat przy jednej ulicy ma jeden kierunek;
+    wtedy komunikat mówi dlaczego).
 
 ## 2026-12-01 · Menu na telefonie, budynki z daleka, misja 6, pomiary
 

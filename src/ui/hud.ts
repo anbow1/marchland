@@ -1023,7 +1023,8 @@ export class Hud {
     const tabs = `<div class="col tabs"><button class="tab${this.tab === 'build' ? ' on' : ''}" data-act="tab" data-arg="build">${T.build}</button><button class="tab${this.tab === 'army' ? ' on' : ''}" data-act="tab" data-arg="army">${T.recruit}</button><button class="tab${this.tab === 'prod' ? ' on' : ''}" data-act="tab" data-arg="prod">${T.production}</button><button class="tab${this.tab === 'list' ? ' on' : ''}" data-act="tab" data-arg="list">${T.buildingsTab}</button></div>`;
     const choices = this.tab === 'build' ? this.buildHtml(town, tool) : this.tab === 'army' ? this.recruitHtml(world, town) : this.tab === 'prod' ? this.productionHtml(town) : this.listHtml(town);
     const groups = this.tab === 'build' ? this.groupsHtml() : '';
-    return `<div class="split"><div class="cats">${tabs}${groups}</div><div class="choices">${choices}</div></div>`;
+    // The hint goes under the choice, in the right part (tipSlot: the hint's element is moved in after a redraw).
+    return `<div class="split"><div class="cats">${tabs}${groups}</div><div class="pickSide"><div class="choices">${choices}</div><div class="tipSlot"></div></div></div>`;
   }
 
   private updateCards(world: World, selected: ReadonlySet<number>, project: Project, groundY: (x: number, z: number) => number): void {
@@ -1183,6 +1184,10 @@ export class Hud {
       if (html !== this.panelHtml) {
         this.panelHtml = html;
         this.panel.innerHTML = html;
+        // The hint: under the choice in a two-part panel, else along the bottom of the panel.
+        const slot = this.panel.querySelector('.tipSlot');
+        if (slot) slot.appendChild(this.tip);
+        else if (this.tip.parentElement !== this.panelBox && this.panelBox) this.panelBox.appendChild(this.tip);
       }
     }
     this.mapAge += frameSeconds;

@@ -246,6 +246,7 @@ interface Strings {
   confirmNo: string;
   confirmTurn: string;
   hintConfirmBuild: string;
+  turnOneStreet: string;
   /** The benchmark button and its sheet; copy the table. */
   benchmark: string;
   copy: string;
@@ -704,6 +705,7 @@ const pl: Strings = {
   confirmYes: 'Tak',
   confirmNo: 'Nie',
   confirmTurn: 'Obróć',
+  turnOneStreet: 'Na siatce drzwi patrzą na ulicę: tu jest tylko jedna (wyłącz siatkę T albo wybierz inny kwadrat)',
   hintConfirmBuild: 'postawić tutaj? Tak / Nie · Obróć: drzwi w inną stronę · stuknij gdzie indziej: przesuń',
   benchmark: 'Test wydajności',
   copy: 'Kopiuj',
@@ -1201,6 +1203,7 @@ const en: Strings = {
   confirmYes: 'Yes',
   confirmNo: 'No',
   confirmTurn: 'Turn',
+  turnOneStreet: 'On the grid the door looks onto a street: here there is only one (turn the grid off with T, or pick another square)',
   hintConfirmBuild: 'build it here? Yes / No · Turn: the door another way · tap elsewhere: move it',
   benchmark: 'Benchmark',
   copy: 'Copy',

@@ -4,7 +4,7 @@ import { FixedLoop } from '../core/loop.ts';
 import { BenchRecorder, formatBench } from '../render/benchRecorder.ts';
 import { freeGateCells, wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost, cmdMakeGeneral } from '../sim/commands.ts';
 import type { GameEvent } from '../sim/events.ts';
-import { type Formation, frontageM, type Regiment, type Stance } from '../sim/regiment.ts';
+import { angleDelta, type Formation, frontageM, type Regiment, type Stance } from '../sim/regiment.ts';
 import { cellX, cellZ, gateCells, roadCells, wallCellAt } from '../sim/nav.ts';
 import { checkSite, mayLayRoadAt, nearestOwnBuildingM, reachOf, yawToKeep } from '../sim/placement.ts';
 import { cliffKind, DEPOSITS, forestCoverAt, heightAtM, isWater, rallyX, rallyZ, SIDES, townX, townZ } from '../sim/terrain.ts';
@@ -41,6 +41,11 @@ export interface GameOptions {
   governor: boolean;
   edgeScroll: boolean;
 }
+
+/** The arrow on the ground out of a building being placed (the way its door faces): shaft, head bars, width (m). */
+const ARROW_SHAFT_M = 4;
+const ARROW_HEAD_M = 2.6;
+const ARROW_WIDTH_M = 0.8;
 
 /** What the player is placing on the map: a building (turned by `turns` eighths of a circle from facing the keep), or a road from a point. */
 type Tool = { kind: 'build'; building: BuildingKind; turns: number } | { kind: 'road' | 'wall'; fromX: number; fromZ: number; started: boolean } | { kind: 'gate'; turns: number };
@@ -796,8 +801,20 @@ export class Game implements ControlTarget {
 
   /** R, or Turn on the panel: the building in hand (or the gate) a step round. */
   private turnTool(): void {
-    if (this.tool?.kind === 'build') this.tool.turns = (this.tool.turns + (this.gridOn ? 2 : 1)) % 8;
-    else if (this.tool?.kind === 'gate') this.tool.turns = (this.tool.turns + 1) % 2;
+    const tool = this.tool;
+    if (tool?.kind === 'gate') tool.turns = (tool.turns + 1) % 2;
+    if (tool?.kind !== 'build') return;
+    const step = this.gridOn ? 2 : 1;
+    // On the grid the door must look onto a street: a step that leaves it facing the same way is skipped, so Turn
+    // always turns it (where only one way looks onto a street, the hint says so).
+    const x = this.ghost.x;
+    const z = this.ghost.z;
+    const before = this.yawOf(tool, x, z);
+    for (let k = 0; k < 8 / step; k++) {
+      tool.turns = (tool.turns + step) % 8;
+      if (Math.abs(angleDelta(this.yawOf(tool, x, z), before)) > 0.01) return;
+    }
+    this.hud.toast(T.turnOneStreet, 'bad');
   }
 
   private yawOf(tool: Tool & { kind: 'build' }, x: number, z: number): number {
@@ -919,6 +936,19 @@ export class Game implements ControlTarget {
       levels.push(TILE_KIND_DOOR);
       this.tiles.values.push(gx + Math.sin(yaw) * (reach - 0.6), gz + Math.cos(yaw) * (reach - 0.6), 0.5, 1.6, yaw);
       levels.push(TILE_KIND_DOOR);
+      // And an arrow out of the door, the way the building faces: plain to see from afar and while it turns.
+      const shaftM = doorM + 0.9 + ARROW_SHAFT_M / 2;
+      this.tiles.values.push(gx + Math.sin(yaw) * shaftM, gz + Math.cos(yaw) * shaftM, ARROW_WIDTH_M, ARROW_SHAFT_M, yaw);
+      levels.push(TILE_KIND_DOOR);
+      const tipM = doorM + 0.9 + ARROW_SHAFT_M + ARROW_WIDTH_M;
+      const tipX = gx + Math.sin(yaw) * tipM;
+      const tipZ = gz + Math.cos(yaw) * tipM;
+      for (const side of [-1, 1]) {
+        const barYaw = yaw + Math.PI + (side * Math.PI) / 4;
+        const back = ARROW_HEAD_M / 2 - ARROW_WIDTH_M / 2;
+        this.tiles.values.push(tipX + Math.sin(barYaw) * back, tipZ + Math.cos(barYaw) * back, ARROW_WIDTH_M, ARROW_HEAD_M, barYaw);
+        levels.push(TILE_KIND_DOOR);
+      }
       this.tiles.levels = levels;
       this.tiles.count = levels.length;
       if (this.gridOn) {
