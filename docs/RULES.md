@@ -110,6 +110,9 @@ obrażenia ×1.5, a cel traci morale o „wstrząs szarży” jednostki. Klin ja
   dwa razy więcej, najwyżej 85 %, ale oddział idzie ×0.55 i bije słabiej.
 - **Obrażenia** = obrażenia pocisku × (1 − pancerz × (1 − przebicie)); przebicie zależy od broni (kusza i działa
   przebijają lepiej). Każde trafienie strzałą: −0.6 morale.
+- **Salwy szeregami:** piechota z bronią palną (muszkieterowie, piechota liniowa, strzelcy) strzela szereg po szeregu:
+  pierwszy szereg daje ognia razem, następny 4 s później, każdy znów po pełnym przeładowaniu. Salwa wstrząsa
+  ostrzeliwanym oddziałem, trafi czy nie: −0.5 morale za każdą kulę. Dragoni strzelają z siodła każdy osobno.
 - **Kula armatnia** toczy się 12 m przez szeregi: trafia 75 % ludzi na swojej drodze, najwyżej
   4, z obrażeniami malejącymi do połowy; każdy trafiony oddział −1.8 morale.
 - **Moździerz** strzela stromo nad murami (najmniej 40 m), bardzo niecelnie; kula rani wszystkich w promieniu
@@ -195,6 +198,14 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na 55 m, i podnosi t
 - Charakter: budowniczy — fale ×1.5 ludzi, ×1.35 czasu; najeźdźca — ×0.75 ludzi, ×0.85 czasu i co
   150 s oddział palący budynki na skraju miasta.
 - Na wszystko, co podejdzie do jego zamku na 95 m, rzuca całe wojsko.
+- **Szyk przed szturmem:** fala staje 115 m przed wrogim zamkiem w linii: piki i piechota wręcz w środku, strzelcy z bronią palną
+  po obu ich stronach, jazda (z dragonami) na skrzydłach, działa, łucznicy i kusznicy w drugiej linii.
+- **Kontry:** co drugi werbunek odpowiada na to, czego wróg ma najwięcej (gdy to co najmniej 35 % jego ludzi): na jazdę
+  piki (w epoce 3 piechota liniowa z bagnetem), na strzelców jazda, na ciężką zbroję kusze, muszkiety albo karabiny.
+- **Epoki:** po 50. minucie (albo od startu w epoce) wchodzi w kolejne epoki; na następną odkłada dopiero, gdy ma
+  8 oddziałów. Gdy brak muszkietów, kupuje na targu żelazo, a potem to, czego piechocie epoki brakuje na
+  oddział (muszkiety, proch, zbroje), zostawiając 320 złota.
+- **Obrona w epokach:** tryb Obrona rozpoczęty w epoce 2 albo 3 przysyła fale w uzbrojeniu tej epoki.
 
 ## 14. Kampania
 

@@ -604,6 +604,46 @@ export function dragFacing(x: number, z: number, toX: number, toZ: number): numb
  * Where a group order puts each regiment: one line, the shooters in a second line behind (or in front when
  * there is no one else), each row ordered as the regiments stand now. Writes id, x, z, frontage per regiment.
  */
+/**
+ * A battle line (the computer's, before an assault): the foot in one line, pikes and melee in the middle and the
+ * shot on both sides of them; the horse on the wings; the guns and the bows behind. Writes id, x, z, frontage.
+ */
+export function battleLineSpots(world: World, regimentIds: readonly number[], x: number, z: number, facingRad: number, out: number[]): void {
+  out.length = 0;
+  const shot: Regiment[] = [];
+  const melee: Regiment[] = [];
+  const horse: Regiment[] = [];
+  const rear: Regiment[] = [];
+  for (const id of regimentIds) {
+    const r = findRegiment(world, id);
+    if (!r || r.aliveMen === 0 || r.state === 'routing') continue;
+    if (r.def.cavalry) horse.push(r);
+    else if (r.def.engine || (isArcher(r) && !r.def.firearm)) rear.push(r);
+    else if (r.def.firearm) shot.push(r);
+    else melee.push(r);
+  }
+  // Shot on both sides of the melee block, horse beyond them, half to each wing.
+  const line: Regiment[] = [];
+  shot.forEach((r, i) => (i % 2 === 0 ? line.unshift(r) : line.push(r)));
+  const middle = Math.floor(line.length / 2);
+  line.splice(middle, 0, ...melee);
+  horse.forEach((r, i) => (i % 2 === 0 ? line.unshift(r) : line.push(r)));
+  const ax = Math.cos(facingRad);
+  const az = -Math.sin(facingRad);
+  const placeRow = (row: Regiment[], backM: number): void => {
+    let total = -LINE_GAP_M;
+    for (const r of row) total += frontageM(r) + LINE_GAP_M;
+    let cursor = -total / 2;
+    for (const r of row) {
+      const mid = cursor + frontageM(r) / 2;
+      cursor += frontageM(r) + LINE_GAP_M;
+      out.push(r.id, x + ax * mid - Math.sin(facingRad) * backM, z + az * mid - Math.cos(facingRad) * backM, frontageM(r));
+    }
+  };
+  placeRow(line, 0);
+  placeRow(rear, line.length > 0 ? SECOND_LINE_M : 0);
+}
+
 export function groupLineSpots(world: World, regimentIds: readonly number[], x: number, z: number, facingRad: number, out: number[]): CommandResult {
   out.length = 0;
   const front: Regiment[] = [];

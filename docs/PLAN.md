@@ -45,10 +45,10 @@ CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic
 
 ### 3.2 Epoki w rozgrywce
 
-1. Taktyka komputera z bronią palną: salwy szeregami, linia, dragoni na skrzydle, kontry epok.
-2. Zaopatrzenie komputera w żelazo na muszkiety (armie w epoce 2 są małe).
+1. ~~Taktyka komputera z bronią palną~~ — zrobione 1.12: salwy szeregami, szyk z jazdą na skrzydłach, kontry epok.
+2. ~~Armie komputera w epoce 2~~ — zrobione 1.12 (oszczędzanie na epokę, limit dział, targ i zakupy uzbrojenia).
 3. Partia trzech komputerów na mapie Trzech panów do końca.
-4. Epoki w trybie Obrona; wielkie budowle widoczne (komunikat, kamera, ikona na minimapie).
+4. ~~Epoki w trybie Obrona; wielkie budowle widoczne~~ — zrobione 1.12.
 
 ### 3.3 Obraz
 

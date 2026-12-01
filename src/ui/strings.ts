@@ -26,6 +26,12 @@ interface Strings {
   keepReach: string;
   barracksUpTo: string;
   keepRaised: string;
+  /** A great building raised ({b} its name): by this town, or by an enemy. */
+  greatBuiltMine: string;
+  greatBuiltOther: string;
+  /** A town entered a new age ({a} its name). */
+  ageEnteredMine: string;
+  ageEnteredOther: string;
   play: string;
   /** Before the build stamp in the menus. */
   version: string;
@@ -367,7 +373,7 @@ const pl: Strings = {
     lightCavalry: { name: 'Lekka jazda', about: 'Skórzana zbroja, włócznia, miecz i tarcza na szybkim koniu. Na łuczników, machiny i w pościg; nie na piki.' },
     heavyCavalry: { name: 'Rycerze', about: 'Ciężkozbrojni rycerze: kopia do szarży, która łamie szyk, potem miecz i tarcza.' },
     cannon: { name: 'Armaty', about: 'Dwa działa z ludwisarni. Kula na 120 m przebija każdą zbroję i wybija dziury w murach; z bliska bezbronne.' },
-    musketeers: { name: 'Muszkieterowie', about: 'Druga epoka (koszary 4): skórzany kaftan i muszkiet. Kula przebija każdą zbroję na 75 m, ale ładowanie trwa 18 s, a strzał idzie szeroko. Zastępczy model do czasu nowych.' },
+    musketeers: { name: 'Muszkieterowie', about: 'Druga epoka (koszary 4): skórzany kaftan i muszkiet. Kula przebija zbroję na 80 m; ładowanie 12 s, ogień salwami szeregami, a strzał idzie szeroko.' },
     cuirassiers: { name: 'Kirasjerzy', about: 'Druga epoka (koszary 4): ciężka jazda w kirysie i hełmie, z pałaszem i pistoletami; szarża wciąż łamie szyk.' },
     dragoons: { name: 'Dragoni', about: 'Druga epoka (koszary 4): muszkieterowie na koniach: dojeżdżają szybko i strzelają z siodła na 60 m.' },
     lineInfantry: { name: 'Piechota liniowa', about: 'Trzecia epoka (koszary 5): mundur bez zbroi, karabin skałkowy z bagnetem; ładuje w 14 s, strzela na 90 m, bagnet trzyma jazdę.' },
@@ -431,6 +437,10 @@ const pl: Strings = {
   keepReach: 'zasięg budowy',
   barracksUpTo: 'koszary do poziomu',
   keepRaised: 'Zamek rozbudowany!',
+  greatBuiltMine: 'Wzniesiono wielką budowlę: {b}!',
+  greatBuiltOther: 'Wróg wznosi wielką budowlę: {b}',
+  ageEnteredMine: 'Nowa epoka: {a}!',
+  ageEnteredOther: 'Wróg wchodzi w nową epokę: {a}',
   play: 'Graj',
   version: 'Wersja',
   resume: 'Wróć do gry',
@@ -907,6 +917,10 @@ const en: Strings = {
   keepReach: 'building reach',
   barracksUpTo: 'barracks up to level',
   keepRaised: 'The keep is raised!',
+  greatBuiltMine: 'A great building raised: {b}!',
+  greatBuiltOther: 'The enemy raises a great building: {b}',
+  ageEnteredMine: 'A new age: {a}!',
+  ageEnteredOther: 'The enemy enters a new age: {a}',
   play: 'Play',
   version: 'Build',
   resume: 'Back to the game',

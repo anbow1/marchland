@@ -1,7 +1,7 @@
 import { AI, AI_CHARACTERS, BUILDINGS, MARKET, type AiCharacter, AI_TUNING, DEFENCE, GATE, KEEP_LEVELS, POINTS, REARM, ROADS, UNITS } from '../config.ts';
 import { squareAt } from './streets.ts';
 import { layTrack, pruneTracks, streetLaid, streetPlan, trackCells, trackFor } from './streetNet.ts';
-import { cmdAttackBuilding, cmdAttackRegiment, cmdBuild, cmdBuildStreet, streetCost, cmdTrade, cmdBuildGate, cmdBuildWall, cmdGarrison, cmdMove, cmdMoveGroup, cmdRearm, cmdRecruit, cmdReinforce, cmdStance, cmdUpgrade, cmdUpgradeKeep, cmdUpgradeTransport, lotPrice, missingMen, rearmCost, reinforceCost } from './commands.ts';
+import { battleLineSpots, cmdAttackBuilding, cmdAttackRegiment, cmdBuild, cmdBuildStreet, streetCost, cmdTrade, cmdBuildGate, cmdBuildWall, cmdGarrison, cmdMove, cmdMoveGroup, cmdRearm, cmdRecruit, cmdReinforce, cmdStance, cmdUpgrade, cmdUpgradeKeep, cmdUpgradeTransport, lotPrice, missingMen, rearmCost, reinforceCost } from './commands.ts';
 import { barracksLevel, bestLevel, canAffordBuilding, eraOf, peopleFor, towerPlaces, type Town } from './economy.ts';
 import { freePeople } from './people.ts';
 import { planSite } from './sitePlanner.ts';
@@ -141,6 +141,8 @@ const AGES_ORDER: readonly BuildingKind[] = ['cathedral', 'gunsmith', 'powderMil
 /** Upgrades in the order they pay back for an army. */
 const UPGRADE_ORDER: readonly BuildingKind[] = ['barracks', 'house', 'farm', 'windmill', 'bakery', 'smelter', 'pigFarm', 'tannery', 'ironMine', 'smithy', 'armourer', 'foundry', 'stable', 'fletcher', 'butcher', 'woodcutter', 'fisher', 'quarry'];
 
+const lineSpots: number[] = [];
+
 /** Staging point: this far short of the enemy keep, on the line from home. */
 const STAGE_DISTANCE_M = 115;
 
@@ -225,6 +227,33 @@ function buyForKeep(world: World, ai: AiState): boolean {
   return false;
 }
 
+/**
+ * In a later age, the arms of the age: when muskets are short of a regiment's worth and the iron to make them is
+ * short too, a lot of iron (or, with gold to spare, of muskets) is bought at the market, a lot a think. Real armies
+ * of the age then stand instead of a few regiments (the iron mine alone keeps up with the smithy, not the gunsmith).
+ */
+function buyForArms(world: World, ai: AiState): boolean {
+  const town = world.towns[ai.side];
+  if (eraOf(town) < 2 || town.keepUpgradeLeftS > 0) return false;
+  const level = bestLevel(town, 'market');
+  const reserve = AI.upgradeReserveGold + AI.armsReserveGold;
+  // Iron for the gunsmith first, while the muskets run low.
+  if (town.stock.musket < AI.armsMusketTarget && town.stock.iron < AI.armsIronTarget && town.stock.gold - lotPrice('iron', true, level) >= reserve) {
+    return cmdTrade(world, ai.side, 'iron', true) === 'ok';
+  }
+  // Then whatever the age's foot still lacks for a regiment (muskets, powder, the musketeer's leather coat).
+  const foot = AGE_ROTA[eraOf(town) - 1]?.[0];
+  if (!foot) return false;
+  const def = UNITS[foot];
+  for (const good of RESOURCE_IDS) {
+    const need = (def.equipment[good] ?? 0) * def.men;
+    if (need === 0 || good === 'gold' || town.stock[good] >= need) continue;
+    if (town.stock.gold - lotPrice(good, true, level) < reserve + def.goldCost) return false;
+    return cmdTrade(world, ai.side, good, true) === 'ok';
+  }
+  return false;
+}
+
 /** What the keep's next level costs in gold all told: its own gold and the market price of whatever else is short. */
 function keepPriceInGold(town: Town): number {
   const next = KEEP_LEVELS[town.keepLevel];
@@ -243,6 +272,7 @@ function runTown(world: World, ai: AiState): void {
   const town = world.towns[ai.side];
   if (sellSurplus(world, ai)) return;
   if (buyForKeep(world, ai)) return;
+  if (buyForArms(world, ai)) return;
   extendStreets(world, ai);
   // The wall across the approach, once the keep stands at its second level and the stone is in: it costs no
   // gold and waits for nothing else.
@@ -264,7 +294,8 @@ function runTown(world: World, ai: AiState): void {
   // In a later age, once the barracks stands: the musket's workshops, and the barracks up to the keep's level, before
   // the rest of the town (a game begun in a later age is fought with the age's arms).
   if (eraOf(town) >= 2 && town.plots.some((b) => b !== null && b.kind === 'barracks' && b.constructionLeftS <= 0)) {
-    for (const kind of ['gunsmith', 'powderMill'] as const) {
+    // The market too: what the arms of the age lack is bought there (buyForArms).
+    for (const kind of ['gunsmith', 'powderMill', 'market'] as const) {
       if (!town.plots.some((b) => b !== null && b.kind === kind) && buildPlanned(world, ai, kind) === 'built') return;
     }
     const barracks = town.plots.findIndex((b) => b !== null && b.kind === 'barracks' && b.level < town.keepLevel && b.constructionLeftS <= 0);
@@ -357,20 +388,40 @@ function recruit(world: World, ai: AiState): void {
   // The same before a new age (keep 4 and 5): no new regiments while its price is not in the chest.
   const forAge = agesOpen(world) && town.keepLevel >= 3;
   if ((ai.buildIndex >= BARRACKS_UPGRADE_AFTER && town.keepLevel < 2) || forAge) {
-    if (next && town.keepUpgradeLeftS === 0 && !ai.homeDefending && regiments >= AI.keepSavingAfterRegiments) {
+    // Before a new age it saves only once a real army stands: an age is not won by a chest of gold.
+    const savingAfter = forAge ? AI.ageSavingAfterRegiments : AI.keepSavingAfterRegiments;
+    if (next && town.keepUpgradeLeftS === 0 && !ai.homeDefending && regiments >= savingAfter) {
       // Before a new age, the whole price: what is short of planks, iron and stone is bought with gold.
       const gold = forAge ? keepPriceInGold(town) : ((next.cost as { gold?: number }).gold ?? 0);
       if (town.stock.gold < gold + AI.keepSavingMarginGold) return;
     }
   }
+  // Guns are a support: at most one for every AI.regimentsPerGun other regiments (they eat the powder the muskets need).
+  let guns = 0;
+  for (const r of world.regiments) if (r.side === ai.side && r.aliveMen > 0 && r.def.engine) guns++;
+  for (const order of town.recruitQueue) if (UNITS[order.kind].engine) guns++;
+  const gunsFull = guns * AI.regimentsPerGun >= regiments - guns + 1;
   // Men are not called up while the town would be left without hands to carry for its workshops.
   let buildings = 0;
   for (const b of world.towns[ai.side].plots) if (b) buildings++;
   const handsToKeep = buildings * AI.freeHandsPerBuilding;
+  // Every other call-up answers what the foe fields most: pikes against horse, horse against shooters, bolts or
+  // bullets against armour — in the arms of the age.
+  if (ai.recruitIndex % 2 === 0) {
+    for (const kind of counterKinds(world, ai)) {
+      if (freePeople(world, ai.side) - peopleFor(kind) < handsToKeep) continue;
+      if (cmdRecruit(world, ai.side, kind) === 'ok') {
+        ai.recruitIndex += 1;
+        ai.sinceRecruitS = 0;
+        return;
+      }
+    }
+  }
   // In a later age, its own arms first (where the barracks and the stores allow).
   const ageRota = AGE_ROTA[eraOf(world.towns[ai.side]) - 1] ?? [];
   for (let k = 0; k < ageRota.length; k++) {
     const kind = ageRota[(ai.recruitIndex + k) % ageRota.length] as UnitKind;
+    if (UNITS[kind].engine && gunsFull) continue;
     if (freePeople(world, ai.side) - peopleFor(kind) < handsToKeep) continue;
     if (cmdRecruit(world, ai.side, kind) === 'ok') {
       ai.recruitIndex = (ai.recruitIndex + k + 1) % RECRUIT_ROTA.length;
@@ -380,6 +431,7 @@ function recruit(world: World, ai: AiState): void {
   }
   for (let k = 0; k < RECRUIT_ROTA.length; k++) {
     const kind = RECRUIT_ROTA[(ai.recruitIndex + k) % RECRUIT_ROTA.length] as UnitKind;
+    if (UNITS[kind].engine && gunsFull) continue;
     if (freePeople(world, ai.side) - peopleFor(kind) < handsToKeep) continue;
     if (cmdRecruit(world, ai.side, kind) === 'ok') {
       ai.recruitIndex = (ai.recruitIndex + k + 1) % RECRUIT_ROTA.length;
@@ -393,6 +445,36 @@ function recruit(world: World, ai: AiState): void {
   for (const order of world.towns[ai.side].recruitQueue) if (UNITS[order.kind].defenceOnly) guards++;
   if (guards >= AI.maxGuardRegiments) return;
   if (ai.sinceRecruitS > 120 && world.towns[ai.side].stock.gold > 180 && cmdRecruit(world, ai.side, 'militia') === 'ok') ai.sinceRecruitS = 0;
+}
+
+/** The answers to a foe's army, by age (index 0 the middle ages): to horse, to shooters, to armour. */
+const COUNTERS: readonly { horse: readonly UnitKind[]; shooters: readonly UnitKind[]; armour: readonly UnitKind[] }[] = [
+  { horse: ['landsknechts', 'pikemen'], shooters: ['lightCavalry', 'heavyCavalry'], armour: ['crossbowmen'] },
+  { horse: ['pikemen', 'musketeers'], shooters: ['cuirassiers', 'dragoons'], armour: ['musketeers'] },
+  { horse: ['lineInfantry'], shooters: ['hussars', 'cuirassiers'], armour: ['riflemen'] },
+];
+
+/**
+ * What to raise against the foe's army as it stands: the answer to the largest of its horse, its shooters and its
+ * heavy armour, once that part is at least AI.counterShare of its men. Empty when nothing stands out.
+ */
+export function counterKinds(world: World, ai: AiState): readonly UnitKind[] {
+  let horse = 0;
+  let shooters = 0;
+  let armour = 0;
+  let men = 0;
+  for (const r of world.regiments) {
+    if (r.side === ai.side || r.aliveMen === 0 || (ai.foe !== undefined && r.side !== ai.foe)) continue;
+    men += r.aliveMen;
+    if (r.def.cavalry) horse += r.aliveMen;
+    else if (isArcher(r)) shooters += r.aliveMen;
+    if (!r.def.engine && r.def.armour >= 0.4) armour += r.aliveMen;
+  }
+  if (men === 0) return [];
+  const answers = COUNTERS[Math.min(COUNTERS.length, eraOf(world.towns[ai.side])) - 1] as (typeof COUNTERS)[number];
+  const best = Math.max(horse, shooters, armour);
+  if (best < men * AI.counterShare) return [];
+  return best === horse ? answers.horse : best === shooters ? answers.shooters : answers.armour;
 }
 
 /** Lower is a better target for `r`. */
@@ -748,7 +830,10 @@ function command(world: World, ai: AiState): void {
     const dx = townX(side) - townX(foe);
     const dz = townZ(side) - townZ(foe);
     const d = hypot2(dx, dz);
-    cmdMoveGroup(world, ai.waveIds, townX(foe) + (dx / d) * STAGE_DISTANCE_M, townZ(foe) + (dz / d) * STAGE_DISTANCE_M, facingToEnemy(side), false);
+    // Drawn up as a battle line before the enemy town: shot beside the pikes, horse on the wings, guns behind.
+    const facing = Math.atan2(-dx, -dz);
+    battleLineSpots(world, ai.waveIds, townX(foe) + (dx / d) * STAGE_DISTANCE_M, townZ(foe) + (dz / d) * STAGE_DISTANCE_M, facing, lineSpots);
+    for (let i = 0; i < lineSpots.length; i += 4) cmdMove(world, lineSpots[i] as number, lineSpots[i + 1] as number, lineSpots[i + 2] as number, facing, false);
     return;
   }
 
@@ -804,7 +889,9 @@ export function stepDefence(world: World, d: DefenceState, dtSeconds: number): v
     d.nextS += DEFENCE.waveEveryS;
     const count = DEFENCE.firstWaveRegiments + Math.floor(d.wave / 2);
     for (let i = 0; i < count; i++) {
-      const kind = DEFENCE.rota[(d.wave + i) % DEFENCE.rota.length] as UnitKind;
+      // The waves come in the arms of the age the game began in.
+      const rota: readonly UnitKind[] = (world.startAge ?? 1) > 1 ? (DEFENCE.rotaLater[(world.startAge ?? 2) - 2] ?? DEFENCE.rota) : DEFENCE.rota;
+      const kind = rota[(d.wave + i) % rota.length] as UnitKind;
       const across = (i - (count - 1) / 2) * 18;
       const facing = facingToEnemy(COMPUTER);
       const x = rallyX(COMPUTER) + Math.cos(facing) * across;

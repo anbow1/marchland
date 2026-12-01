@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDINGS, GREAT, KEEP_UPGRADE_SECONDS_BY_LEVEL, REARM, SIM, UNITS } from '../src/config.ts';
+import { BUILDINGS, DEFENCE, GREAT, KEEP_UPGRADE_SECONDS_BY_LEVEL, MISSILE, REARM, SIM, UNITS } from '../src/config.ts';
+import { counterKinds } from '../src/sim/ai.ts';
 import { canRearm, cmdAttackRegiment, cmdBuild, cmdRearm, cmdUpgrade, cmdUpgradeKeep } from '../src/sim/commands.ts';
 import { topMorale } from '../src/sim/combat.ts';
 import { eraOf, greatFactor, startBuilding } from '../src/sim/economy.ts';
@@ -213,5 +214,64 @@ describe('the later ages', () => {
     // A game begun in the second age has a foundry of that age standing: its guns can be cast at once.
     const world = createWorld({ seed: 2, difficulty: 'normal', computerPlays: false, startAge: 2 });
     expect(world.towns[PLAYER].plots.find((b) => b !== null && b.kind === 'foundry')?.level).toBe(4);
+  });
+});
+
+describe('the computer in the later ages', () => {
+  it('foot with firearms fire by ranks: one rank a volley, the next a few seconds on', () => {
+    const world = createWorld({ seed: 4, difficulty: 'normal', computerPlays: false });
+    const shot = spawnRegiment(world, PLAYER, 'musketeers', 0, 40, Math.PI);
+    const mark = spawnRegiment(world, COMPUTER, 'pikemen', 0, -25, 0);
+    mark.order = 'hold';
+    cmdAttackRegiment(world, shot.id, mark.id);
+    // The first rank gives fire alone; the second only after MISSILE.volleyGapS.
+    const firedAt: number[][] = [[], []];
+    for (let t = 0; t < 20 / SIM.stepSeconds; t++) {
+      const before = shot.soldiers.map((s) => s.sinceAttackS);
+      stepWorld(world, SIM.stepSeconds);
+      shot.soldiers.forEach((s, i) => {
+        if (s.alive && s.sinceAttackS < (before[i] as number)) firedAt[Math.min(1, Math.floor(s.slot / shot.files))]?.push(world.timeS);
+      });
+    }
+    expect(firedAt[0]?.length).toBeGreaterThan(0);
+    expect(firedAt[1]?.length).toBeGreaterThan(0);
+    // Each rank fires together: its men within a step of each other.
+    const first0 = Math.min(...(firedAt[0] as number[]));
+    const first1 = Math.min(...(firedAt[1] as number[]));
+    expect(Math.abs(first1 - first0)).toBeGreaterThanOrEqual(MISSILE.volleyGapS - 0.1);
+  });
+
+  it('answers the foe: pikes against an army of horse, horse against one of shooters', () => {
+    const world = createWorld({ seed: 2, difficulty: 'normal', computerPlays: true });
+    const ai = world.ais[0] as (typeof world.ais)[number];
+    ai.foe = PLAYER;
+    for (let i = 0; i < 3; i++) spawnRegiment(world, PLAYER, 'heavyCavalry', i * 20, 0, 0);
+    expect(counterKinds(world, ai)).toContain('pikemen');
+    for (const r of world.regiments) if (r.side === PLAYER) r.aliveMen = 0;
+    for (let i = 0; i < 4; i++) spawnRegiment(world, PLAYER, 'archers', i * 20, 30, 0);
+    expect(counterKinds(world, ai)).toContain('lightCavalry');
+  });
+
+  it('a defence begun in the second age sends its waves in the age\'s arms', () => {
+    const world = createWorld({ seed: 3, difficulty: 'normal', computerPlays: false, mode: 'defence', startAge: 2 });
+    run(world, DEFENCE.firstWaveS + 5);
+    const kinds = world.regiments.filter((r) => r.side === COMPUTER).map((r) => r.kind);
+    expect(kinds.length).toBeGreaterThan(0);
+    for (const k of kinds) expect(UNITS[k].barracksLevel === 0 || DEFENCE.rotaLater[0].includes(k as never)).toBe(true);
+  });
+
+  it('a new age is news: raising the keep to 4 sends ageEntered', () => {
+    const world = createWorld({ seed: 2, difficulty: 'normal', computerPlays: false });
+    const town = world.towns[PLAYER];
+    town.keepLevel = 3;
+    for (const id of RESOURCE_IDS) town.stock[id] = 99999;
+    expect(cmdUpgradeKeep(world, PLAYER)).toBe('ok');
+    let entered = false;
+    for (let t = 0; t < 200 / SIM.stepSeconds && !entered; t++) {
+      stepWorld(world, SIM.stepSeconds);
+      for (let i = 0; i < world.events.count; i++) if (world.events.items[i]?.kind === 'ageEntered') entered = true;
+      world.events.clear();
+    }
+    expect(entered).toBe(true);
   });
 });

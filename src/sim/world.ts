@@ -1,6 +1,6 @@
 import { SIDE_COUNT } from './layout.ts';
 import { doorOfX, doorOfZ } from './placement.ts';
-import { AI, type AiCharacter, AI_TUNING, ARMS_GOODS, ARMY, CAMPAIGN, ERAS, MAP, PAY, PEOPLE, SIM, START_AGE, TOWER, TOWN, UNITS } from '../config.ts';
+import { AI, type AiCharacter, AI_TUNING, ARMS_GOODS, ARMY, BUILDINGS, CAMPAIGN, ERAS, MAP, PAY, PEOPLE, SIM, START_AGE, TOWER, TOWN, UNITS } from '../config.ts';
 import { Rng } from '../core/rng.ts';
 import { type AiState, createAiState, createDefence, type DefenceState, stepAi, stepDefence } from './ai.ts';
 import { campaignRegiment, type CampaignSetup, type CampaignState, setupCampaign, stepCampaign } from './campaign.ts';
@@ -351,9 +351,16 @@ export function stepWorld(world: World, dtSeconds: number): void {
     while (town.finishedPlots.length > 0) {
       const plot = town.finishedPlots.pop() as number;
       const b = plot >= 0 ? town.plots[plot] : null;
-      if (b) world.events.push('built', b.x, b.z, town.side);
-      // The keep raised a level.
-      else if (plot === -1) world.events.push('keepRaised', townX(town.side), townZ(town.side), town.side);
+      if (b) {
+        world.events.push('built', b.x, b.z, town.side);
+        // A great building is news on every side.
+        if (BUILDINGS[b.kind].unique) world.events.push('greatBuilt', b.x, b.z, town.side);
+      }
+      // The keep raised a level; from the fourth on, a new age.
+      else if (plot === -1) {
+        world.events.push('keepRaised', townX(town.side), townZ(town.side), town.side);
+        if (town.keepLevel >= 4) world.events.push('ageEntered', townX(town.side), townZ(town.side), town.side);
+      }
       // Transport raised a level.
       else if (plot === -2) world.events.push('transportRaised', townX(town.side), townZ(town.side), town.side);
     }
@@ -401,7 +408,7 @@ export function stepWorld(world: World, dtSeconds: number): void {
  * A side out of a game of three: its men desert, its people leave, its buildings stand burnt out (ruins
  * no one works), its computer stops. The town counts as absent from then on.
  */
-function fallTown(world: World, side: Side): void {
+export function fallTown(world: World, side: Side): void {
   const town = world.towns[side];
   town.absent = true;
   world.ais = world.ais.filter((ai) => ai.side !== side);

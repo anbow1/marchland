@@ -747,6 +747,8 @@ export const MORALE = {
   flankHitShock: 0.5,
   rearHitShock: 1,
   arrowHitShock: 0.6,
+  /** A rank's volley of musketry crashing into a regiment shakes it, hit or miss: this much heart per ball fired at it. */
+  volleyShockPerBall: 0.5,
   /** To every regiment a mortar's ball lands among. */
   stoneShock: 6,
   killBoost: 0.5,
@@ -774,6 +776,8 @@ export const MISSILE = {
   /** Of the shots that come down by a man, the share that strikes him (before his shield and armour): 25 to 50
    * dead for 250 crossbow bolts at an advancing regiment (tests/combat.test.ts). */
   hitChance: 0.75,
+  /** Seconds between one rank's volley and the next (foot with firearms fire by ranks; each man still reloads in full). */
+  volleyGapS: 4,
   /** A gun's ball rolling through the ranks strikes this share of the men in its path. */
   ballStrikeChance: 0.75,
   /** Men one ball can strike on its way through the ranks. */
@@ -946,6 +950,11 @@ export const DEFENCE = {
   lengthS: 1800,
   /** The regiments of each wave in turn, cycling, and how many the first wave has (one more every second wave). */
   rota: ['pikemen', 'archers', 'swordsmen', 'lightCavalry', 'crossbowmen', 'landsknechts', 'heavyCavalry'],
+  /** A defence begun in a later age: its waves in that age's arms (index 0 the second age, 1 the third). */
+  rotaLater: [
+    ['musketeers', 'pikemen', 'cuirassiers', 'musketeers', 'dragoons', 'landsknechts', 'falconets'],
+    ['lineInfantry', 'riflemen', 'hussars', 'lineInfantry', 'cuirassiers', 'horseGuns', 'fieldGuns'],
+  ],
   firstWaveRegiments: 1,
 } as const;
 
@@ -1033,6 +1042,13 @@ export const POINTS = {
 } as const;
 
 export const AI = {
+  /** A part of the foe's army (horse, shooters, heavy armour) this large is answered in the call-ups (ai.ts counterKinds). */
+  counterShare: 0.35,
+  /** In a later age: below this many muskets (and this much iron) the computer buys iron, then muskets, and powder,
+   * keeping this much gold besides its upgrade reserve (ai.ts buyForArms). */
+  armsMusketTarget: 24,
+  armsIronTarget: 20,
+  armsReserveGold: 100,
   /** Map of three towns: a side another computer's wave is already marching on counts as this many men stronger (so the two do not always fall on the same one). */
   sharedFoeMen: 40,
   /** The market: below this much gold the computer sells a lot of a good it has at least `marketSurplus` of. */
@@ -1048,6 +1064,10 @@ export const AI = {
   keepSavingMarginGold: 60,
   /** …and only once it has this many regiments in the field: the first waves are not held back. */
   keepSavingAfterRegiments: 3,
+  /** Before a new age (keep 4 and 5) it saves only once it has this many regiments (else armies of the age stay small). */
+  ageSavingAfterRegiments: 8,
+  /** At most one gun regiment for this many others. */
+  regimentsPerGun: 2,
   wallForwardM: 104,
   wallHalfM: 34,
   shieldsUnderFireS: 4,

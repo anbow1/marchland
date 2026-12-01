@@ -130,6 +130,9 @@ obrażenia ×${COMBAT.chargeDamageFactor}, a cel traci morale o „wstrząs szar
   dwa razy więcej, najwyżej ${pct(FORMATION.shieldBlockMax)}, ale oddział idzie ×${FORMATION.shieldSpeedFactor} i bije słabiej.
 - **Obrażenia** = obrażenia pocisku × (1 − pancerz × (1 − przebicie)); przebicie zależy od broni (kusza i działa
   przebijają lepiej). Każde trafienie strzałą: −${MORALE.arrowHitShock} morale.
+- **Salwy szeregami:** piechota z bronią palną (${UNIT_KINDS.filter((k) => UNITS[k].firearm && !UNITS[k].cavalry && !UNITS[k].engine).map(name).join(', ')}) strzela szereg po szeregu:
+  pierwszy szereg daje ognia razem, następny ${MISSILE.volleyGapS} s później, każdy znów po pełnym przeładowaniu. Salwa wstrząsa
+  ostrzeliwanym oddziałem, trafi czy nie: −${MORALE.volleyShockPerBall} morale za każdą kulę. Dragoni strzelają z siodła każdy osobno.
 - **Kula armatnia** toczy się ${UNITS.cannon.missileRollM ?? 0} m przez szeregi: trafia ${pct(MISSILE.ballStrikeChance)} ludzi na swojej drodze, najwyżej
   ${MISSILE.ballMaxStruck}, z obrażeniami malejącymi do połowy; każdy trafiony oddział −${num(MORALE.arrowHitShock * 3)} morale.
 - **Moździerz** strzela stromo nad murami (najmniej ${UNITS.mortar.missileMinRangeM} m), bardzo niecelnie; kula rani wszystkich w promieniu
@@ -215,6 +218,14 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na ${AI.pikeWallAtM}
 - Charakter: budowniczy — fale ×${AI_CHARACTERS.builder.waveMen} ludzi, ×${AI_CHARACTERS.builder.waveWait} czasu; najeźdźca — ×${AI_CHARACTERS.raider.waveMen} ludzi, ×${AI_CHARACTERS.raider.waveWait} czasu i co
   ${AI_CHARACTERS.raider.raidEveryS} s oddział palący budynki na skraju miasta.
 - Na wszystko, co podejdzie do jego zamku na ${AI.defendRadiusM} m, rzuca całe wojsko.
+- **Szyk przed szturmem:** fala staje 115 m przed wrogim zamkiem w linii: piki i piechota wręcz w środku, strzelcy z bronią palną
+  po obu ich stronach, jazda (z dragonami) na skrzydłach, działa, łucznicy i kusznicy w drugiej linii.
+- **Kontry:** co drugi werbunek odpowiada na to, czego wróg ma najwięcej (gdy to co najmniej ${pct(AI.counterShare)} jego ludzi): na jazdę
+  piki (w epoce 3 piechota liniowa z bagnetem), na strzelców jazda, na ciężką zbroję kusze, muszkiety albo karabiny.
+- **Epoki:** po ${Math.round(AI.agesAfterS / 60)}. minucie (albo od startu w epoce) wchodzi w kolejne epoki; na następną odkłada dopiero, gdy ma
+  ${AI.ageSavingAfterRegiments} oddziałów. Gdy brak muszkietów, kupuje na targu żelazo, a potem to, czego piechocie epoki brakuje na
+  oddział (muszkiety, proch, zbroje), zostawiając ${AI.upgradeReserveGold + AI.armsReserveGold} złota.
+- **Obrona w epokach:** tryb Obrona rozpoczęty w epoce 2 albo 3 przysyła fale w uzbrojeniu tej epoki.
 
 ## 14. Kampania
 

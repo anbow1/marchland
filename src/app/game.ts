@@ -469,6 +469,21 @@ export class Game implements ControlTarget {
       case 'fed':
         if (mine) this.hud.toast(T.fed, 'good');
         break;
+      case 'greatBuilt': {
+        // News on every side: whose, and where (the toast's "show" takes the camera there).
+        const town = this.world.towns[e.side];
+        const b = town?.plots.find((p) => p !== null && Math.hypot(p.x - e.x, p.z - e.z) < 0.5) ?? null;
+        const name = b ? T.buildings[b.kind].name : '';
+        this.sound.play(mine ? 'build' : 'hornLow');
+        this.hud.toast((mine ? T.greatBuiltMine : T.greatBuiltOther).replace('{b}', name), mine ? 'good' : 'bad', [e.x, e.z]);
+        break;
+      }
+      case 'ageEntered': {
+        const level = this.world.towns[e.side]?.keepLevel ?? 4;
+        const age = T.eras[Math.min(2, level - 3)] ?? '';
+        this.hud.toast((mine ? T.ageEnteredMine : T.ageEnteredOther).replace('{a}', age), mine ? 'good' : 'bad', [e.x, e.z]);
+        break;
+      }
       case 'keepRaised':
         if (mine) {
           this.sound.play('build');

@@ -407,6 +407,10 @@ Pełna lista z autorami i licencjami jest w `ASSETS.md`, a podpisy w `public/*/C
   płaskiego ujęcia.
 - **Podgląd modeli w Blenderze bez okna**: renderer Cycles na CPU (Workbench potrzebuje EGL), z
   `clip_end` dopasowanym do skali pliku (modele w centymetrach znikały za płaszczyzną odcięcia).
+- **Partie bez ekranu**: `npx vite-node tools/timeline.ts [minuty] [ziarno]` (stan miasta komputera co minutę);
+  `MARCHLAND_MAP=triangle npx vite-node tools/ageGame.ts [epoka] [minuty] [ziarno]` — same komputery (także
+  miasto gracza), co 5 minut ludzie, oddziały wg epok, muszkiety, proch, zbroje, żelazo, złoto; po upadku miasta
+  gracza gra toczy się do ostatniego miasta. Tak znaleźliśmy, czemu armie w epoce 2 były małe (RESULTS 1.12).
 - **Dziennik**: każda zmiana ma wpis w `RESULTS.md`: co, dlaczego, liczby, co odrzucone.
 
 ## 8. Wydanie: przeglądarka, iPad, Windows, offline

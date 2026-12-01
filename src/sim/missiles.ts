@@ -4,7 +4,7 @@ import { woodStands } from './trees.ts';
 import { ELEVATION, FORMATION, GUNS, MISSILE, MORALE, TOWER, TOWN, type UnitDef, UNITS, VETERANS, WALLS } from '../config.ts';
 import { damageBuilding, wound } from './combat.ts';
 import { buildingStands, buildingX, buildingZ } from './movement.ts';
-import { angleDelta, isArcher, isEngaged, type Regiment, type Soldier, veteranRank } from './regiment.ts';
+import { angleDelta, filesOf, isArcher, isEngaged, type Regiment, slotRank, type Soldier, veteranRank } from './regiment.ts';
 import { heightAtM, isForest, townX, townZ } from './terrain.ts';
 import type { Side } from './types.ts';
 import { findRegiment, type World } from './world.ts';
@@ -282,10 +282,31 @@ function nearestInRange(world: World, r: Regiment): number {
   return best;
 }
 
+/** Foot with firearms fire by ranks, one rank a volley, the next MISSILE.volleyGapS later. */
+function firesByRanks(r: Regiment): boolean {
+  return r.def.firearm === true && !r.def.cavalry && !r.def.engine;
+}
+
 function shootAtRegiment(world: World, r: Regiment, target: Regiment): void {
   const shot = shotOf(r);
+  const volley = firesByRanks(r);
+  let rankNow = -1;
+  if (volley) {
+    if ((r.volleyWaitS ?? 0) > 0) return;
+    const ranks = Math.max(1, Math.ceil(r.aliveMen / filesOf(r)));
+    rankNow = (r.volleyRank ?? 0) % ranks;
+    // A rank with nobody left in it passes its turn.
+    let standing = 0;
+    for (const s of r.soldiers) if (s.alive && slotRank(r, s.slot) === rankNow) standing++;
+    if (standing === 0) {
+      r.volleyRank = rankNow + 1;
+      return;
+    }
+  }
+  let fired = 0;
   for (const s of r.soldiers) {
     if (!s.alive || s.target || s.attackCooldownS > 0) continue;
+    if (volley && slotRank(r, s.slot) !== rankNow) continue;
     // A random living man of the target: a few tries, then wait for the next step.
     let victim: Soldier | null = null;
     for (let tries = 0; tries < 4 && !victim; tries++) {
@@ -310,8 +331,17 @@ function shootAtRegiment(world: World, r: Regiment, target: Regiment): void {
     if (launch(world, r.side, shot, s.x, y0, s.z, tx, ty, tz, r.side, AT_SOLDIERS)) {
       s.sinceAttackS = 0;
       s.headingRad = Math.atan2(tx - s.x, tz - s.z);
+      fired++;
     }
-    s.attackCooldownS = r.def.reloadS * world.rng.range(0.85, 1.15);
+    // A rank reloads together; loose shooters each at their own pace.
+    s.attackCooldownS = volley ? r.def.reloadS : r.def.reloadS * world.rng.range(0.85, 1.15);
+  }
+  if (volley && fired > 0) {
+    // The rank has fired: the next gives fire a moment later; each rank again once it has reloaded.
+    r.volleyRank = rankNow + 1;
+    r.volleyWaitS = MISSILE.volleyGapS;
+    // The crash of a volley shakes the men it is fired at, hit or miss.
+    target.morale -= MORALE.volleyShockPerBall * fired;
   }
 }
 
@@ -369,6 +399,7 @@ function aimBearing(world: World, r: Regiment): number {
 
 function stepArchers(world: World, r: Regiment, dtSeconds: number): void {
   r.fireSearchS -= dtSeconds;
+  if ((r.volleyWaitS ?? 0) > 0) r.volleyWaitS = (r.volleyWaitS as number) - dtSeconds;
   if (r.fireSearchS <= 0) {
     r.fireSearchS = 0.5;
     const ordered = r.order === 'attackRegiment' ? findRegiment(world, r.targetRegimentId) : null;

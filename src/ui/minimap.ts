@@ -1,4 +1,4 @@
-import { MAP, ROADS, TOWN } from '../config.ts';
+import { BUILDINGS, MAP, ROADS, TOWN } from '../config.ts';
 import { cellX, cellZ } from '../sim/nav.ts';
 import { DEPOSITS, forestCoverAt, heapShare, heightAtM, isCliff, isWater, townX, townZ } from '../sim/terrain.ts';
 import type { World } from '../sim/world.ts';
@@ -118,6 +118,23 @@ export class Minimap {
       for (const b of town.plots) {
         if (!b) continue;
         ctx.fillRect(this.toPx(b.x) - 1.5 * unit, this.toPx(b.z) - 1.5 * unit, 3 * unit, 3 * unit);
+        if (BUILDINGS[b.kind].unique && b.constructionLeftS <= 0) {
+          // A great building: a star in the owner's colour, outlined, seen from across the map.
+          const x = this.toPx(b.x);
+          const y = this.toPx(b.z);
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const a = -Math.PI / 2 + (i * Math.PI) / 5;
+            const r = (i % 2 === 0 ? 6 : 2.6) * unit;
+            if (i === 0) ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+            else ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#f4ecd8';
+          ctx.lineWidth = unit;
+          ctx.stroke();
+        }
       }
       if (town.keepHp > 0) {
         ctx.fillRect(this.toPx(townX(town.side)) - 4 * unit, this.toPx(townZ(town.side)) - 4 * unit, 8 * unit, 8 * unit);

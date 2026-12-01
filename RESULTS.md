@@ -5,6 +5,31 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-01 · Komputer w epokach: salwy, szyk, kontry, broń epoki; Obrona w epokach; wielkie budowle widoczne
+
+- **Salwy szeregami** (wszystkich stron): piechota z bronią palną strzela szereg po szeregu, następny szereg 4 s później,
+  każdy znów po pełnym przeładowaniu. Salwa wstrząsa ostrzeliwanym: −0,5 morale za kulę.
+  - Bez odstępu między szeregami przegrywały muszkiety z łukami (−0,11); przy 4 s odstępu wszystkie przewagi z testu są
+    znów dodatnie.
+  - Wyniki (3 ziarna): muszkieterowie–pikinierzy 0,89; muszkieterowie–łucznicy 0,25; linia–muszkieterowie 0,78;
+    strzelcy–linia 0,83; kirasjerzy–muszkieterowie 0,71; lancknechci–kirasjerzy 0,97.
+- **Szyk przed szturmem** (`battleLineSpots`): piki i piechota wręcz w środku, strzelcy z bronią palną po bokach,
+  jazda z dragonami na skrzydłach, działa, łuki i kusze w drugiej linii.
+- **Kontry:** co drugi werbunek odpowiada na to, czego wróg ma ≥ 35 % (`counterKinds`, w uzbrojeniu epoki):
+  - na jazdę: piki;
+  - na strzelców: jazda;
+  - na ciężką zbroję: kusze, muszkiety albo karabiny.
+- **Armie w epoce 2** (`tools/ageGame.ts`, partia dwóch komputerów od epoki 2, ziarno 7): przed zmianami 6–8 ludzi po
+  60 minutach, potem 52–82. Powody małych armii były trzy, żelazo nie było jednym z nich:
+  - komputer odkładał całe złoto na następną epokę już przy 4 oddziałach; teraz dopiero przy 8;
+  - werbował prawie same działa, które zjadały proch muszkieterów; teraz najwyżej 1 działo na 2 inne oddziały;
+  - nie miał targu, a bez niego nie kupi brakujących zbroi; teraz targ powstaje od razu z rusznikarnią, a komputer
+    kupuje żelazo i to, czego piechocie epoki brakuje na oddział (`buyForArms`).
+- **Obrona w epokach:** tryb Obrona rozpoczęty w epoce 2 albo 3 przysyła fale w uzbrojeniu tej epoki.
+- **Wieści:** wielka budowla (każdej strony) i wejście w nową epokę dają komunikat z przyciskiem „pokaż”. Na minimapie
+  wielkie budowle są gwiazdą w barwie strony.
+- **Testy:** salwy, kontry, Obrona w epoce 2 i wieść o nowej epoce (`tests/ages.test.ts`).
+
 ## 2026-11-30 · Każdy poziom coś daje; ostatnie bryły z kodu zastąpione modelami
 
 - **Przegląd poziomów:** skład był jedynym budynkiem, którego poziom nic nie dawał. Teraz każdy poziom powyżej

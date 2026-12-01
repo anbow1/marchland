@@ -119,6 +119,9 @@ export interface Regiment {
   fireAtWill: boolean;
   /** Seconds since an arrow or bolt last struck one of its men. */
   sinceShotS: number;
+  /** Foot with firearms fire by ranks: the rank whose turn it is, and the seconds until it may fire. */
+  volleyRank?: number;
+  volleyWaitS?: number;
   /** Experience: enemies brought down, per man of the regiment as raised (new men dilute it). */
   xp: number;
   /** Marching in a formation of several regiments: no faster than this, so they keep together (0 = own pace). */
@@ -215,7 +218,7 @@ function slotFile(r: Regiment, slot: number): number {
   return slot - rank * files - (inRank - 1) / 2;
 }
 
-function slotRank(r: Regiment, slot: number): number {
+export function slotRank(r: Regiment, slot: number): number {
   if (r.formation === 'wedge' && r.marchFiles === 0) return wedgeRank(slot);
   return Math.floor(slot / filesOf(r));
 }
