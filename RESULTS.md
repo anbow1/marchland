@@ -5,6 +5,24 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-01 · Bilans misji 6 botem — bez rozstrzygnięcia
+
+- `tools/siegeBot.ts` (nowe): bot oblężenia misji 5 i 6, z pełną armią przeniesioną z poprzedniej misji (8 × 20) i
+  werbunkiem z zapasów.
+- Wyniki (45 min, `MARCHLAND_MAP=fortress`):
+
+  | Bot | Misja 5 | Misja 6 |
+  |---|---|---|
+  | osłona przy działach, każdy oddział na najbliższego | 2 × przegrana (18–20 min) | 1 × przegrana, 2 × nierozstrzygnięte |
+  | osłona 35 m przed działami, wszyscy na jeden cel | 2 × przegrana (16–19 min) | 1 × przegrana, 2 × nierozstrzygnięte |
+
+  - w misji 6 wypad (kirasjerzy, dragoni) niszczy wszystkie 4 działa przed wyłomem, zwykle w 4.–10. minucie; bez
+    dział wyłomu nie ma, a wróg odbudowuje się do 165–285 ludzi;
+  - w misji 5 wyłom bywa (9.–15. min), ale szturm przez dwa pierścienie pod wieżami ginie cały.
+- Wniosek: bot jest za słaby, żeby ocenić bilans — przegrywa też misję 5, którą wcześniejszy pomiar (inny bot,
+  przed zmianami z 1.12 w ruchu i drogach) dawał do wygrania 2 razy na 3. Pewne jest tylko, że w misji 6 działa
+  łatwo giną od wypadu: kolubryna strzela na 170 m, a wypad rusza, gdy działo podejdzie na 230 m.
+
 ## 2026-12-01 · Naturalniejsze flagi na budynkach
 
 - **Flagi zamku i wież** (`Markers.updateFlags`, `TownView.flagSpots`): już nie wojskowy sztandar z grotem i

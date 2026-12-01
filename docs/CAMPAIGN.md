@@ -136,7 +136,8 @@ Zasada: kampania nie dokłada nowych jednostek, budynków ani grafiki. Dokłada 
 ### Misja 6 — Bastion
 
 > **Stan (1.12):** grywalna na układzie *Twierdza*, w epoce 2. Test w `tests/campaign.test.ts` (na
-> `MARCHLAND_MAP=fortress`). Bilansu botem jeszcze nie mierzyłem.
+> `MARCHLAND_MAP=fortress`). Bilans botem (`tools/siegeBot.ts`, 1.12) bez rozstrzygnięcia: prosty bot przegrywa
+> i misję 6, i misję 5; w misji 6 wypad niszczy działa przed wyłomem (RESULTS 1.12).
 
 *Lata później, w nowej epoce: jego syn odbudował twierdzę po nowemu.*
 
