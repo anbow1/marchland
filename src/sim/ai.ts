@@ -525,7 +525,8 @@ export function fight(world: World, army: readonly Regiment[], withinM: number, 
     const current = r.order === 'attackRegiment' ? findRegiment(world, r.targetRegimentId) : null;
     // Stay on a target that still stands and fights.
     if (current && current.aliveMen > 0 && current.state === 'formed') continue;
-    const target = bestTarget(world, r, withinM);
+    // Storming a town, the guns batter the keep and leave the enemy's men to the rest (unless they are upon them).
+    const target = bestTarget(world, r, razeKeep && r.def.engine ? AI.gunGuardM : withinM);
     if (target) cmdAttackRegiment(world, r.id, target.id);
     else if (razeKeep && r.order !== 'attackBuilding') cmdAttackBuilding(world, r.id, foe, -1);
   }

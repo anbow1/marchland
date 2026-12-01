@@ -178,6 +178,8 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na 55 m, i podnosi t
 - **Mur:** 3 kamienia na każde 2 m; komórka muru wytrzymuje 260 (w twierdzy misji 5 ×2). Zatrzymuje
   wszystkich; wróg bije w niego wręcz (60 % obrażeń ciosu) albo z machin. Pocisk o sile oblężniczej co najmniej
   10 rozbija mur w promieniu 2.5 m od upadku. Rozbita komórka to gruz, przez który się przechodzi (wyłom).
+  Taki ciężki pocisk (kula działa, kamień moździerza) zadaje zamkowi 3 × swoje obrażenia oblężnicze; komputer w szturmie
+  kieruje działa na zamek, a do oddziałów strzela tylko z bliska (40 m).
 - **Brama:** 10 m, 20 drewna i 12 kamienia, wytrzymałość 400; własna strona przechodzi (skrzydła otwierają się,
   gdy ktoś swój jest do 12 m), dla wroga to mur. Stawia się ją w luce własnego muru albo jako osobną budowlę
   w polu (wtedy dochodzi 15 kamienia za jej odcinek muru); R obraca ją o 90°.

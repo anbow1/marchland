@@ -668,7 +668,14 @@ export const UNITS: Record<UnitKind, UnitDef> = {
 };
 
 /** Guns in the field: they fire only at what lies within this of the way they face (±15°). */
-export const GUNS = { arcRad: (15 * Math.PI) / 180 };
+export const GUNS = {
+  arcRad: (15 * Math.PI) / 180,
+  /**
+   * A heavy shot (a gun's ball, a mortar's stone: siege damage of WALLS.breakingShotMin and more) does this many
+   * times its siege damage to a keep: the age of the gun is the end of the castle, and a war between equals ends.
+   */
+  keepFactor: 3,
+};
 
 export const ARMY = {
   /** 100 a side: 200 soldiers on the field at most (the brief's ceiling); the campaign allows CAMPAIGN.maxSoldiersPerSide. */
@@ -1083,6 +1090,8 @@ export const AI = {
   gangUpAfterS: 3600,
   /** …and then a computer joins another's assault on their common foe at once, with at least this many regiments. */
   joinWithRegiments: 3,
+  /** In an assault on a town a computer's guns fire on the keep, and on enemy regiments only this close. */
+  gunGuardM: 40,
   /** In a later age: below this many muskets (and this much iron) the computer buys iron, then muskets, and powder,
    * keeping this much gold besides its upgrade reserve (ai.ts buyForArms). */
   armsMusketTarget: 24,

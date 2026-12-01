@@ -210,7 +210,9 @@ function rollThrough(world: World, a: Arrow, x: number, z: number): void {
 
 function land(world: World, a: Arrow): void {
   if (a.buildingPlot !== AT_SOLDIERS) {
-    if (buildingStands(world, a.buildingSide, a.buildingPlot)) damageBuilding(world, a.buildingSide, a.buildingPlot, a.siegeDamage);
+    // The keep (plot -1) gives way to heavy shot (GUNS.keepFactor).
+    const heavyOnKeep = a.buildingPlot === -1 && a.siegeDamage >= WALLS.breakingShotMin;
+    if (buildingStands(world, a.buildingSide, a.buildingPlot)) damageBuilding(world, a.buildingSide, a.buildingPlot, a.siegeDamage * (heavyOnKeep ? GUNS.keepFactor : 1));
     if (a.splashM > 0) world.events.push('stoneFall', a.x0 + a.vx * a.flightS, a.z0 + a.vz * a.flightS, a.side);
     return;
   }

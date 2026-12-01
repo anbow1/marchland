@@ -198,6 +198,8 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na ${AI.pikeWallAtM}
 - **Mur:** ${WALLS.stonePerCell} kamienia na każde 2 m; komórka muru wytrzymuje ${WALLS.hp} (w twierdzy misji 5 ×${CAMPAIGN.fortress.wallHpFactor}). Zatrzymuje
   wszystkich; wróg bije w niego wręcz (${pct(WALLS.meleeFactor)} obrażeń ciosu) albo z machin. Pocisk o sile oblężniczej co najmniej
   ${WALLS.breakingShotMin} rozbija mur w promieniu ${WALLS.siegeRadiusM} m od upadku. Rozbita komórka to gruz, przez który się przechodzi (wyłom).
+  Taki ciężki pocisk (kula działa, kamień moździerza) zadaje zamkowi ${GUNS.keepFactor} × swoje obrażenia oblężnicze; komputer w szturmie
+  kieruje działa na zamek, a do oddziałów strzela tylko z bliska (${AI.gunGuardM} m).
 - **Brama:** ${GATE.cells * 2} m, ${GATE.cost.wood} drewna i ${GATE.cost.stone} kamienia, wytrzymałość ${GATE.hp}; własna strona przechodzi (skrzydła otwierają się,
   gdy ktoś swój jest do ${GATE.openRadiusM} m), dla wroga to mur. Stawia się ją w luce własnego muru albo jako osobną budowlę
   w polu (wtedy dochodzi ${GATE.cells * WALLS.stonePerCell} kamienia za jej odcinek muru); R obraca ją o 90°.

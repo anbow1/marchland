@@ -70,6 +70,11 @@ jeszcze nie mierzyłem.
     - symulacja średnio 1,6–2,6 ms na krok.
   - Zostaje decyzja projektowa: jak ma się kończyć pojedynek dwóch równych komputerów. Działa mogą burzyć zamek z
     daleka (kolubryna 170 m, zamek strzela na 55 m), ale obrońcy wychodzą i niszczą je.
+  - Decyzja właściciela projektu (1.12): mocniejsze działa przeciw zamkom.
+    - `GUNS.keepFactor` 3: ciężki pocisk (kula, kamień moździerza) zadaje zamkowi 3 × swoje obrażenia oblężnicze;
+      kolubryny (2 działa) burzą zamek poziomu 4 (4800) w ok. 3,6 min, jeśli nikt im nie przeszkodzi;
+    - komputer w szturmie kieruje działa na zamek, a do oddziałów strzelają tylko z bliska (`AI.gunGuardM` 40 m);
+    - pomiar partiami: w toku.
 
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 
