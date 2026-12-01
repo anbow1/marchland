@@ -32,7 +32,15 @@ jeszcze nie mierzyłem.
       ponad 8 m z murem lub wodą pomiędzy, przez 5 s i nie walczą, formacja wraca do nich i szuka drogi od nowa;
     - komputer próbuje postawić bramę co 6 m wzdłuż muru;
     - test w `tests/crossing.test.ts`: bez poprawki ludzie nigdy nie dochodzą, z poprawką po 70 s.
-  - Powtórka od 75. minuty: pierwsze miasto pada w 92. minucie. Pełne partie do końca: w toku.
+  - Powtórka od 75. minuty: pierwsze miasto pada w 92. minucie.
+  - Mimo to trzy pełne partie (epoka 1 dwa razy, epoka 2) stały po 240 min wszystkie trzy. Zapis co minutę:
+    - fale po 50–90 ludzi spotykają się w polu i wykrwawiają nawzajem;
+    - miasto pada dopiero, gdy straci całe wojsko (strona 1: 8 ludzi);
+    - armie stoją przy limicie 100 i szybko się odbudowują;
+    - dwaj komputerowie idący na słabszego przychodzą po kolei, nie razem.
+  - Druga poprawka (`AI.joinWithRegiments`): po godzinie wojny we trzech komputer, którego cel szturmuje właśnie
+    inny, rusza od razu z tym, co ma (co najmniej 3 oddziały). W `tools/ageGame.ts` miasto gracza jest zwykłym
+    komputerem w `world.ais`, więc inni widzą, dokąd idą jego fale. Pełne partie z tą zmianą: w toku.
 
 ## 2026-12-01 · Benchmark, drugi wygląd chaty, ulice, obóz najeźdźcy, wódz armii
 

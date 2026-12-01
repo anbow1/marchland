@@ -1081,6 +1081,8 @@ export const AI = {
   counterShare: 0.35,
   /** A war of three: after this long, two computers no longer split their foes but fall on the same one. */
   gangUpAfterS: 3600,
+  /** …and then a computer joins another's assault on their common foe at once, with at least this many regiments. */
+  joinWithRegiments: 3,
   /** In a later age: below this many muskets (and this much iron) the computer buys iron, then muskets, and powder,
    * keeping this much gold besides its upgrade reserve (ai.ts buyForArms). */
   armsMusketTarget: 24,

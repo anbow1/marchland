@@ -835,7 +835,10 @@ function command(world: World, ai: AiState): void {
     const needMen = Math.min(Math.round((tuning.firstWaveMen + ai.wave * tuning.waveGrowthMen) * character.waveMen), 96);
     // Home guards stay behind, so only regiments that may march count towards a wave.
     const marching = home.filter((r) => !r.def.defenceOnly).length;
-    if (threatened || marching === 0 || (homeMen < needMen && !(ai.sinceWaveS >= tuning.waveTimeoutS * character.waveWait && marching >= 2))) return;
+    // A war of three grown old: another computer is storming this foe now, so go at once with what there is
+    // (two waves one after another are beaten one at a time; together they take the town).
+    const joining = world.timeS >= AI.gangUpAfterS && marching >= AI.joinWithRegiments && world.ais.some((other) => other.side !== side && other.foe === foe && other.mode === 'assault');
+    if (threatened || marching === 0 || (homeMen < needMen && !joining && !(ai.sinceWaveS >= tuning.waveTimeoutS * character.waveWait && marching >= 2))) return;
     ai.mode = 'stage';
     ai.stageS = 0;
     ai.waveIds = home.filter((r) => !r.def.defenceOnly).map((r) => r.id);
