@@ -68,6 +68,8 @@ export class WorldView {
   private forest!: Forest;
   private points!: PointsView;
   private readonly smokeSources = new Float32Array(220 * 3);
+  /** Where the buildings' flags fly this frame (TownView.flagSpots): x, y, z, side, size each. */
+  private readonly flagSpots: number[] = [];
   private readonly works = new GroundWorks();
   /** Soft shade on the ground round every building (contactShadows.ts). */
   private contact: ContactShadows | null = null;
@@ -192,6 +194,8 @@ export class WorldView {
     this.animals.update(world, this.people.harnessed, this.people.harnessedCount);
     this.shotSmoke.update(frameSeconds);
     this.markers.update(world, selected, selectedPlot, pose.yawRad, tiles);
+    this.town.flagSpots(world, this.flagSpots);
+    this.markers.updateFlags(this.flagSpots, performance.now() / 1000);
     this.markers.updateReach(world, ghost ? ghost.kind : null, pose.distanceM);
     this.stage.render();
   }

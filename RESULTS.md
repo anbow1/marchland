@@ -5,6 +5,18 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-01 · Naturalniejsze flagi na budynkach
+
+- **Flagi zamku i wież** (`Markers.updateFlags`, `TownView.flagSpots`): już nie wojskowy sztandar z grotem i
+  poprzeczką obracany przodem do kamery, tylko maszt z gałką i płótno przy maszcie:
+  - stoi na najwyższym punkcie modelu (szczyt dachu zamku na każdym poziomie, dach wieży), a nie na stałej wysokości;
+  - wszystkie flagi powiewają z wiatrem, w jedną stronę, tę samą co dym z kominów, z lekkim kołysaniem w porywach;
+  - fala biegnie od masztu ku wolnemu końcowi, koniec lekko opada, a fałdy łapią światło (normalne z fali);
+  - zamek ma większą flagę (×1,9) niż wieża (×1,35); sztywna flaga z modelu zamku poziomu 3 usunięta.
+- **Błąd falowania** sztandarów nad oddziałami: three.js nakłada instancję przed `positionNode`, więc fala liczona z
+  `positionLocal` brała światowe X (dla strony gracza zero, dla innych przesadzona). Teraz liczy się z kształtu flagi
+  (`positionGeometry`) i obraca w stronę, w którą flaga patrzy.
+
 ## 2026-12-01 · Panel w dwóch częściach, potwierdzanie budowy na dotyku
 
 - **Panel dolny bez zaznaczenia** w dwóch częściach: po lewej zakładki i (przy Buduj) grupy w wąskich kolumnach,

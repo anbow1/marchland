@@ -77,6 +77,9 @@ export class TownView {
   private camp: Mesh | null = null;
   /** The keep's own looks by level (keepkit_N.glb: 1, 2, 4, 5) and the castle (level 3), per side. */
   private readonly keepLooks = new Map<string, BufferGeometry>();
+  /** Each model's highest point (a spire's finial, a tower's roof), where its flag flies; found once per geometry. */
+  private readonly tops = new WeakMap<BufferGeometry, Vector3>();
+  private readonly spot = new Vector3();
   private readonly ghost: Mesh;
   /** Models from Blender by kind, level and side; empty until loadModels() has run. */
   private readonly models = new Map<string, SurfaceModel>();
@@ -267,6 +270,8 @@ export class TownView {
         // The keep from Buckstone Castle (tools/blender/keep.py): one model, both sides, each its own flag.
         try {
           const gltf = await loader.loadAsync(freshUrl(base, `buildings/${entry.file}`));
+          // Its own flag is a stiff sheet: the waving one of the markers (Markers.updateFlags) flies there instead.
+          gltf.scene.getObjectByName('flag')?.removeFromParent();
           for (const side of SIDES) {
             const body = surfaceModel(gltf.scene, this.lib, TEAM_HEX[side]).body;
             (this.keeps[side] as Mesh).geometry = body;
@@ -459,6 +464,36 @@ export class TownView {
    * Writes x, y, z of every point smoke rises from now into `out`; returns how many. A house smokes
    * while people live in it; a workshop while someone works there; the smelter's clamp always.
    */
+  /**
+   * Where the sides' flags fly: on the highest point of each standing keep and finished watchtower, as drawn now.
+   * Writes x, y, z, side, size per flag to `out` (a keep's flag is larger than a tower's); returns how many.
+   */
+  flagSpots(world: World, out: number[]): number {
+    out.length = 0;
+    for (const town of world.towns) {
+      const side = town.side;
+      const keep = this.keeps[side] as Mesh;
+      if (keep.visible && town.keepHp > 0) this.pushTop(keep, keep.geometry, side, KEEP_FLAG_SIZE, out);
+      town.plots.forEach((b, slot) => {
+        if (!b || b.kind !== 'tower' || b.constructionLeftS > 0) return;
+        const mesh = (this.slots[side] as Mesh[])[slot] as Mesh;
+        if (mesh.visible) this.pushTop(mesh, (mesh.userData['near'] as BufferGeometry | undefined) ?? mesh.geometry, side, TOWER_FLAG_SIZE, out);
+      });
+    }
+    return out.length / 4;
+  }
+
+  private pushTop(mesh: Mesh, geometry: BufferGeometry, side: number, size: number, out: number[]): void {
+    let top = this.tops.get(geometry);
+    if (!top) {
+      top = highestPoint(geometry);
+      this.tops.set(geometry, top);
+    }
+    mesh.updateMatrixWorld();
+    this.spot.copy(top).applyMatrix4(mesh.matrixWorld);
+    out.push(this.spot.x, this.spot.y, this.spot.z, side, size);
+  }
+
   smokeSources(world: World, out: Float32Array): number {
     let n = 0;
     const capacity = out.length / 3;
@@ -631,6 +666,22 @@ const RUIN_SHARE = 0.38;
  * The lowest and highest ground under a building's footprint (a square about 8 m across, turned with it),
  * from nine points: its floor goes at the highest.
  */
+/** The buildings' flags (markers.ts) on a keep and on a watchtower: times the plain flag (a 3.2 m pole, 1.9 m of cloth). */
+const KEEP_FLAG_SIZE = 1.9;
+const TOWER_FLAG_SIZE = 1.35;
+
+/** The highest vertex of a geometry, in its own frame. */
+function highestPoint(geometry: BufferGeometry): Vector3 {
+  const position = geometry.getAttribute('position');
+  const top = new Vector3(0, -Infinity, 0);
+  if (!position) return top.set(0, 0, 0);
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i);
+    if (y > top.y) top.set(position.getX(i), y, position.getZ(i));
+  }
+  return top;
+}
+
 export function groundUnder(x: number, z: number, yawRad: number): [number, number] {
   let low = Number.POSITIVE_INFINITY;
   let high = Number.NEGATIVE_INFINITY;

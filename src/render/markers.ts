@@ -1,12 +1,13 @@
 import { Color, DoubleSide, DynamicDrawUsage, InstancedMesh, Matrix4, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, RingGeometry, type Scene, Vector3 } from 'three/webgpu';
-import { float, instanceIndex, max, positionLocal, sin, time, vec3 } from 'three/tsl';
-import { GUNS, MAP, TOWER, TOWN } from '../config.ts';
+import { abs, cos, faceDirection, float, instanceIndex, max, mix, normalize, normalLocal, positionGeometry, positionLocal, sin, step, time, transformNormalToView, uniform, vec3 } from 'three/tsl';
+import { GUNS, MAP, TOWN } from '../config.ts';
 import { reachOf } from '../sim/placement.ts';
 import { placeX, placeZ, type Regiment } from '../sim/regiment.ts';
 import { heightAtM, townX, townZ } from '../sim/terrain.ts';
 import { type BuildingKind, PLAYER } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 import { MeshBuilder } from './meshBuilder.ts';
+import { WIND_X, WIND_Z } from './smokeView.ts';
 import { TEAM_HEX } from './palette.ts';
 
 // What the player reads the field by: a banner over every regiment, rings
@@ -18,6 +19,18 @@ const MAX_BANNERS = 64;
 /** Where the flag's hoist meets the pole (m from its middle); the cloth waves more the further from it. */
 const FLAG_HOIST_X = 0.05;
 const MAX_RINGS = 260;
+/**
+ * A building's flag (keep, watchtower): a plain pole with a knob, the cloth laced to the pole along its hoist and flying
+ * free downwind: every flag of the map the same way, the wind's (as the chimneys' smoke), swinging a little in the gusts.
+ */
+const MAX_FLAGS = 48;
+const FLAG_POLE_M = 2.3;
+const FLAG_CLOTH_M = 1.9;
+const FLAG_DROP_M = 1.15;
+/** The way the wind blows (the smoke's, smokeView.ts WIND_X/WIND_Z): the flags fly towards it (local +X turned onto it). */
+const WIND_YAW = Math.atan2(-WIND_Z, WIND_X);
+/** The flags' sizes on the buildings (townView.ts) are about this: the cloth's shift is scaled to match. */
+const FLAG_SHIFT_SCALE = 1.6;
 /** Rings and plot outlines float this far above the ground so they do not fight it for depth. */
 const LIFT_M = 0.12;
 
@@ -60,6 +73,10 @@ export interface GroundTiles {
 export class Markers {
   /** One per side: the flag's cut tells the sides apart as well as its colour (square, swallowtail, pennant). */
   private readonly banners: [InstancedMesh, InstancedMesh, InstancedMesh];
+  /** Which way the regiments' banners face (they turn to the camera), for their wave. */
+  private readonly bannerYaw = uniform(0);
+  /** The buildings' flags, one mesh per side's cut. */
+  private readonly flags: [InstancedMesh, InstancedMesh, InstancedMesh];
   private readonly rings: InstancedMesh;
   private readonly plots: InstancedMesh;
   private readonly tiles: InstancedMesh;
@@ -79,10 +96,13 @@ export class Markers {
     // tints the (white) flag. Each side's flag has its own cut.
     const bannerMaterial = new MeshStandardNodeMaterial({ name: 'banner', vertexColors: true, roughness: 0.85, side: DoubleSide });
     {
-      const along = max(positionLocal.x.sub(FLAG_HOIST_X), 0);
+      // three applies the instance (where the banner stands, which way it faces) before positionNode: the wave is
+      // worked out on the flag as built (positionGeometry) and turned the way the banners face (bannerYaw).
+      const along = max(positionGeometry.x.sub(FLAG_HOIST_X), 0);
       const phase = float(instanceIndex).mul(1.7);
-      const wave = sin(time.mul(3.1).add(along.mul(2.4)).sub(phase)).mul(0.16).add(sin(time.mul(5.3).add(along.mul(4.1)).add(phase)).mul(0.05));
-      bannerMaterial.positionNode = positionLocal.add(vec3(0, wave.mul(along).mul(0.12), wave.mul(along).mul(0.55)));
+      const wave = sin(time.mul(3.1).sub(along.mul(2.4)).sub(phase)).mul(0.16).add(sin(time.mul(5.3).sub(along.mul(4.1)).add(phase)).mul(0.05));
+      const out = wave.mul(along).mul(0.55);
+      bannerMaterial.positionNode = positionLocal.add(vec3(out.mul(sin(this.bannerYaw)), wave.mul(along).mul(0.12), out.mul(cos(this.bannerYaw))));
     }
     const flag = (length: number, cut: 'square' | 'swallowtail' | 'pennant'): InstancedMesh => {
       const b = new MeshBuilder();
@@ -127,6 +147,75 @@ export class Markers {
       return mesh;
     };
     this.banners = [flag(1.9, 'square'), flag(1.9, 'swallowtail'), flag(2.3, 'pennant')];
+
+    // The buildings' flags: the cloth's every point moves by how far it is from the pole (u, 0 at the hoist and 1 at
+    // the fly): a wave runs out along it and grows towards the fly, a quicker flutter over it, the fly end droops a
+    // little and draws in towards the pole where the cloth folds.
+    const flagMaterial = new MeshStandardNodeMaterial({ name: 'building flag', vertexColors: true, roughness: 0.9, side: DoubleSide });
+    {
+      // (positionGeometry: the vertex as built; positionLocal here would be this very shift.)
+      const u = max(positionGeometry.x.sub(FLAG_HOIST_X), 0).div(FLAG_CLOTH_M);
+      const phase = float(instanceIndex).mul(2.3);
+      const swell = sin(time.mul(0.37).add(phase)).mul(0.25).add(0.85);
+      const slow = time.mul(4.4).sub(u.mul(7.0)).add(phase);
+      const quick = time.mul(9.3).sub(u.mul(13.0)).add(phase.mul(1.7));
+      const wave = sin(slow).mul(0.22).add(sin(quick).mul(0.05)).mul(swell);
+      const fold = abs(wave).mul(u).mul(0.22);
+      // The shift in the cloth's own frame (x along the fly, z out of it), turned onto the wind like the flags
+      // themselves (three applies the instance before positionNode) and at about their size.
+      const sx = fold.negate();
+      const sz = wave.mul(u).mul(0.9);
+      const windC = Math.cos(WIND_YAW);
+      const windS = Math.sin(WIND_YAW);
+      flagMaterial.positionNode = positionLocal.add(vec3(sx.mul(windC).add(sz.mul(windS)), u.mul(u).mul(-0.32).add(wave.mul(u).mul(0.22)), sx.mul(-windS).add(sz.mul(windC))).mul(FLAG_SHIFT_SCALE));
+      // The folds in light and shade: the cloth's normal leans with the slope of the wave (dz/dx of the shift above),
+      // so each ripple catches the sun on one side and not the other; the pole and its knob keep their own.
+      const dWave = cos(slow).mul(-7.0 * 0.22).add(cos(quick).mul(-13.0 * 0.05)).mul(swell);
+      const dz = dWave.mul(u).add(wave).mul(0.9 / FLAG_CLOTH_M);
+      const cloth = normalize(vec3(dz.negate().mul(windC).add(windS), 0, dz.mul(windS).add(windC)));
+      flagMaterial.normalNode = transformNormalToView(mix(normalLocal, cloth, step(0.001, u))).mul(faceDirection);
+    }
+    const buildingFlag = (cut: 'square' | 'swallowtail' | 'pennant'): InstancedMesh => {
+      const b = new MeshBuilder();
+      // (box: the second number is its foot.)
+      b.box(0, 0, 0, 0.12, FLAG_POLE_M, 0.12, 0x9a8466);
+      b.box(0, FLAG_POLE_M, 0, 0.2, 0.18, 0.2, 0xd8b050);
+      const top = FLAG_POLE_M - 0.08;
+      const foot = top - FLAG_DROP_M;
+      const cols = 14;
+      const rows = 4;
+      const edge = (t: number): [number, number] => {
+        if (cut === 'pennant') return [top - FLAG_DROP_M * 0.42 * t, foot + FLAG_DROP_M * 0.42 * t];
+        return [top, foot];
+      };
+      for (let i = 0; i < cols; i++) {
+        const t0 = i / cols;
+        const t1 = (i + 1) / cols;
+        const x0 = FLAG_HOIST_X + FLAG_CLOTH_M * t0;
+        const x1 = FLAG_HOIST_X + FLAG_CLOTH_M * t1;
+        const [a0, f0] = edge(t0);
+        const [a1, f1] = edge(t1);
+        for (let j = 0; j < rows; j++) {
+          // A swallowtail: a wedge cut out of the middle of the fly's last third.
+          if (cut === 'swallowtail' && t0 >= 0.66 && (j === 1 || j === 2)) continue;
+          const y00 = f0 + ((a0 - f0) * j) / rows;
+          const y01 = f0 + ((a0 - f0) * (j + 1)) / rows;
+          const y10 = f1 + ((a1 - f1) * j) / rows;
+          const y11 = f1 + ((a1 - f1) * (j + 1)) / rows;
+          b.tri([x0, y00, 0], [x1, y10, 0], [x1, y11, 0], 0xffffff);
+          b.tri([x0, y00, 0], [x1, y11, 0], [x0, y01, 0], 0xffffff);
+        }
+      }
+      const mesh = new InstancedMesh(b.build(), flagMaterial, MAX_FLAGS);
+      mesh.name = 'building flags';
+      mesh.castShadow = true;
+      // The instance colours exist before the first draw, so the shader is built with them (else the flags stay white).
+      for (let k = 0; k < MAX_FLAGS; k++) mesh.setColorAt(k, this.teamColours[0]);
+      mesh.count = 0;
+      scene.add(mesh);
+      return mesh;
+    };
+    this.flags = [buildingFlag('square'), buildingFlag('swallowtail'), buildingFlag('pennant')];
 
     const flat = new MeshBasicNodeMaterial({ name: 'marker', transparent: true, opacity: 0.85, depthWrite: false, side: DoubleSide, fog: false });
     this.rings = new InstancedMesh(new RingGeometry(0.42, 0.56, 14).rotateX(-Math.PI / 2), flat, MAX_RINGS);
@@ -249,8 +338,38 @@ export class Markers {
     this.rings.setColorAt(i, colour);
   }
 
+  /**
+   * The buildings' flags at `spots` (x, y, z, side, size each; TownView.flagSpots): every one flying downwind, each swinging a
+   * little on its own in the gusts; `seconds` is the clock that swings them.
+   */
+  updateFlags(spots: readonly number[], seconds: number): void {
+    const counts = [0, 0, 0];
+    for (let i = 0; i + 4 < spots.length; i += 5) {
+      const side = spots[i + 3] as 0 | 1 | 2;
+      const mesh = this.flags[side];
+      const n = counts[side] as number;
+      if (n >= MAX_FLAGS) continue;
+      this.p.set(spots[i] as number, (spots[i + 1] as number) - 0.15, spots[i + 2] as number);
+      // Local +X (the fly) turned onto the wind's way, give or take a gust.
+      const gust = Math.sin(seconds * 0.21 + i * 1.3) * 0.12 + Math.sin(seconds * 0.53 + i * 0.7) * 0.05;
+      this.q.setFromAxisAngle(this.up, WIND_YAW + gust);
+      const size = spots[i + 4] as number;
+      this.s.set(size, size, size);
+      mesh.setMatrixAt(n, this.m.compose(this.p, this.q, this.s));
+      mesh.setColorAt(n, this.teamColours[side]);
+      counts[side] = n + 1;
+    }
+    this.s.set(1, 1, 1);
+    this.flags.forEach((mesh, side) => {
+      mesh.count = counts[side] as number;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    });
+  }
+
   /** `cameraYawRad` turns the flags to face the camera; `selected` holds regiment ids; `selectedPlot` is -1 for the keep, -2 for none. */
   update(world: World, selected: ReadonlySet<number>, selectedPlot: number, cameraYawRad: number, tiles: GroundTiles | null): void {
+    this.bannerYaw.value = -cameraYawRad;
     const banners = [0, 0, 0];
     let rings = 0;
     let rangeDashes = 0;
@@ -282,23 +401,6 @@ export class Markers {
     this.ranges.count = rangeDashes;
     this.ranges.instanceMatrix.needsUpdate = true;
     if (this.ranges.instanceColor) this.ranges.instanceColor.needsUpdate = true;
-    // The side's flag over its keep and every finished watchtower, waving with the regiments'.
-    for (const town of world.towns) {
-      const mesh = this.banners[town.side];
-      const flags: [number, number, number][] = [];
-      if (town.keepHp > 0) flags.push([townX(town.side), townZ(town.side), TOWN.keepTopM + 1.5]);
-      for (const b of town.plots) if (b && b.kind === 'tower' && b.constructionLeftS <= 0) flags.push([b.x, b.z, TOWER.topM + 2.6]);
-      for (const [x, z, up] of flags) {
-        const n = banners[town.side] as number;
-        if (n >= MAX_BANNERS) break;
-        this.p.set(x, heightAtM(x, z) + up, z);
-        this.q.setFromAxisAngle(this.up, -cameraYawRad);
-        this.s.set(1.25, 1.25, 1.25);
-        mesh.setMatrixAt(n, this.m.compose(this.p, this.q, this.s));
-        mesh.setColorAt(n, this.teamColours[town.side]);
-        banners[town.side] = n + 1;
-      }
-    }
     this.s.set(1, 1, 1);
     this.banners.forEach((mesh, side) => {
       mesh.count = banners[side] as number;

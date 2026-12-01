@@ -12,8 +12,9 @@ const LIFE_S = 6;
 const RISE_M = 7;
 const DRIFT_M = 3.2;
 /** The wind's direction (unit, on the ground). */
-const WIND_X = 0.8;
-const WIND_Z = -0.6;
+/** The wind: the way smoke drifts and the buildings' flags fly (markers.ts), across the opening view of the town. */
+export const WIND_X = 0.6;
+export const WIND_Z = 0.8;
 
 export class SmokeView {
   private readonly mesh: InstancedMesh;
