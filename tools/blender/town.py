@@ -412,6 +412,143 @@ def foundry(k, level):
     return {}
 
 
+def house_b(k, level):
+    """The second look of a house (every other house in a street): the gable to the street instead of the eaves,
+    a stone ground floor from level 2, a lean-to at the side. Level 1 a cottage of boards under a gabled thatch,
+    level 2 rubble below and framed plaster above, level 3 a tall jettied town house with an oriel."""
+    sx, sy = (5.2, 7.0) if level == 1 else (5.6, 7.6)
+    plinth = 0.4
+    footing(k, sx, sy, plinth)
+    if level == 1:
+        k.box(0, 0, plinth, sx, sy, 2.4, BOARDS)
+        top = plinth + 2.4
+    else:
+        k.box(0, 0, plinth, sx, sy, 2.6, RUBBLE)
+        top = plinth + 2.6
+        upper = 2.5 if level == 2 else 2.4
+        jetty = 0.0 if level == 2 else 0.35
+        k.box(0, -jetty / 2, top, sx + jetty, sy + jetty, upper, OCHRE if level == 3 else PLASTER)
+        block(k, sx + jetty, sy + jetty, top, upper, OCHRE if level == 3 else PLASTER, True, front=[(-1.6, -0.9), (0.9, 1.6)], back=[], left=[(-1.0, 1.0)])
+        for x in (-1.25, 1.25):
+            window(k, x, -(sy + jetty) / 2, top + 0.7, w=0.6, h=0.8)
+        top += upper
+        if level == 3:
+            # A second jettied storey and an oriel over the door.
+            k.box(0, -jetty, top, sx + 2 * jetty, sy + 2 * jetty, 2.2, OCHRE)
+            block(k, sx + 2 * jetty, sy + 2 * jetty, top, 2.2, OCHRE, True, front=[(-0.5, 0.5)], back=[])
+            window(k, 0, -(sy + 2 * jetty) / 2, top + 0.6, w=0.7, h=0.8)
+            k.box(0, -sy / 2 - 0.6, plinth + 2.8, 1.4, 0.7, 1.4, BEAM, bevel=0.03)
+            window(k, 0, -sy / 2 - 0.95, plinth + 3.0, w=0.9, h=0.9, shutters=False)
+            top += 2.2
+    door(k, 0.2, -sy / 2, plinth, w=1.0)
+    window(k, -1.5, -sy / 2, plinth + 0.9, w=0.6, h=0.7)
+    # The roof with its ridge running back from the street: the gable faces it.
+    m = k.mark()
+    ridge = roof(k, sy, sx, top, 55, 0.5, 0.4, 0.24, THATCH if level == 1 else SHINGLES if level == 2 else TILES)
+    gables(k, sy, sx, top, ridge, BOARDS if level == 1 else OCHRE if level == 3 else PLASTER, framed=level > 1)
+    k.move_since(m, Matrix.Rotation(math.pi / 2, 4, "Z"))
+    chimney(k, -sx / 2 + 0.9, 1.6, plinth, ridge + 0.8)
+    k.smoke.append((-sx / 2 + 0.9, 1.6, ridge + 1.0))
+    # The lean-to at the side: a woodshed (level 1), a workshop (2), a shop under an awning (3).
+    lean_to(k, sx / 2, sx / 2 + 1.8, sy / 2 - 0.4, -sy / 2 + 1.2, 1.9, 2.5, THATCH if level == 1 else SHINGLES)
+    if level == 1:
+        firewood(k, sx / 2 + 0.9, 0.8, w=2.2, h=1.0)
+    elif level == 2:
+        k.box(sx / 2 + 0.9, 0.4, 0, 1.2, 1.6, 0.9, BOARDS, bevel=0.02)
+        barrel(k, sx / 2 + 0.9, -1.8, 0.8)
+    else:
+        k.box(sx / 2 + 0.9, -1.0, 0.75, 1.4, 1.2, 0.08, BOARDS)
+        for i in range(3):
+            crate(k, sx / 2 + 0.5 + i * 0.4, -1.0, 0.35)
+        k.slab([(sx / 2 + 0.1, -sy / 2 + 0.6, 2.3), (sx / 2 + 1.9, -sy / 2 + 0.6, 2.3), (sx / 2 + 1.9, -sy / 2 - 0.6, 1.9), (sx / 2 + 0.1, -sy / 2 - 0.6, 1.9)], 0.04, CANVAS_RED)
+    barrel(k, -1.6, -sy / 2 - 0.6, 0.85)
+    return {}
+
+
+def tent(k, x, y, turn=0.0, size=1.0, canvas=CANVAS_PALE):
+    """A ridge tent: two sloping sheets over a ridge pole on two uprights, the ends closed."""
+    m = k.mark()
+    half_w = 1.4 * size
+    length = 3.2 * size
+    h = 2.1 * size
+    k.slab([(-half_w, -length / 2, 0.05), (-half_w, length / 2, 0.05), (0, length / 2, h), (0, -length / 2, h)], 0.04, canvas)
+    k.slab([(0, -length / 2, h), (0, length / 2, h), (half_w, length / 2, 0.05), (half_w, -length / 2, 0.05)], 0.04, canvas)
+    for end in (-length / 2, length / 2):
+        v = k.prism([(-half_w, 0.05), (half_w, 0.05), (0, h)], 0.04, canvas)
+        k.place(v, Matrix.Translation((0, end, 0)))
+    for end in (-length / 2 - 0.05, length / 2 + 0.05):
+        k.box(0, end, 0, 0.08, 0.08, h + 0.15, BEAM)
+    k.box(0, 0, h, 0.06, length + 0.3, 0.06, BEAM)
+    k.move_since(m, at(x, y, 0, turn))
+
+
+def round_tent(k, x, y, size=1.0, canvas=CANVAS_PALE, pennon=TEAM):
+    """A captain's round tent: a drum of canvas under a cone, a pennon on its pole."""
+    k.cylinder(x, y, 0, 2.2 * size, 2.2 * size, 1.4 * size, 14, canvas)
+    k.cylinder(x, y, 1.4 * size, 2.4 * size, 0.08, 1.8 * size, 14, canvas)
+    k.box(x, y, 0, 0.08, 0.08, 4.0 * size, BEAM)
+    k.box(x + 0.35, y, 3.5 * size, 0.6, 0.03, 0.35, pennon)
+
+
+def camp(k, level):
+    """The invader's camp (campaign missions 1 and 2): a ring of sharpened stakes with its gate towards the player's
+    town (-Y), ridge tents in rows, the captain's round tent, a campfire, horse lines and stacked arms. The middle
+    of the ring is the origin; the game stands it behind the camp's regiments."""
+    ring = 26.0
+    stakes = 120
+    gate = 0.16  # half the gate's angle (radians), towards -Y
+    for i in range(stakes):
+        a = -math.pi / 2 + (i + 0.5) * 2 * math.pi / stakes
+        off = (a + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi
+        if abs(off) < gate:
+            continue
+        x, y = ring * math.cos(a), ring * math.sin(a)
+        h = 2.4 + 0.25 * ((i * 37) % 5) / 4
+        k.cylinder(x, y, 0, 0.14, 0.02, h, 5, BARK)
+    # A low bank of earth inside the stakes, and the gate's two posts with a cross beam.
+    for side in (-1, 1):
+        a = -math.pi / 2 + side * gate
+        gx, gy = ring * math.cos(a), ring * math.sin(a)
+        k.box(gx, gy, 0, 0.35, 0.35, 3.4, BEAM)
+    k.box(0, -ring, 3.2, 2 * ring * math.sin(gate) + 0.6, 0.3, 0.3, BEAM)
+    # Tents in two rows either side of the street from the gate, the captain's at the back.
+    for row, x in ((0, -9.0), (1, 9.0)):
+        for j in range(4):
+            tent(k, x, -12.0 + j * 6.5, turn=math.pi / 2, size=1.0 + 0.08 * ((row + j) % 2), canvas=CANVAS_PALE if (row + j) % 3 else "cloth#c8b890")
+    round_tent(k, 0, 14.0, 1.2, "cloth#b04a3a")
+    tent(k, -15.0, 6.0, turn=0.2)
+    tent(k, 15.0, 6.0, turn=-0.2)
+    # The campfire with a cauldron on its tripod, logs to sit on.
+    k.cylinder(0, -2.0, 0, 0.9, 0.9, 0.15, 10, CHARCOAL)
+    k.cylinder(0, -2.0, 0.15, 0.45, 0.45, 0.12, 8, EMBER)
+    k.smoke.append((0, -2.0, 0.6))
+    for a in (0.0, 2.1, 4.2):
+        k.beam((0, -2.0, 1.7), (1.0 * math.cos(a), -2.0 + 1.0 * math.sin(a), 0), 0.06, 0.06, BEAM, bevel=0.0)
+    k.cylinder(0, -2.0, 0.6, 0.35, 0.3, 0.45, 10, IRON)
+    for a in (0.6, 2.4, 4.0, 5.4):
+        log(k, 2.4 * math.cos(a), -2.0 + 2.4 * math.sin(a), 0.2, 1.6, 0.18, turn=a + math.pi / 2)
+    # Horse lines at the side: a rope between posts, hay.
+    for y in (-6.0, 4.0):
+        k.box(-20.0, y, 0, 0.15, 0.15, 1.4, BEAM)
+    k.box(-20.0, -1.0, 1.3, 0.04, 10.0, 0.04, ROPE)
+    for y in (-4.0, 0.0, 2.6):
+        k.cylinder(-18.6, y, 0, 0.7, 0.5, 0.8, 8, "straw#c9b678")
+    # Stacked arms: pikes leaning in cones, barrels and sacks of the plunder.
+    for x, y in ((5.0, -18.0), (-5.0, -18.0)):
+        for a in range(5):
+            ang = a * 2 * math.pi / 5
+            k.beam((x + 0.6 * math.cos(ang), y + 0.6 * math.sin(ang), 0), (x, y, 2.6), 0.05, 0.05, BEAM, bevel=0.0)
+    for i in range(4):
+        barrel(k, 12.0 + (i % 2) * 0.8, 14.0 + (i // 2) * 0.8, 0.85)
+        sack(k, 13.8 + (i % 2) * 0.6, 12.6 + (i // 2) * 0.6)
+    # Banners in the side's colour on tall poles at the gate.
+    for side in (-1, 1):
+        x = side * 3.6
+        k.box(x, -ring + 1.2, 0, 0.1, 0.1, 6.5, BEAM)
+        k.box(x + side * 0.6, -ring + 1.2, 5.2, 1.2, 0.04, 1.2, TEAM)
+    return {}
+
+
 TOWN_BUILDERS = {
     "tavern": tavern,
     "chapel": chapel,

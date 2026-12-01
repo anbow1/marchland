@@ -1,7 +1,8 @@
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, NoColorSpace, RGBAFormat, UnsignedByteType } from 'three/webgpu';
 import { FIELDS, MAP, ROADS, TOWN } from '../config.ts';
-import { cellX, cellZ, ROAD_NONE, ROAD_TRACK } from '../sim/nav.ts';
+import { cellX, cellZ, NAV_CELLS_PER_SIDE, ROAD_NONE, ROAD_TRACK } from '../sim/nav.ts';
 import { townX, townZ } from '../sim/terrain.ts';
+import { campCentre } from './townView.ts';
 import type { World } from '../sim/world.ts';
 
 // What people have done to the ground, as a texture the terrain shader reads:
@@ -50,6 +51,30 @@ export class GroundWorks {
     for (let py = y0; py <= y1; py++) {
       for (let px = x0; px <= x1; px++) {
         const d = Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / perM;
+        if (d > radiusM) continue;
+        const v = Math.round(value * 255 * Math.min(1, (radiusM - d) / fadeM));
+        const o = (py * WORKS_PX + px) * 4 + channel;
+        if (v > (this.data[o] as number)) this.data[o] = v;
+      }
+    }
+  }
+
+  /** Raises a channel along a segment (a capsule of `radiusM`), fading over the last `fadeM`: joins two cells of a road. */
+  private segment(ax: number, az: number, bx: number, bz: number, radiusM: number, fadeM: number, channel: number, value: number): void {
+    const perM = WORKS_PX / MAP.sizeM;
+    const x0 = Math.max(1, Math.floor(this.toPx(Math.min(ax, bx) - radiusM)));
+    const x1 = Math.min(WORKS_PX - 2, Math.ceil(this.toPx(Math.max(ax, bx) + radiusM)));
+    const y0 = Math.max(1, Math.floor(this.toPx(Math.min(az, bz) - radiusM)));
+    const y1 = Math.min(WORKS_PX - 2, Math.ceil(this.toPx(Math.max(az, bz) + radiusM)));
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len2 = dx * dx + dz * dz || 1;
+    for (let py = y0; py <= y1; py++) {
+      for (let px = x0; px <= x1; px++) {
+        const x = (px + 0.5) / perM - MAP.halfM;
+        const z = (py + 0.5) / perM - MAP.halfM;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2));
+        const d = Math.hypot(x - (ax + dx * t), z - (az + dz * t));
         if (d > radiusM) continue;
         const v = Math.round(value * 255 * Math.min(1, (radiusM - d) / fadeM));
         const o = (py * WORKS_PX + px) * 4 + channel;
@@ -146,17 +171,40 @@ export class GroundWorks {
     this.signature = signature;
     this.ageS = 0;
     this.data.fill(0);
-    // Roads.
+    // Roads. Each cell is joined to its neighbours of the same kind (diagonals too) by a band, so a road on the
+    // slant runs smooth instead of in steps.
     const road = world.nav.road;
+    const n = NAV_CELLS_PER_SIDE;
     for (let cell = 0; cell < road.length; cell++) {
-      if (road[cell] === ROAD_NONE) continue;
+      const kind = road[cell];
+      if (kind === ROAD_NONE) continue;
+      const x = cellX(cell);
+      const z = cellZ(cell);
       // A track is trodden earth, narrower and unpaved; a road or a street is paved.
-      if (road[cell] === ROAD_TRACK) {
-        this.disc(cellX(cell), cellZ(cell), ROADS.cellM * 0.75, 0.9, 0, 0.85);
-        continue;
+      const track = kind === ROAD_TRACK;
+      const width = ROADS.cellM * (track ? 0.75 : 0.95);
+      const col = cell % n;
+      // Right, below, and the two diagonals below: each pair drawn once. A diagonal only where no straight
+      // neighbour makes the corner already (else the band would fill the corner into a blob).
+      for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [-1, 1]] as const) {
+        const c2 = col + dc;
+        if (c2 < 0 || c2 >= n) continue;
+        const other = cell + dr * n + dc;
+        if (other >= road.length || road[other] !== kind) continue;
+        if (dc !== 0 && dr !== 0 && (road[cell + dc] === kind || road[cell + dr * n] === kind)) continue;
+        const ox = cellX(other);
+        const oz = cellZ(other);
+        this.segment(x, z, ox, oz, width, 0.9, 0, track ? 0.85 : 1);
+        if (!track) this.segment(x, z, ox, oz, ROADS.cellM * 0.85, 0.7, 3, 1);
       }
-      this.disc(cellX(cell), cellZ(cell), ROADS.cellM * 0.95, 0.9, 0, 1);
-      this.disc(cellX(cell), cellZ(cell), ROADS.cellM * 0.85, 0.7, 3, 1);
+      // Ends and lone cells keep their round cap.
+      this.disc(x, z, width, 0.9, 0, track ? 0.85 : 1);
+      if (!track) this.disc(x, z, ROADS.cellM * 0.85, 0.7, 3, 1);
+    }
+    // The invader's camp (missions 1 and 2): its ground trodden bare inside the ring.
+    if (world.campaign && world.campaign.mission <= 2) {
+      const [cx, cz] = campCentre(world.campaign.campX, world.campaign.campZ);
+      this.disc(cx, cz, 25, 4, 0, 0.75);
     }
     for (const town of world.towns) {
       // The keep's square: paved like the streets, square to the town's grid, with a worn edge.

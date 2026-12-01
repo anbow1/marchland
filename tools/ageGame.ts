@@ -16,11 +16,19 @@ const player = createAiState(PLAYER);
 for (const good of ARMS_GOODS) delete world.towns[PLAYER].orders[good];
 const sides = Array.from({ length: SIDE_COUNT }, (_, i) => i as Side);
 
+let stepMs = 0;
+let steps = 0;
+let worstMs = 0;
 const standing = (): number => world.towns.filter((t) => !t.absent && t.keepHp > 0).length;
 for (let minute = 1; minute <= minutes && standing() > 1; minute++) {
   for (let i = 0; i < Math.round(60 / SIM.stepSeconds); i++) {
     if (!world.towns[PLAYER].absent) stepAi(world, player, SIM.stepSeconds);
+    const t0 = performance.now();
     stepWorld(world, SIM.stepSeconds);
+    const ms = performance.now() - t0;
+    stepMs += ms;
+    steps++;
+    if (ms > worstMs) worstMs = ms;
     // The player's town is a computer's here: when it falls, the others play on to the last town standing.
     if (world.winner !== -1 && standing() > 1) {
       if (world.towns[PLAYER].keepHp <= 0 && !world.towns[PLAYER].absent) {
@@ -31,6 +39,11 @@ for (let minute = 1; minute <= minutes && standing() > 1; minute++) {
     }
   }
   if (minute % 5 !== 0) continue;
+  // The simulation's cost (target ≤ 4 ms a step, PLAN §3.4): mean and worst step over the last five minutes.
+  console.log(`     sim ${(stepMs / Math.max(1, steps)).toFixed(2)} ms a step, worst ${worstMs.toFixed(1)} ms`);
+  stepMs = 0;
+  steps = 0;
+  worstMs = 0;
   const rows = sides.map((side) => {
     const town = world.towns[side];
     const byAge = [0, 0, 0];

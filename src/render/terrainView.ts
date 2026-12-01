@@ -202,6 +202,10 @@ export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false)
   // and down the middle, where no wheel goes, tufts of grass hold on.
   const rutBand = smoothstep(0.5, 0.66, made.a).mul(float(1).sub(smoothstep(0.78, 0.92, made.a)));
   const crown = smoothstep(0.97, 1.0, made.a).mul(smoothstep(0.45, 0.7, fine.add(coarse.mul(0.4)).sub(0.2)));
+  // A street's kerb: a band of set stones along its edge, where the paving gives way to the verge.
+  const kerb = smoothstep(0.4, 0.5, made.a).mul(float(1).sub(smoothstep(0.56, 0.64, made.a)));
+  // Its middle, trodden by feet and hooves: a little darker and smoother than the wheel tracks either side.
+  const trodden = smoothstep(0.92, 1.0, made.a);
   // v runs against z so the scans' normals keep their handedness on the ground (tangent +X, bitangent −Z).
   const ground = vec2(positionWorld.x, positionWorld.z.negate());
   const far = smoothstep(FAR_FROM_M, FAR_FULL_M, positionWorld.sub(cameraPosition).length()).mul(0.8);
@@ -276,8 +280,9 @@ export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false)
       // The scan's light and shade on the pale, dusty brown of a dry track (sRGB about 180, 152, 116).
       const shade = earthScan.dot(luminance).div(0.13).clamp(0.45, 1.6);
       const sandy = mix(vec3(0.43, 0.31, 0.19).mul(shade), earthScan, 0.2);
-      const rutted = sandy.mul(float(1).sub(rutBand.mul(0.28)));
-      return mix(rutted, pasture.mul(0.85), crown.mul(0.4));
+      const rutted = sandy.mul(float(1).sub(rutBand.mul(0.28))).mul(float(1).sub(trodden.mul(0.12)));
+      const kerbStone = vec3(0.4, 0.38, 0.35).mul(shade.clamp(0.7, 1.3));
+      return mix(mix(rutted, pasture.mul(0.85), crown.mul(0.25)), kerbStone, kerb.mul(0.8));
     }
     const near = untiled(id, 1, 0);
     const season = SEASON_TINT[id];

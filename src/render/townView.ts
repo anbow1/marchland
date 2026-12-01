@@ -5,7 +5,7 @@ import { CAMPAIGN, TOWN } from '../config.ts';
 import { fortressFrame, fortressPoint } from '../sim/fortress.ts';
 import type { Building } from '../sim/economy.ts';
 import { facingToEnemy, HAS_FORTRESS, heightAtM, SIDES, townX, townZ } from '../sim/terrain.ts';
-import { BUILDING_KINDS, type BuildingKind, type Side } from '../sim/types.ts';
+import { BUILDING_KINDS, type BuildingKind, COMPUTER, type Side } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { dot, mix, positionWorld, uniform, vec3 } from 'three/tsl';
@@ -47,6 +47,20 @@ const KEEP_SCALE = [0.8, 0.9, 1];
 /** A building's size at levels 1…5 (fields and towers keep theirs: their land and their reach are fixed). */
 const LEVEL_SIZE = [0.88, 0.95, 1, 1.05, 1.1];
 
+/** How far behind the host's first rank the camp's ring stands (its middle), m. */
+const CAMP_BEHIND_M = 48;
+
+/** The middle of the camp's ring: behind the host at (campX, campZ), away from the player's town. */
+export function campCentre(campX: number, campZ: number): [number, number] {
+  const f = facingToEnemy(COMPUTER);
+  return [campX - Math.sin(f) * CAMP_BEHIND_M, campZ - Math.cos(f) * CAMP_BEHIND_M];
+}
+
+/** Every other building of a kind (by where it stands, so it keeps its look) wears the kind's second look, if any. */
+function secondLook(b: Building): boolean {
+  return ((Math.floor(b.x * 0.5) + Math.floor(b.z * 0.5)) & 1) === 1;
+}
+
 export class TownView {
   private readonly material: MeshStandardNodeMaterial;
   private readonly cache = new Map<string, BufferGeometry>();
@@ -55,6 +69,8 @@ export class TownView {
   private readonly keeps: Mesh[] = [];
   /** What is added round the castle at keep levels 4 and 5 (curtains, gun towers, bastions), one mesh a side. */
   private readonly keepExtras: Mesh[] = [];
+  /** The invader's camp of campaign missions 1 and 2 (camp_1.glb); null until its model loads. */
+  private camp: Mesh | null = null;
   /** The keep's own looks by level (keepkit_N.glb: 1, 2, 4, 5) and the castle (level 3), per side. */
   private readonly keepLooks = new Map<string, BufferGeometry>();
   private readonly ghost: Mesh;
@@ -63,7 +79,7 @@ export class TownView {
   /** The later ages' fronts (levels 4 and 5: machines and street furniture before the door), by kind and level. */
   private readonly fronts = new Map<string, Object3D>();
   /** The level-3 models as loaded, to dress them for the later ages (levels 4 and 5) when first needed. */
-  private readonly scenes = new Map<BuildingKind, Object3D>();
+  private readonly scenes = new Map<string, Object3D>();
   /** The moving part of each slot's building, shown when its model has one. */
   private readonly movers: Mesh[][] = [[], [], []];
   /** A rubble-stone plinth under each building, filling the gap where the ground falls away on a slope. */
@@ -251,6 +267,22 @@ export class TownView {
         }
         return;
       }
+      if ((kind as string) === 'camp') {
+        // The invader's camp (tools/blender/town.py camp): placed by update() in the missions that have one.
+        try {
+          const gltf = await load(entry.file);
+          const mesh = new Mesh(surfaceModel(gltf.scene, this.lib, TEAM_HEX[COMPUTER]).body, this.material);
+          mesh.name = 'camp';
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.visible = false;
+          this.scene.add(mesh);
+          this.camp = mesh;
+        } catch (error) {
+          console.warn(`[models] ${entry.file} did not load: ${String(error)}`);
+        }
+        return;
+      }
       if ((kind as string) === 'keepkit') {
         // The keep's looks at its other levels (tools/blender/buildings.py keepkit).
         try {
@@ -269,9 +301,12 @@ export class TownView {
           this.fronts.set(`${kind}:${level}`, gltf.scene);
           return;
         }
-        const era = Number(level) >= 4 ? Number(level) - 2 : 1;
+        // A second look ('1b'…'3b'): every other building of the kind wears it.
+        const second = level.endsWith('b');
+        const n = Number.parseInt(level, 10);
+        const era = n >= 4 ? n - 2 : 1;
         for (const side of SIDES) this.models.set(`${kind}:${level}:${side}`, surfaceModel(gltf.scene, this.lib, TEAM_HEX[side], era));
-        if (level === '3') this.scenes.set(kind, gltf.scene);
+        if (n === 3) this.scenes.set(second ? `${kind}b` : kind, gltf.scene);
       } catch (error) {
         console.warn(`[models] ${entry.file} did not load: ${String(error)}`);
       }
@@ -311,11 +346,25 @@ export class TownView {
    * model dressed in that age's surfaces (surfaceModel's ERA_LOOK) with the age's front joined to it (machines and
    * street furniture before the door, tools/blender/era.py), made the first time it is asked for.
    */
-  private modelOf(kind: BuildingKind, level: number, side: Side): SurfaceModel | undefined {
-    const key = `${kind}:${level}:${side}`;
-    const known = this.models.get(key);
+  private modelOf(kind: BuildingKind, level: number, side: Side, second = false): SurfaceModel | undefined {
+    if (second) {
+      const own = this.models.get(`${kind}:${level}b:${side}`);
+      if (own) return own;
+      if (level > 3 && this.scenes.has(`${kind}b`)) return this.modelOfLater(kind, level, side, true);
+      // No second look for this kind or level: the first.
+    }
+    const known = this.models.get(`${kind}:${level}:${side}`);
     if (known || level <= 3) return known;
-    const scene = this.scenes.get(kind);
+    return this.modelOfLater(kind, level, side, false);
+  }
+
+  /** Levels 4 and 5: the level-3 model (of the first or second look) in the age's surfaces, with the age's front. */
+  private modelOfLater(kind: BuildingKind, level: number, side: Side, second: boolean): SurfaceModel | undefined {
+    if (level <= 3) return undefined;
+    const key = `${kind}:${level}${second ? 'b' : ''}:${side}`;
+    const known = this.models.get(key);
+    if (known) return known;
+    const scene = this.scenes.get(second ? `${kind}b` : kind) ?? this.scenes.get(kind);
     if (!scene) return undefined;
     let dressed = surfaceModel(scene, this.lib, TEAM_HEX[side], level - 2);
     const frontScene = this.fronts.get(`${kind}:${level}`);
@@ -333,9 +382,9 @@ export class TownView {
     return dressed;
   }
 
-  private geometry(kind: BuildingKind, level: number, side: Side): BufferGeometry {
+  private geometry(kind: BuildingKind, level: number, side: Side, second = false): BufferGeometry {
     const key = `${kind}:${level}:${side}`;
-    const model = this.modelOf(kind, level, side);
+    const model = this.modelOf(kind, level, side, second);
     if (model) return model.body;
     let g = this.cache.get(key);
     if (!g) {
@@ -394,6 +443,17 @@ export class TownView {
   }
 
   update(world: World, frameSeconds = 0): void {
+    const c = world.campaign;
+    if (this.camp) {
+      // Missions 1 and 2: the camp's ring stands behind the host drawn up before it, its gate towards the town.
+      const shown = c !== null && c.mission <= 2;
+      this.camp.visible = shown;
+      if (shown && c) {
+        const [x, z] = campCentre(c.campX, c.campZ);
+        this.camp.position.set(x, heightAtM(x, z), z);
+        this.camp.rotation.y = facingToEnemy(COMPUTER);
+      }
+    }
     for (const town of world.towns) {
       const side = town.side;
       const keep = this.keeps[side] as Mesh;
@@ -424,7 +484,7 @@ export class TownView {
           mover.visible = false;
           mover.userData['part'] = false;
           if (b) {
-            mesh.geometry = this.geometry(b.kind, b.level, side);
+            mesh.geometry = this.geometry(b.kind, b.level, side, secondLook(b));
             const box = mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox);
             mesh.userData['height'] = box ? box.max.y : 4;
             ((this.scaffolds[side] as Mesh[])[slot] as Mesh).geometry = this.scaffoldGeometry(body(mesh.geometry));
@@ -445,7 +505,7 @@ export class TownView {
             // A watchtower stands on a narrower footing than a house.
             const wide = b.kind === 'tower' ? 0.62 : 1;
             plinth.scale.set(wide, high - low + 0.4, wide);
-            const part = this.modelOf(b.kind, b.level, side)?.parts[0];
+            const part = this.modelOf(b.kind, b.level, side, secondLook(b))?.parts[0];
             if (part) {
               mover.geometry = part.geometry;
               mover.position.copy(part.pivot);

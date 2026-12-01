@@ -109,6 +109,10 @@
   "triangles": 600,
   "front": true
  },
+ "camp:1": {
+  "file": "camp_1.glb",
+  "triangles": 4388
+ },
  "cathedral:1": {
   "file": "cathedral_1.glb",
   "triangles": 3884
@@ -293,13 +297,25 @@
   "file": "house_1.glb",
   "triangles": 4936
  },
+ "house:1b": {
+  "file": "house_1b.glb",
+  "triangles": 2504
+ },
  "house:2": {
   "file": "house_2.glb",
   "triangles": 5368
  },
+ "house:2b": {
+  "file": "house_2b.glb",
+  "triangles": 4156
+ },
  "house:3": {
   "file": "house_3.glb",
   "triangles": 8124
+ },
+ "house:3b": {
+  "file": "house_3b.glb",
+  "triangles": 6840
  },
  "house:4": {
   "file": "house_4.glb",
