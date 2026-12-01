@@ -1,6 +1,6 @@
 # Marchland — pełny plan: co zostało
 
-Pisany ręcznie, stan na 30.11.2026. Jedno miejsce z całą pracą, która została: co czeka na właściciela projektu,
+Pisany ręcznie, stan na 1.12.2026. Jedno miejsce z całą pracą, która została: co czeka na właściciela projektu,
 co można robić od razu i w jakiej kolejności. Szczegóły są w dokumentach, do których prowadzą odnośniki.
 Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](../RESULTS.md) (dziennik z pomiarami).
 
@@ -13,8 +13,8 @@ Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](..
 | M3 — mapa ma znaczenie (punkty, poziomy zamku, układy: pole, przeprawa, bór, dolina, Trzech panów) | ✔ |
 | M4 — obraz (postacie z Mixamo na GPU, konie, wozy, las, trawa, budynki z modeli, etapy budowy) | ✔ |
 | M5 — przeciwnik i tryby (charaktery, kontry, Obrona, samouczek) | ✔ |
-| M6 — telefon i wydanie (KTX2, ustawienia, zapis, PWA, Windows) | ✔ poza przyciskiem Benchmark (§3.4) i pomiarem na telefonie (W3) |
-| M7 — epoki | zasady ✔, pojedynki i epoka na start ✔; wszystkie jednostki epok z modeli ✔; przodek i pole ostrzału dział ✔; **budynki epok — czekają** |
+| M6 — telefon i wydanie (KTX2, ustawienia, zapis, PWA, Windows) | ✔ poza pomiarem na telefonie (W5) |
+| M7 — epoki | zasady ✔, pojedynki i epoka na start ✔; wszystkie jednostki epok z modeli ✔; przodek i pole ostrzału dział ✔; budynki epok ✔ (30.11, z własnego zestawu) |
 | Kampania — sześć misji | ✔ grywalne ([CAMPAIGN.md](CAMPAIGN.md)); drobiazgi w §3.5 |
 | Miasto — szachownica, ulice od skrzyżowania do skrzyżowania, polne drogi, ulice gracza na później | ✔ |
 
@@ -27,7 +27,7 @@ Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](..
 | W2 | ~~Broń i tarcze~~ — zrobione 30.11 (pika, włócznia, kopia, szabla, dwie tarcze); halabarda niepotrzebna: halabardników zastąpili lancknechci z piką (30.11) | — |
 | W3 | ~~Budynki epok~~ — zrobione 30.11 z własnego zestawu (gotowych modeli nie było): rusznikarnia, prochownia, ratusz, manufaktura; poziomy 4–5 z przodem epoki, cegła i łupek z Poly Haven. Zostało opcjonalnie: modele z innym układem brył | — |
 | W4 | ~~Kłus konia i przodek~~ — zrobione 30.11 (z mediveal-village) | — |
-| W5 | Pomiar na prawdziwym telefonie i karcie graficznej (przycisk Benchmark, gdy będzie) | liczby klatek są dziś z programowego GPU |
+| W5 | Pomiar na prawdziwym telefonie i karcie graficznej (menu pauzy → „Test wydajności”, wynik do skopiowania) | liczby klatek są dziś z programowego GPU |
 | W6 | Opcjonalnie: towary do obejść (ryby w koszu, winogrona, sztabki, ruda, snopki) | dziś zastępcze skrzynie |
 | W7 | Usunięcie scalonej gałęzi `claude/close-camera-from-marchland` w mediveal-village | porządek |
 
