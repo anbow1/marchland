@@ -5,6 +5,21 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-02 · Gra offline: widać, kiedy jest gotowa
+
+- Zgłoszenie: gra nie uruchomiła się offline. Sprawdzone:
+  - na gh-pages są wszystkie 440 pliki z listy service workera;
+  - lokalnie (Playwright, sieć odcięta po instalacji) gra wczytuje się w pełni.
+- Najpewniej przyczyna leży na urządzeniu: przed pierwszą grą offline trzeba pobrać ok. 100 MB, a gra nie mówiła,
+  czy już się pobrało; jeden nieudany plik z 440 przerywał całą instalację, a ponowna próba była po 30 min.
+- Poprawki (`tools/pwa/sw-template.js`, `src/ui/offline.ts`):
+  - każdy plik pobierany do 4 razy (po 1, 2, 4 s przerwy);
+  - service worker zgłasza postęp, a menu główne pokazuje „Offline: pobieranie X %” / „Offline: gotowe” /
+    „pobieranie przerwane — dokończy się, gdy wróci internet”;
+  - po powrocie internetu pobieranie rusza od razu (zdarzenie `online`);
+  - prośba o trwałe miejsce (`navigator.storage.persist`), żeby przeglądarka nie kasowała gry przy braku miejsca.
+- Sprawdzone zrzutem i Playwrightem: 34 % → 56 % → gotowe; po odcięciu sieci menu i partia startują.
+
 ## 2026-12-01 · Bilans misji 6 botem — bez rozstrzygnięcia
 
 - `tools/siegeBot.ts` (nowe): bot oblężenia misji 5 i 6, z pełną armią przeniesioną z poprzedniej misji (8 × 20) i

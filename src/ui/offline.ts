@@ -9,10 +9,37 @@ import { T } from './strings.ts';
 // Off on localhost (the measuring tools and `vite preview`) unless `?sw` asks for it, so a cached
 // copy never stands in for a fresh build there.
 
+/** How offline play stands, for the title screen (an element #offline-state shows it); '' where there is none. */
+let offlineState = '';
+
+export function offlineText(): string {
+  return offlineState;
+}
+
+function setOfflineState(text: string): void {
+  offlineState = text;
+  const shown = document.getElementById('offline-state');
+  if (shown) shown.textContent = text;
+}
+
 export function startOffline(): void {
   if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
   const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (local && !new URLSearchParams(location.search).has('sw')) return;
+  // Already kept on the device (a controlling worker has every file), or still to come.
+  setOfflineState(navigator.serviceWorker.controller ? T.offlineReady : T.offlineLoading.replace('{p}', '0'));
+  navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
+    const data = event.data as { type?: string; done?: number; total?: number } | null;
+    if (!data || typeof data.type !== 'string') return;
+    const update = navigator.serviceWorker.controller !== null;
+    if (data.type === 'offline-progress') {
+      const p = String(Math.floor(((data.done ?? 0) / Math.max(1, data.total ?? 1)) * 100));
+      setOfflineState((update ? T.offlineUpdating : T.offlineLoading).replace('{p}', p));
+    } else if (data.type === 'offline-ready') setOfflineState(T.offlineReady);
+    else if (data.type === 'offline-failed') setOfflineState(update ? T.offlineReady : T.offlineFailed);
+  });
+  // Ask the browser to keep the game's files (it may otherwise clear them when the device runs short of space).
+  void navigator.storage?.persist?.().catch(() => false);
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!reloading) return;
@@ -36,8 +63,10 @@ export function startOffline(): void {
           if (worker.state === 'installed') offer(worker);
         });
       });
-      // A game left open for days still hears of a new version.
+      // A game left open for days still hears of a new version; and a download cut off by a lost connection is
+      // tried again as soon as the connection is back.
       setInterval(() => void registration.update().catch(() => undefined), 30 * 60 * 1000);
+      window.addEventListener('online', () => void registration.update().catch(() => undefined));
     })
     .catch((error: unknown) => console.warn('[offline] no service worker:', error));
 }

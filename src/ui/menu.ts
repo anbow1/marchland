@@ -3,6 +3,7 @@ import type { Difficulty, Side } from '../sim/types.ts';
 import { PLAYER } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 import type { Quality } from '../render/stage.ts';
+import { offlineText } from './offline.ts';
 import { T } from './strings.ts';
 import { MAP } from '../config.ts';
 import { HEAPS } from '../sim/terrain.ts';
@@ -141,7 +142,7 @@ export class Menu {
     choice.mission ??= (playable[playable.length - 1] ?? MISSIONS[0])?.n ?? 1;
     const campaign = choice.mode === 'campaign';
     const sheet = this.show(
-      `<h1>${T.title}</h1><p class="sub">${T.subtitle}</p>` +
+      `<h1>${T.title}</h1><p class="sub">${T.subtitle}</p><p class="offlineState" id="offline-state">${offlineText()}</p>` +
         choiceRow(T.difficultyLabel, 'difficulty', [['easy', T.difficulty.easy], ['normal', T.difficulty.normal], ['hard', T.difficulty.hard]], choice.difficulty) +
         choiceRow(T.quality, 'quality', [['high', T.qualityHigh], ['low', T.qualityLow], ['minimal', T.qualityMinimal]], choice.quality) +
         choiceRow(T.modeLabel, 'mode', (['skirmish', 'defence', 'tutorial', 'campaign'] as const).map((m) => [m, T.modes[m]] as const), choice.mode) +

@@ -649,8 +649,10 @@ Szczegóły i pomiary: [CAMPAIGN.md](CAMPAIGN.md).
 
 ## 11. Zapis, offline, urządzenia
 
-Jeden zapis gry w przeglądarce (menu → Zapisz grę; w menu głównym → Wczytaj grę). Gra działa offline po
-pierwszym uruchomieniu (zainstaluj z przeglądarki albo „Do ekranu początkowego” na iPadzie); nowa wersja
+Jeden zapis gry w przeglądarce (menu → Zapisz grę; w menu głównym → Wczytaj grę). Gra działa offline, gdy
+cała jest już na urządzeniu (ok. 100 MB): pod tytułem w menu głównym widać „Offline: pobieranie … %”, a potem
+„Offline: gotowe”. Przy pierwszym uruchomieniu zostaw grę otwartą z internetem do napisu „gotowe”; przerwane
+pobieranie dokończy się samo, gdy wróci internet (zainstaluj z przeglądarki albo „Do ekranu początkowego” na iPadzie); nowa wersja
 pobiera się w tle i włącza przy następnym uruchomieniu albo od razu z paska „Uruchom teraz”. Na słabym
 tablecie wybierz grafikę „Bardzo niska”. Gdy coś pójdzie źle, przy następnym uruchomieniu pojawia się przycisk
 „Błędy z poprzedniego uruchomienia” z tekstem do skopiowania.

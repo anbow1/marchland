@@ -9,6 +9,24 @@ const FILES = __FILES__;
 const CACHE = 'marchland-' + VERSION;
 const REVISIONS = 'revisions.json';
 const urlOf = (path) => new URL(path, self.registration.scope).href;
+/** Tells every window of the game (controlled or not yet) how the download stands: the menu shows it. */
+const tell = async (message) => {
+  for (const client of await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })) client.postMessage(message);
+};
+/** A file from the network, tried again (after 1, 2, 4 s) when the connection drops: one lost file out of hundreds
+ * would otherwise throw the whole download away. */
+const download = async (url) => {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url, { cache: 'reload' });
+      if (response.ok) return response;
+      if (attempt >= 3) throw new Error(`${url}: ${response.status}`);
+    } catch (error) {
+      if (attempt >= 3) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
+  }
+};
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -23,6 +41,8 @@ self.addEventListener('install', (event) => {
       }
       const entries = Object.entries(FILES);
       let next = 0;
+      let done = 0;
+      let told = 0;
       const one = async () => {
         while (next < entries.length) {
           const [path, revision] = entries[next++];
@@ -33,16 +53,24 @@ self.addEventListener('install', (event) => {
             response = await old.cache.match(url, { ignoreVary: true });
             if (response) break;
           }
-          if (!response) {
-            response = await fetch(url, { cache: 'reload' });
-            if (!response.ok) throw new Error(`${path}: ${response.status}`);
-          }
+          if (!response) response = await download(url);
           await cache.put(url, response);
+          done++;
+          if (done - told >= 10 || done === entries.length) {
+            told = done;
+            await tell({ type: 'offline-progress', done, total: entries.length });
+          }
         }
       };
       // Six downloads at a time.
-      await Promise.all(Array.from({ length: 6 }, one));
+      try {
+        await Promise.all(Array.from({ length: 6 }, one));
+      } catch (error) {
+        await tell({ type: 'offline-failed' });
+        throw error;
+      }
       await cache.put(urlOf(REVISIONS), new Response(JSON.stringify(FILES), { headers: { 'Content-Type': 'application/json' } }));
+      await tell({ type: 'offline-ready' });
     })(),
   );
 });

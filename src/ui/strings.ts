@@ -51,6 +51,10 @@ interface Strings {
   runningState: string;
   /** A newer version was fetched for offline play: it starts next time, or now. */
   updateReady: string;
+  offlineReady: string;
+  offlineLoading: string;
+  offlineUpdating: string;
+  offlineFailed: string;
   updateNow: string;
   resume: string;
   restart: string;
@@ -747,6 +751,10 @@ const pl: Strings = {
   paceRunNow: 'Rozkazy: biegiem',
   runningState: 'biegnie',
   updateReady: 'Pobrano nową wersję gry — włączy się przy następnym uruchomieniu.',
+  offlineReady: 'Offline: gotowe — gra działa bez internetu',
+  offlineLoading: 'Offline: pobieranie gry na urządzenie {p}% — zostaw ją otwartą z internetem',
+  offlineUpdating: 'Offline: gotowe · pobieranie nowej wersji {p}%',
+  offlineFailed: 'Offline: pobieranie przerwane — dokończy się, gdy wróci internet',
   updateNow: 'Uruchom teraz',
   menu: 'Menu',
   speed: 'Tempo',
@@ -1245,6 +1253,10 @@ const en: Strings = {
   paceRunNow: 'Orders: at the run',
   runningState: 'running',
   updateReady: 'A new version of the game is downloaded — it starts next time.',
+  offlineReady: 'Offline: ready — the game plays without the internet',
+  offlineLoading: 'Offline: downloading the game to this device {p}% — keep it open online',
+  offlineUpdating: 'Offline: ready · downloading the new version {p}%',
+  offlineFailed: 'Offline: download interrupted — it will finish when the internet is back',
   updateNow: 'Restart now',
   menu: 'Menu',
   speed: 'Speed',
