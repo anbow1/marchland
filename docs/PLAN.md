@@ -30,6 +30,7 @@ Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](..
 | W5 | Pomiar na prawdziwym telefonie i karcie graficznej (menu pauzy → „Test wydajności”, wynik do skopiowania) | liczby klatek są dziś z programowego GPU |
 | W6 | Opcjonalnie: towary do obejść (ryby w koszu, winogrona, sztabki, ruda, snopki) | dziś zastępcze skrzynie |
 | W7 | ~~Usunięcie scalonej gałęzi w mediveal-village~~ — zrobione (1.12) | — |
+| W8 | Zagrać misję 6 (Bastion) i ocenić trudność; przy okazji misję 5 | bot (`tools/siegeBot.ts`) przegrywa obie, więc bilansu nie rozstrzyga (RESULTS 1.12) |
 
 Szukając modeli: **wystarczy postać w pozie T albo A** — szkielet daje `tools/blender/autorig.py`. Licencje: CC0 albo
 CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic „NC”.
