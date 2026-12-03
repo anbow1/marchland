@@ -5,6 +5,15 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-03 · `npm run dev` znów uruchamia grę
+
+- W trybie deweloperskim Vite gra stawała na ekranie wczytywania („Grafika nie ruszyła”, w konsoli
+  `SyntaxError: Unexpected identifier 'html'`): wstępnie spakowany `KTX2Loader` szukał transkodera Basis w
+  `node_modules/.vite/libs/basis/`, którego nie ma, i dostawał `index.html`.
+- Poprawka: `optimizeDeps.exclude` dla `three/addons/loaders/KTX2Loader.js` (`vite.config.ts`); build i strona nie
+  były dotknięte (build kopiuje transkoder do `assets/`).
+- Sprawdzone: `npm run dev` → gra gotowa po 20 s, bez błędów w konsoli; `npm run build` jak dotąd.
+
 ## 2026-12-02 · Gra offline: widać, kiedy jest gotowa
 
 - Zgłoszenie: gra nie uruchomiła się offline. Sprawdzone:

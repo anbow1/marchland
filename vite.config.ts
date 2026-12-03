@@ -22,6 +22,12 @@ export default defineConfig({
     // Addons import 'three'; point it at the WebGPU build so there is one copy of the core.
     alias: [{ find: /^three$/, replacement: 'three/webgpu' }],
   },
+  optimizeDeps: {
+    // The KTX2 loader finds its Basis transcoder (../libs/basis/) beside itself: pre-bundled into
+    // node_modules/.vite/deps it looked in a folder that is not there, got index.html instead, and `npm run dev`
+    // stopped at the loading screen (the build was never affected: it copies the transcoder into assets/).
+    exclude: ['three/addons/loaders/KTX2Loader.js'],
+  },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 2500,
