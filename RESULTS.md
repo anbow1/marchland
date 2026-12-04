@@ -5,6 +5,12 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-04 · Bardzo niska: regulator znów najniżej do 0,75
+
+- iPad 7 w grze: płynnie (jak przed zmianami), ale tekstury i krawędzie wyraźnie rozmyte — regulator schodził do
+  0,58 rozdzielczości, na co pozwoliła zmiana dla Tab S2. Granica wraca do 0,75; rysowanie sceny prosto na ekran
+  zostaje (jakości nie zmienia). Wiersz benchmarku w najniższej rozdzielczości mierzy więc teraz 75 %.
+
 ## 2026-12-04 · iPad 7 na Bardzo niskiej; benchmark z wierszem w niższej rozdzielczości
 
 - iPad 7 (1080×790, WebGL2): 17–19 fps (przegląd 14), p95 65–80 ms, CPU tylko 12–15 ms (symulacja ≤ 0,3 ms):
