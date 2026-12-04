@@ -73,6 +73,7 @@ export class Stage {
   readonly passTimer = new PassTimer();
   readonly governor: FrameGovernor<GovernorStep>;
   private dynamicScale = 1;
+  private resizePending = false;
   private pipeline: RenderPipeline | null = null;
 
   constructor(
@@ -108,7 +109,7 @@ export class Stage {
     this.governor = new FrameGovernor(steps, (step) => {
       if (step.scale !== this.dynamicScale) {
         this.dynamicScale = step.scale;
-        this.resize();
+        this.requestResize();
       }
     });
   }
@@ -174,8 +175,22 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * A new size for the drawing buffer, taken at the start of the next render. Resizing the canvas clears it: done
+   * after a frame was drawn (the governor decides after drawing, the window's resize event at any time), the page
+   * showed the cleared, black canvas for a frame — a black flash on the iPad while zooming, when the governor
+   * changes the resolution.
+   */
+  requestResize(): void {
+    this.resizePending = true;
+  }
+
   render(): void {
     if (!this.pipeline) throw new Error('stage.render() before init()');
+    if (this.resizePending) {
+      this.resizePending = false;
+      this.resize();
+    }
     // Very low: the scene straight to the screen, tone-mapped by the renderer. The scene pass and its full-screen
     // grade cost a half-float target and a second pass over every pixel; on the Tab S2 (Adreno 510) the frame was
     // 50-80 ms of waiting for the GPU at under 100 draw calls.

@@ -242,7 +242,7 @@ export class Game implements ControlTarget {
     this.hud.gridOn = this.gridOn;
     this.loop = new FixedLoop({ step: (dt) => this.step(dt), render: (frameSeconds) => this.render(frameSeconds) });
     view.stage.governor.enabled = options.governor;
-    window.addEventListener('resize', () => view.stage.resize());
+    window.addEventListener('resize', () => view.stage.requestResize());
   }
 
   get frames(): number {

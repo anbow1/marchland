@@ -5,6 +5,15 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-04 · Czarne mignięcia przy przybliżaniu (iPad)
+
+- iPad 7: przy przybliżaniu i oddalaniu na ułamek sekundy czarny ekran.
+- Przyczyna: regulator płynności zmieniał rozdzielczość po narysowaniu klatki (przy zoomie klatki na chwilę zwalniają),
+  a zmiana rozmiaru płótna je czyści — przeglądarka pokazywała puste płótno do następnej klatki. To samo przy
+  zdarzeniu `resize` okna.
+- Teraz nowy rozmiar jest tylko zgłaszany (`Stage.requestResize`) i stosowany na początku następnego rysowania.
+  Sprawdzone w przeglądarce: rozmiar okna 800×600 i skala 0,75 dają płótno 800×600 i 600×450, bez błędów.
+
 ## 2026-12-04 · Bardzo niska: regulator znów najniżej do 0,75
 
 - iPad 7 w grze: płynnie (jak przed zmianami), ale tekstury i krawędzie wyraźnie rozmyte — regulator schodził do
