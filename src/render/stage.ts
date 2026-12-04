@@ -104,7 +104,7 @@ export class Stage {
     this.passTimer.mainCamera = this.camera;
     // Low starts sharper (more pixels) but may give fewer back: never below two thirds, which on a tablet
     // is a pixel per CSS pixel; under that the picture went soft as a photo out of focus.
-    const steps = settings.quality === 'low' ? GOVERNOR_STEPS.filter((s) => s.scale >= 0.66) : settings.quality === 'minimal' ? GOVERNOR_STEPS.filter((s) => s.scale >= 0.75) : GOVERNOR_STEPS;
+    const steps = settings.quality === 'low' ? GOVERNOR_STEPS.filter((s) => s.scale >= 0.66) : settings.quality === 'minimal' ? GOVERNOR_STEPS.filter((s) => s.scale >= 0.58) : GOVERNOR_STEPS;
     this.governor = new FrameGovernor(steps, (step) => {
       if (step.scale !== this.dynamicScale) {
         this.dynamicScale = step.scale;
@@ -165,7 +165,11 @@ export class Stage {
 
   render(): void {
     if (!this.pipeline) throw new Error('stage.render() before init()');
-    this.pipeline.render();
+    // Very low: the scene straight to the screen, tone-mapped by the renderer. The scene pass and its full-screen
+    // grade cost a half-float target and a second pass over every pixel; on the Tab S2 (Adreno 510) the frame was
+    // 50-80 ms of waiting for the GPU at under 100 draw calls.
+    if (this.settings.quality === 'minimal') this.renderer.render(this.scene, this.camera);
+    else this.pipeline.render();
     this.passTimer.poll(this.renderer);
   }
 }

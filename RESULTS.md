@@ -15,7 +15,14 @@ jeszcze nie mierzyłem.
     zapytań o czas GPU (na WebGL i tak nic nie dawały);
   - benchmark rozbija CPU klatki: `cpu (sim draw)` — symulacja i samo rysowanie (reszta to interfejs).
 - Lokalnie (SwiftShader, Bardzo niska): sym. 0,4–1 ms, rysowanie 7–14 ms, przegląd mapy 113 ms.
-- Następny krok: benchmark z Tab S2 z nowymi kolumnami pokaże, czy te 60–80 ms to symulacja, czy rysowanie.
+- Benchmark z Tab S2 z podziałem: symulacja 1,6–3,4 ms, **rysowanie 49–83 ms**, i to prawie niezależnie od liczby
+  wywołań (przegląd mapy: 401 wywołań, 49 ms; miasto: 62 wywołania, 69 ms) — procesor czeka na GPU, które nie
+  nadąża z pikselami.
+- Dalej na Bardzo niskiej:
+  - scena rysowana prosto na ekran (krzywa tonalna renderera), bez bufora półprecyzyjnego i drugiego, pełnoekranowego
+    przejścia z korektą kolorów;
+  - regulator płynności schodzi do 0,58 rozdzielczości (było 0,75).
+  - Obraz sprawdzony zrzutem; liczby z tabletu do zmierzenia.
 
 ## 2026-12-03 · `npm run dev` znów uruchamia grę
 
