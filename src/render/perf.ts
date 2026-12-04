@@ -178,6 +178,11 @@ export class FrameGovernor<S> {
     if (steps.length === 0) throw new Error('FrameGovernor needs at least one step');
   }
 
+  /** The lowest step's scale (steps run from the sharpest down). */
+  get lowestScale(): number {
+    return (this.steps[this.steps.length - 1] as S & { scale?: number }).scale ?? 1;
+  }
+
   get step(): S {
     return this.steps[this.level] as S;
   }

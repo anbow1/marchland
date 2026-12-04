@@ -5,6 +5,16 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-04 · iPad 7 na Bardzo niskiej; benchmark z wierszem w niższej rozdzielczości
+
+- iPad 7 (1080×790, WebGL2): 17–19 fps (przegląd 14), p95 65–80 ms, CPU tylko 12–15 ms (symulacja ≤ 0,3 ms):
+  klatka trwa ok. 60 ms, więc ogranicza GPU — za dużo pracy na piksel. Teren i budynki są na Bardzo niskiej już
+  w tanich wersjach (jeden odczyt skanu).
+- Benchmark mierzył dotąd tylko pełną rozdzielczość (regulator wyłączony), a w grze regulator schodzi do 0,58. Nowy
+  ostatni wiersz `town @58%`: miasto jeszcze raz w najniższej rozdzielczości regulatora — pokaże, ile da się zyskać
+  rozdzielczością na danym urządzeniu.
+- Tab S2 odłożony (decyzja właściciela projektu).
+
 ## 2026-12-04 · Tab S2 (Adreno 510): Bardzo niska od razu na WebGL2, benchmark z podziałem CPU
 
 - Benchmark z Tab S2 (Bardzo niska, 1024×768, WebGL2 po nieudanym starcie WebGPU: „Device Lost … GL_INVALID_OPERATION”):

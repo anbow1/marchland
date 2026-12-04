@@ -677,6 +677,19 @@ export class Game implements ControlTarget {
       rows.push(this.bench.finish(name, this.view.stage.passTimer));
       this.bench = null;
     }
+    // The town again at the lowest resolution the governor may go to: what it buys a device short of pixels.
+    const floor = this.view.stage.governorFloor;
+    if (floor < 1) {
+      this.view.stage.setScale(floor);
+      this.spot('town');
+      await waitS(BENCH_SETTLE_S);
+      this.bench = new BenchRecorder();
+      await waitS(BENCH_MEASURE_S);
+      for (let extra = 0; this.bench.frames < BENCH_MIN_FRAMES && extra < 120; extra++) await waitS(0.25);
+      rows.push(this.bench.finish(`town @${Math.round(floor * 100)}%`, this.view.stage.passTimer));
+      this.bench = null;
+      this.view.stage.setScale(1);
+    }
     governor.enabled = wasEnabled;
     this.loop.paused = paused;
     const stage = this.view.stage;

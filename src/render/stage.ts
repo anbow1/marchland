@@ -124,6 +124,11 @@ export class Stage {
     return typeof backend === 'object' && backend !== null && 'isWebGPUBackend' in backend ? 'WebGPU' : 'WebGL2 (fallback)';
   }
 
+  /** The lowest share of the resolution the governor may draw at, for this quality. */
+  get governorFloor(): number {
+    return this.governor.lowestScale;
+  }
+
   get governorLabel(): string {
     return `${Math.round(this.governor.step.scale * 100)} %`;
   }
@@ -152,6 +157,12 @@ export class Stage {
     }
     this.pipeline?.dispose();
     this.pipeline = pipeline;
+  }
+
+  /** Draws at this share of the resolution until set back to 1 (the benchmark's lower-resolution row); the governor is off meanwhile. */
+  setScale(scale: number): void {
+    this.dynamicScale = scale;
+    this.resize();
   }
 
   resize(): void {
