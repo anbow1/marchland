@@ -23,8 +23,11 @@ export interface BenchSample {
   fps: number;
   /** 95th-percentile frame interval: judder shows here before it shows in the mean. */
   p95Ms: number;
-  /** CPU time of the render call (scene traversal, uniform updates, command encoding). */
+  /** CPU time of a frame: its simulation steps, the scene's render call and the interface. */
   cpuMs: number;
+  /** Of that: the simulation steps, and the world view's render (scene traversal, uniforms, command encoding). */
+  simMs: number;
+  drawMs: number;
   drawCalls: number;
   triangles: number;
   gpuMs: number | null;
@@ -39,12 +42,16 @@ export interface BenchSample {
 export class BenchRecorder {
   private readonly intervals: number[] = [];
   private cpu = 0;
+  private sim = 0;
+  private draw = 0;
   private calls = 0;
   private tris = 0;
 
-  frame(intervalS: number, cpuMs: number, drawCalls: number, triangles: number): void {
+  frame(intervalS: number, cpuMs: number, drawCalls: number, triangles: number, simMs = 0, drawMs = 0): void {
     if (intervalS > 0) this.intervals.push(intervalS);
     this.cpu += cpuMs;
+    this.sim += simMs;
+    this.draw += drawMs;
     this.calls = drawCalls;
     this.tris = triangles;
   }
@@ -64,6 +71,8 @@ export class BenchRecorder {
       fps: Math.round(1 / Math.max(1e-6, mean)),
       p95Ms: round2((sorted[Math.floor(n * 0.95)] ?? mean) * 1000),
       cpuMs: round2(this.cpu / n),
+      simMs: round2(this.sim / n),
+      drawMs: round2(this.draw / n),
       drawCalls: this.calls,
       triangles: this.tris,
       gpuMs: timer.hasGpuTimes ? round2(timer.gpuTotalMs) : null,
@@ -74,12 +83,12 @@ export class BenchRecorder {
 
 /** A plain-text table of benchmark rows, to read on a phone and paste into a report. */
 export function formatBench(title: string, rows: readonly BenchSample[]): string {
-  const lines = [title, 'spot            fps  p95ms  cpu  calls  Mtris  gpu ms (per pass)'];
+  const lines = [title, 'spot            fps  p95ms  cpu (sim draw)  calls  Mtris  gpu ms (per pass)'];
   for (const r of rows) {
     const split = Object.entries(r.gpu).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ');
     const gpu = r.gpuMs === null ? 'n/a' : split ? `${r.gpuMs.toFixed(1)} (${split})` : r.gpuMs.toFixed(1);
     lines.push(
-      `${r.spot.padEnd(14)} ${String(r.fps).padStart(4)} ${r.p95Ms.toFixed(1).padStart(6)} ${r.cpuMs.toFixed(1).padStart(4)} ${String(r.drawCalls).padStart(6)} ${(r.triangles / 1e6).toFixed(2).padStart(6)}  ${gpu}`,
+      `${r.spot.padEnd(14)} ${String(r.fps).padStart(4)} ${r.p95Ms.toFixed(1).padStart(6)} ${r.cpuMs.toFixed(1).padStart(4)} (${r.simMs.toFixed(1)} ${r.drawMs.toFixed(1)}) ${String(r.drawCalls).padStart(6)} ${(r.triangles / 1e6).toFixed(2).padStart(6)}  ${gpu}`,
     );
   }
   return lines.join('\n');

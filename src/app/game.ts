@@ -619,7 +619,9 @@ export class Game implements ControlTarget {
     this.camera.update(frameSeconds);
     this.timer.begin();
     const placing = this.updateTool();
+    const drawT0 = performance.now();
     this.view.render(this.world, this.camera, this.selected, this.selectedPlot, placing === 'ghost' ? this.ghost : null, placing === 'none' ? null : this.tiles, frameSeconds);
+    const drawMs = performance.now() - drawT0;
     this.timer.lap('draw');
     this.updateCorners();
     const tool = this.tool === null ? '' : this.tool.kind === 'build' ? this.tool.building : this.tool.kind;
@@ -647,7 +649,7 @@ export class Game implements ControlTarget {
     if (this.bench) {
       const info = this.view.stage.renderer.info.render;
       // CPU of the frame: its simulation steps, the scene's render call and the interface.
-      this.bench.frame(frameSeconds, this.simMsThisFrame + (performance.now() - frameT0), info.drawCalls, info.triangles);
+      this.bench.frame(frameSeconds, this.simMsThisFrame + (performance.now() - frameT0), info.drawCalls, info.triangles, this.simMsThisFrame, drawMs);
     }
     this.simMsThisFrame = 0;
   }

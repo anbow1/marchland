@@ -5,6 +5,18 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-04 · Tab S2 (Adreno 510): Bardzo niska od razu na WebGL2, benchmark z podziałem CPU
+
+- Benchmark z Tab S2 (Bardzo niska, 1024×768, WebGL2 po nieudanym starcie WebGPU: „Device Lost … GL_INVALID_OPERATION”):
+  5–8 fps, 60–80 ms CPU na klatkę przy 70–95 wywołaniach rysowania i 0,4–1 mln trójkątów. Mało rysowania i
+  1 piksel na piksel CSS, więc ogranicza procesor tabletu, nie GPU.
+- Zmiany o niskim nakładzie:
+  - Bardzo niska startuje od razu na WebGL2 (WebGPU tych tabletów, Dawn na OpenGL ES, traciło urządzenie) i bez
+    zapytań o czas GPU (na WebGL i tak nic nie dawały);
+  - benchmark rozbija CPU klatki: `cpu (sim draw)` — symulacja i samo rysowanie (reszta to interfejs).
+- Lokalnie (SwiftShader, Bardzo niska): sym. 0,4–1 ms, rysowanie 7–14 ms, przegląd mapy 113 ms.
+- Następny krok: benchmark z Tab S2 z nowymi kolumnami pokaże, czy te 60–80 ms to symulacja, czy rysowanie.
+
 ## 2026-12-03 · `npm run dev` znów uruchamia grę
 
 - W trybie deweloperskim Vite gra stawała na ekranie wczytywania („Grafika nie ruszyła”, w konsoli

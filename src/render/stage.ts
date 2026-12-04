@@ -88,7 +88,11 @@ export class Stage {
     } catch {
       // No storage: the address alone decides.
     }
-    this.renderer = new WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', trackTimestamp: true, forceWebGL });
+    // Very low is for weak tablet GPUs (an Adreno 510): their WebGPU (Dawn over OpenGL ES) lost the device and fell
+    // back after a failed start, so they go to WebGL2 at once, and without GPU timer queries (WebGL's gave nothing there).
+    const minimal = settings.quality === 'minimal';
+    forceWebGL ||= minimal;
+    this.renderer = new WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', trackTimestamp: !minimal, forceWebGL });
     this.renderer.inspector = this.passTimer;
     this.renderer.outputColorSpace = SRGBColorSpace;
     // Khronos PBR Neutral: keeps hue and saturation through the curve, where ACES greyed the scans.
