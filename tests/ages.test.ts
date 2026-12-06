@@ -3,7 +3,7 @@ import { BUILDINGS, DEFENCE, GREAT, KEEP_UPGRADE_SECONDS_BY_LEVEL, MISSILE, REAR
 import { counterKinds } from '../src/sim/ai.ts';
 import { canRearm, cmdAttackRegiment, cmdBuild, cmdRearm, cmdUpgrade, cmdUpgradeKeep } from '../src/sim/commands.ts';
 import { topMorale } from '../src/sim/combat.ts';
-import { eraOf, greatFactor, startBuilding } from '../src/sim/economy.ts';
+import { eraOf, greatFactor, keepNeededToUpgrade, startBuilding } from '../src/sim/economy.ts';
 import { checkSite } from '../src/sim/placement.ts';
 import { townX, townZ } from '../src/sim/terrain.ts';
 import { COMPUTER, PLAYER, RESOURCE_IDS, type UnitKind } from '../src/sim/types.ts';
@@ -72,6 +72,8 @@ describe('the later ages', () => {
     upgraded();
     upgraded();
     expect(b.level).toBe(3);
+    // The panel names the keep level the next level waits for.
+    expect(keepNeededToUpgrade(town, b)).toBe(4);
     expect(cmdUpgrade(world, PLAYER, plot)).toBe('needsKeep');
     expect(checkSite(world, PLAYER, 'gunsmith', townX(PLAYER) + 40, townZ(PLAYER) + 30, 0).result).toBe('needsKeep');
     expect(checkSite(world, PLAYER, 'cathedral', townX(PLAYER) + 40, townZ(PLAYER) + 30, 0).result).toBe('needsKeep');
@@ -79,6 +81,7 @@ describe('the later ages', () => {
     upgraded();
     expect(b.level).toBe(4);
     // Level 5 waits for keep 5.
+    expect(keepNeededToUpgrade(town, b)).toBe(5);
     expect(cmdUpgrade(world, PLAYER, plot)).toBe('needsKeep');
     expect(checkSite(world, PLAYER, 'gunsmith', townX(PLAYER) + 40, townZ(PLAYER) + 30, 0).result).toBe('ok');
     // A great building, once to a town.

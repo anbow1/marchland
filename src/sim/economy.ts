@@ -320,10 +320,7 @@ export function startUpgrade(town: Town, plot: number): CommandResult {
   if (!b) return 'plotEmpty';
   if (b.constructionLeftS > 0) return 'underConstruction';
   if (b.level >= MAX_LEVEL) return 'maxLevel';
-  // Past the middle ages a building is rebuilt in the style of its keep's age: never ahead of the keep.
-  if (b.level + 1 > MEDIEVAL_MAX_LEVEL && b.level + 1 > town.keepLevel) return 'needsKeep';
-  // The barracks rises no higher than the keep allows.
-  if (b.kind === 'barracks' && b.level + 1 > keepRules(town).barracks) return 'needsKeep';
+  if (keepNeededToUpgrade(town, b) > 0) return 'needsKeep';
   if (!canAffordBuilding(town.stock, b.kind, b.level + 1)) return 'cannotAfford';
   // The level counts from the moment the work is paid for; the building stands idle until it is done.
   orderWork(town, b, b.level + 1, UPGRADE_SECONDS);
@@ -357,6 +354,18 @@ export function isBuilt(b: Building): boolean {
 }
 
 /** What the keep's present level allows (KEEP_LEVELS). */
+/**
+ * The keep level a building's next level waits for, or 0 when the keep already allows it: past the middle ages
+ * a building is rebuilt in the style of its keep's age, never ahead of the keep; the barracks rises no higher
+ * than the keep allows.
+ */
+export function keepNeededToUpgrade(town: Town, b: Building): number {
+  const next = b.level + 1;
+  let need = next > MEDIEVAL_MAX_LEVEL ? next : 0;
+  if (b.kind === 'barracks') need = Math.max(need, KEEP_LEVELS.findIndex((l) => l.barracks >= next) + 1);
+  return need > town.keepLevel ? need : 0;
+}
+
 export function keepRules(town: Town): (typeof KEEP_LEVELS)[number] {
   return KEEP_LEVELS[town.keepLevel - 1] as (typeof KEEP_LEVELS)[number];
 }

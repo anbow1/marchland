@@ -1,7 +1,7 @@
 import { BUILDINGS, CHAPEL, FIELDS, FOOD, FORMATION, GATE, GREAT, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PAY, PEOPLE, REARM, ROADS, STOREHOUSE, TOWER, TRANSPORT, UNITS, WALLS, WELL, MARKET } from '../config.ts';
 import { resourceIcon } from './icons.ts';
 import { canRearm, canReinforce, missingMen, orderedGoodsFor, rearmCost, reinforceCost, lotPrice } from '../sim/commands.ts';
-import { trainingLevel, type Building, buildingCost, canAffordBuilding, eraOf, rebuildCost, canAffordUnit, emptyStock, flowRates, keepRules, lackingInput, peopleFor, rationsIn, type Town, towerPlaces, bestLevel, workState } from '../sim/economy.ts';
+import { trainingLevel, type Building, buildingCost, canAffordBuilding, eraOf, rebuildCost, canAffordUnit, emptyStock, flowRates, keepNeededToUpgrade, keepRules, lackingInput, peopleFor, rationsIn, type Town, towerPlaces, bestLevel, workState } from '../sim/economy.ts';
 import { freePeople } from '../sim/people.ts';
 import { hasCaptain, isEngaged, type Regiment, veteranRank } from '../sim/regiment.ts';
 import { type BuildingKind, BUILDING_KINDS, KEEP, NOWHERE, PLAYER, type ResourceId, RESOURCE_IDS, type UnitKind, UNIT_KINDS, WORKLESS } from '../sim/types.ts';
@@ -879,11 +879,16 @@ export class Hud {
       const worked = Math.min(FIELDS.stripsPerLevel[b.level - 1] as number, b.strips.length);
       html += `<div class="status">${T.fields}: ${worked}/${b.strips.length}</div>`;
     }
-    if (b.level < MAX_LEVEL) html += `<div class="status gain">${T.gain.next}: ${levelGain(b.kind, b.level).join(' · ')}</div>`;
+    // What the next level gives, and what holds it back (the keep), in the panel and on the button alike.
+    const gains = b.level < MAX_LEVEL ? levelGain(b.kind, b.level).join(' · ') : '';
+    const keepNeed = b.level < MAX_LEVEL ? keepNeededToUpgrade(town, b) : 0;
+    const blocked = keepNeed > 0 ? ` <span class="alarm">— ${T.needsKeepLevel} ${keepNeed}</span>` : '';
+    if (b.level < MAX_LEVEL) html += `<div class="status gain">${T.gain.next}: ${gains}${blocked}</div>`;
     html += '<div class="row">';
     if (b.level < MAX_LEVEL) {
-      const off = b.constructionLeftS > 0 || !canAffordBuilding(town.stock, b.kind, b.level + 1) ? ' off' : '';
-      html += `<button class="option${off}" data-act="upgrade" data-tip="${T.upgrade}: ${T.level} ${b.level + 1}"><span class="name">${T.upgrade}</span><span class="costs">${costHtml(town, b.kind, b.level + 1)}</span></button>`;
+      const off = b.constructionLeftS > 0 || keepNeed > 0 || !canAffordBuilding(town.stock, b.kind, b.level + 1) ? ' off' : '';
+      const tip = `${T.upgrade}: ${T.level} ${b.level + 1} · ${gains}${keepNeed > 0 ? ` — ${T.needsKeepLevel} ${keepNeed}` : ''}`;
+      html += `<button class="option${off}" data-act="upgrade" data-tip="${tip}"><span class="name">${T.upgrade}</span><span class="costs">${costHtml(town, b.kind, b.level + 1)}</span></button>`;
     } else {
       html += `<span class="label">${T.maxLevel}</span>`;
     }

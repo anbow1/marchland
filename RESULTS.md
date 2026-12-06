@@ -5,6 +5,18 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-06 · Skille MengTo/Skills (game-development): ocena; ulepszenie czeka na zamek — widać to w panelu
+
+- Przejrzane 41 skilli (MIT, same instrukcje dla agentów, bez zasobów). Rybołówstwo, gotowanie i rolnictwo są
+  pod jedną postać sterowaną ręcznie albo grę o porach roku; z reszty (budowle, teren, mobile, wydajność, dźwięk,
+  kamera, testy) prawie wszystko już mamy. Jedyny pomysł mechaniki do rozważenia: posiłek/karczma przyspiesza
+  pracę albo daje morale (decyzja właściciela).
+- Wzięte: „pokaż konflikt w podglądzie” (skill o budowlach i HUD). Przycisk **Ulepsz** wyglądał na aktywny, gdy
+  następny poziom czekał na zamek (poziomy 4–5, koszary), a odmowa przychodziła dopiero po kliknięciu. Teraz
+  `keepNeededToUpgrade` (sim/economy.ts, ta sama reguła co w rozkazie) podaje wymagany poziom zamku: wiersz
+  „Następny poziom” kończy się na czerwono „— wymaga zamku poziomu N”, przycisk jest wyszarzony, a jego podpowiedź
+  mówi też, co da poziom. Testy: ages i economy sprawdzają podany poziom (4, 5; koszary 2, potem 0).
+
 ## 2026-12-06 · Katalog `blueprint/`: wszystko do zbudowania gry od zera
 
 - Dokumenty opisujące grę (zasady, jednostki, budynki, gospodarka, rozgrywka, epoki, kampania, podręcznik,

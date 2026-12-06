@@ -445,6 +445,8 @@ w zasięgu, ani o mniej niż 2 m: nie traci czasu na zaprzęganie.
   kaplica i katedra (morale), studnia (zasięg), wieża (miejsca i zasięg), ratusz (złoto), manufaktura (tempo), skład
   (szybsze ładowanie, tragarze chętniej do niego chodzą); RULES §12. Panel budynku pisze nad przyciskiem **Ulepsz**, co da
   **następny poziom** (np. „sprzedaż 60 % → 68 %, kupno 160 % → 145 % wartości · wytrzymałość 300 → 600”).
+  To samo jest w podpowiedzi przycisku. Gdy następny poziom czeka na zamek (poziomy 4–5 budynków i wyższe koszary),
+  wiersz kończy się na czerwono „— wymaga zamku poziomu N”, a przycisk jest wyszarzony.
 - Pełne liczby: [ECONOMY.md](ECONOMY.md), [BUILDINGS.md](BUILDINGS.md).
 
 ### 7.1 Zamówienia towarów i uzbrojenia

@@ -3,7 +3,7 @@ import { ARMY, BUILDINGS, CHAPEL, LEVEL_COST, MARKET, FIELDS, FOOD, FORESTRY, GA
 import { cmdAttackBuilding, cmdAttackRegiment, cmdBombard, cmdBuild, cmdTrade, cmdTurnSite, lotPrice, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdGarrison, cmdMove, cmdMoveGroup, cmdOrder, cmdOrderRegiments, cmdRearm, cmdRecruit, cmdReinforce, cmdUngarrison, cmdUpgradeTransport, cmdUpgrade, cmdUpgradeKeep, rearmCost, roadCost, wallCost } from '../src/sim/commands.ts';
 import { kill, topMorale } from '../src/sim/combat.ts';
 import { hasCaptain } from '../src/sim/regiment.ts';
-import { buildingCost, carryCapacity, ordersFilled, wantedForOrders, workState } from '../src/sim/economy.ts';
+import { buildingCost, carryCapacity, keepNeededToUpgrade, ordersFilled, wantedForOrders, workState } from '../src/sim/economy.ts';
 import { grownTreesNear } from '../src/sim/trees.ts';
 import { barracksLevel, createTown, housingCapacity, isBuilt, keepRationDemandPerSecond, stepEconomy, type Town } from '../src/sim/economy.ts';
 import { findPath, isRoad, wallCellAt } from '../src/sim/nav.ts';
@@ -618,9 +618,11 @@ describe('militia and re-arming', () => {
     expect(cmdRearm(world, r.id, 'swordsmen')).toBe('needsBarracks');
     expect(cmdRearm(world, r.id, 'archers')).toBe('cannotRearm');
     // The barracks rises no higher than the keep allows: the keep first.
+    expect(keepNeededToUpgrade(town, barracks)).toBe(2);
     expect(cmdUpgrade(world, PLAYER, plot)).toBe('needsKeep');
     expect(cmdUpgradeKeep(world, PLAYER)).toBe('ok');
     run(world, KEEP_UPGRADE_SECONDS + 1);
+    expect(keepNeededToUpgrade(town, barracks)).toBe(0);
     expect(cmdUpgrade(world, PLAYER, plot)).toBe('ok');
     runUntil(world, 300, () => finished(world, plot));
     // Too far from the barracks, then near enough.
