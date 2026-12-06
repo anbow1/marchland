@@ -214,4 +214,4 @@ workshops start at order 0 and the recruiting panel's order cards add to the ord
 
 Every building of the list stands in the game, each a model from Blender (since 30.11 none is left as shapes from
 code). What is left is optional: models with another layout of masses for the later ages. Levels 4 and 5 of the modelled ones are their level-3 model in the age's materials
-(red tile and limewash, then brick and slate) with the age's machines before the door (docs/BLENDER.md B2b).
+(red tile and limewash, then brick and slate) with the age's machines before the door (blueprint/BLENDER.md B2b).

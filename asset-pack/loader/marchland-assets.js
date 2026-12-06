@@ -7,7 +7,7 @@
 //   knight.play('walk', seconds);           // every frame
 //
 // What the game does on top of this (one instanced mesh per kind of unit, every man his own frame,
-// the bone matrices in a texture read by the vertex shader) is in docs/PLAYBOOK.md §4; this module
+// the bone matrices in a texture read by the vertex shader) is in blueprint/PLAYBOOK.md §4; this module
 // uses three's own SkinnedMesh so it is the shortest way to put a model on screen.
 
 import * as THREE from 'three';

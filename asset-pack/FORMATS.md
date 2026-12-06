@@ -26,7 +26,7 @@ Pozycja wierzchołka w klatce `f`: `p' = Σ wᵢ · M[f][skinᵢ] · p`, gdzie `
 Normalne tak samo, tylko część 3×3. W three.js wystarczy `SkinnedMesh` z `DetachedBindMode`,
 jednostkowymi macierzami odwrotnymi kości i `bone.matrixWorld` ustawianym z `frames`; tak to robi
 `loader/marchland-assets.js`. Gra robi to samo w shaderze: macierze wszystkich klatek leżą w teksturze
-(3 teksele RGBA na kość, wiersz na klatkę), każda instancja ma swój numer klatki (`docs/PLAYBOOK.md` §4).
+(3 teksele RGBA na kość, wiersz na klatkę), każda instancja ma swój numer klatki (`blueprint/PLAYBOOK.md` §4).
 
 Broń żołnierzy (miecz, tarcza, pika, łuk, kusza) jest **wpieczona w model** i jeździ na kościach
 `Sword_joint` / `Shield_joint` albo na dłoni. Narzędzia mieszczan (siekiera, młot) są wpieczone tak samo, a w

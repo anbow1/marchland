@@ -14,7 +14,7 @@ import { facingToEnemy, isImpassable, isWater, rallyX, rallyZ, townX, townZ } fr
 import { type BuildingKind, COMPUTER, type CommandResult, PLAYER, RESOURCE_IDS, type ResourceId, type Side, type UnitKind } from './types.ts';
 import { findRegiment, spawnRegiment, type World } from './world.ts';
 
-// The campaign (docs/CAMPAIGN.md): five missions of one war, each a scenario laid over the ordinary game —
+// The campaign (blueprint/CAMPAIGN.md): five missions of one war, each a scenario laid over the ordinary game —
 // where the keeps stand and on which map (set by the page's address, like any game), what stands and who
 // marches at the start, what wins and what loses. In the campaign a side fields up to
 // CAMPAIGN.maxSoldiersPerSide men and a regiment grows to CAMPAIGN.regimentMaxMen at its barracks; regiments

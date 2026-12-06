@@ -14,7 +14,7 @@ function fingerprint(world: World): string {
 }
 
 describe('a whole game', () => {
-  // A session is 25–35 minutes (docs/GAMEPLAY.md §1). The computer's militia stays home as a guard, so the
+  // A session is 25–35 minutes (blueprint/GAMEPLAY.md §1). The computer's militia stays home as a guard, so the
   // first attack waits for regular troops, and the keeps stand 600 m apart near the corners: it razes a
   // town that does nothing at about 40 minutes (seeds 5 and 6), having raised its keep to the second level.
   // 48 minutes: the town laid out in quarters on the grid (sitePlanner.ts) spreads a little wider than the

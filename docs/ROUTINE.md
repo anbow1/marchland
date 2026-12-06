@@ -114,7 +114,7 @@ razem z `vitest`; wzór skryptu: `"bench"` w `ridgeline/package.json`), skrypt
 `"balance"` w `package.json`.
 Wzór pętli: funkcja `duel` w `tests/combat.test.ts`.
 **Kryterium:** tabela w `RESULTS.md`; lista par łamiących miary z
-`docs/GAMEPLAY.md` §6 (bez zmiany liczb w `config.ts` — to osobna decyzja).
+`blueprint/GAMEPLAY.md` §6 (bez zmiany liczb w `config.ts` — to osobna decyzja).
 
 ### R8. Przycisk Benchmark — zrobione 1.12 (`Game.benchmark`, menu pauzy „Test wydajności”, `?bench`)
 **Cel:** przycisk w menu pauzy i `?bench`: 6 widoków (`spot`) po 5 s każdy,
@@ -150,7 +150,7 @@ autor, adres, licencja, gdzie użyty. Dziś: 16 skanów z
 **Cel:** `node tools/check_assets.mjs assets-src` czyta nagłówek JSON każdego
 `.glb` (bez bibliotek) i wypisuje dla pliku: trójkąty, wierzchołki, wymiary
 (z `min`/`max` akcesorów pozycji), nazwy materiałów, nazwy animacji, rozmiary
-tekstur; porównuje z budżetami i nazwami z `docs/BLENDER.md`; kod wyjścia 1,
+tekstur; porównuje z budżetami i nazwami z `blueprint/BLENDER.md`; kod wyjścia 1,
 gdy coś odbiega.
 **Pliki:** `marchland/tools/check_assets.mjs`, test na małym `.glb` zrobionym
 w teście z bufora (nie dodawaj pliku binarnego do repo).
@@ -186,7 +186,7 @@ pulsów o stałej długości).
 
 ## Zostaw (silniejszy model albo decyzja użytkownika)
 
-- ludność, tragarze, składy budynków, budowa z dostawą (`docs/GAMEPLAY.md` M1);
+- ludność, tragarze, składy budynków, budowa z dostawą (`blueprint/GAMEPLAY.md` M1);
 - szyki, postawy, weterani, kapitan, żołd, oblężenie (M2);
 - rodzaje działek, punkty na mapie, generator map, rzeka (M3);
 - animacja postaci z tekstury, impostory drzew, trawa, okluzja, cząsteczki,

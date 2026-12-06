@@ -3,7 +3,7 @@ import { BufferAttribute, type BufferGeometry, Color, type Material, type Mesh, 
 import { surfacePaint } from './buildingParts.ts';
 import { SURFACES, type SurfaceId, type SurfaceLibrary } from './surfaces.ts';
 
-// Models made in Blender for the game's own scans (tools/blender/, docs/BLENDER.md, materials way 1):
+// Models made in Blender for the game's own scans (tools/blender/, blueprint/BLENDER.md, materials way 1):
 // they carry no textures, only materials named after the game's surfaces ('plaster', 'beam#d8cfc6'
 // for a tinted one). Each face is given the layer and scale of its surface and its tint, the same
 // per-vertex data MeshBuilder writes, so one material (surfaces.ts) draws them with everything else.

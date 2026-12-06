@@ -21,7 +21,7 @@ Paczkę składa skrypt `marchland/tools/pack-assets.mjs` (`node tools/pack-asset
 | `example/` | strona z każdym modelem i klipem (wybór modelu i klipu w panelu) |
 | `vendor/three/` | three.js r186 (licencja MIT), żeby przykład działał bez internetu |
 | `tools/blender/` | skrypty Blendera, którymi powstały modele (wypiekanie postaci Mixamo, koni, budynków) |
-| `docs/` | `PLAYBOOK.md` (wszystkie techniki gry krok po kroku), `MANUAL.md` (podręcznik: menu, ekran, sterowanie, wojsko, animacje), `ASSETS.md` (skąd co jest), `BLENDER.md` |
+| `blueprint/` | wszystko do zbudowania gry od zera: `README.md` (od czego zacząć), zasady, jednostki, budynki, gospodarka, mapy, kampania, `PLAYBOOK.md` (techniki), `MANUAL.md` (podręcznik), `ASSETS.md` (skąd co jest), `FILES.md` (spis plików), `BLENDER.md` |
 | `FORMATS.md` | dokładny opis każdego formatu i spis modeli z klipami |
 | `CREDITS.md` | autorzy i licencje: **przeczytaj przed publikacją czegokolwiek** |
 
@@ -64,7 +64,7 @@ albo bundlera (Vite), który je rozwiąże.
 
 **Setki postaci naraz:** `rigged()` to jeden `SkinnedMesh` na postać, co wystarcza do kilkudziesięciu.
 Gra rysuje każdy rodzaj żołnierza jednym `InstancedMesh`: macierze wszystkich klatek leżą w teksturze, a
-shader wybiera klatkę każdej instancji. Opis jest w `docs/PLAYBOOK.md` §4, a kod w `armyView.ts`
+shader wybiera klatkę każdej instancji. Opis jest w `blueprint/PLAYBOOK.md` §4, a kod w `armyView.ts`
 (`boneTexture`, `skinnedMaterial`) w repozytorium gry.
 
 ## Licencje w skrócie

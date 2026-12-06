@@ -6,7 +6,7 @@ Run with Blender's Python (bpy), for example:
 
 The model gets no textures of its own: every face carries a material named after one of the game's
 scanned surfaces (plaster, beam, boards, shingles, thatch, rubble, ashlar, ...), and the game lays its
-own scans on them (docs/BLENDER.md, materials way 1). A name may end in '#rrggbb', a tint.
+own scans on them (blueprint/BLENDER.md, materials way 1). A name may end in '#rrggbb', a tint.
 Units are metres; the front (the door) looks along -Y, as in Blender's Front view; the middle of the
 footprint is at the origin and the ground at z = 0.
 """

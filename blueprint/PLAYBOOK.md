@@ -15,7 +15,7 @@ iPada i Windows. Każdy punkt wskazuje plik, w którym jest kod. Lista assetów 
 | Widok | `src/render/` | Tylko czyta świat i rysuje. Jeden instancjonowany mesh na rodzaj rzeczy (żołnierze danego rodzaju, drzewa w kwadracie mapy, budynek danego rodzaju i poziomu). |
 | Aplikacja | `src/app/` | `game.ts` (jedna partia), `rtsCamera.ts` (zoom do całej mapy, obrót), `picking.ts`, `controls.ts`. |
 | Interfejs | `src/ui/` | HTML nad płótnem: menu, HUD, minimapa, teksty PL/EN (`strings.ts`), zapis, tryb offline. |
-| Liczby | `src/config.ts` | Wszystkie stałe gry (jednostki, budynki, czasy) w jednym miejscu; `docs/UNITS.md`, `BUILDINGS.md`, `ECONOMY.md` są z nich generowane (`npm run docs`). |
+| Liczby | `src/config.ts` | Wszystkie stałe gry (jednostki, budynki, czasy) w jednym miejscu; `blueprint/UNITS.md`, `BUILDINGS.md`, `ECONOMY.md` są z nich generowane (`npm run docs`). |
 
 Przełączniki w adresie do pomiarów i zrzutów: `?autostart` (bez menu), `&q=high|low`, `&debug`
 (`window.__debug`: `place()` kamera, `step(s)` przewinięcie symulacji, `game`), `&scene=town|battle`

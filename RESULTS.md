@@ -5,6 +5,18 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-06 · Katalog `blueprint/`: wszystko do zbudowania gry od zera
+
+- Dokumenty opisujące grę (zasady, jednostki, budynki, gospodarka, rozgrywka, epoki, kampania, podręcznik,
+  techniki, kontrakt na modele, źródła zasobów) przeniesione z `docs/` do osobnego katalogu `blueprint/` (`git mv`,
+  historia zostaje); w `docs/` zostały plan i rutyny. Wszystkie odnośniki i ścieżki w narzędziach poprawione,
+  paczka zasobów (`tools/pack-assets.mjs`) kopiuje teraz cały `blueprint/`.
+- Nowe: `blueprint/README.md` — przewodnik budowy od zera (zasady, stos, układ kodu, kolejność prac, zasoby i
+  narzędzia); `blueprint/MAPS.md` — plansze: jak powstaje teren i liczby każdego układu, generowane z config;
+  `blueprint/maps/*.png` — każda z sześciu map z góry, rysowana z funkcji terenu gry (`npm run maps`,
+  tools/mapImages.ts, ok. 50 s); `blueprint/FILES.md` — spis plików `public/` (trójkąty, kości, klipy, rozmiary,
+  poziomy budynków) czytany z samych plików przy `npm run docs` zamiast ręcznej migawki z 18.11 w ASSETS.md.
+
 ## 2026-12-04 · Czarne mignięcia przy przybliżaniu (iPad)
 
 - iPad 7: przy przybliżaniu i oddalaniu na ułamek sekundy czarny ekran.
@@ -132,7 +144,7 @@ jeszcze nie mierzyłem.
 - **Budynki z daleka** (`tools/blender/far.py`, `townView.ts`): 108 plików `*_far.glb` (22 % trójkątów, najmniej 300,
   razem 3,3 MB); od 160 m od kamery budynek rysuje cieńszą bryłę, z powrotem przy 148 m (bez migotania na granicy).
 - **Misja 6 — Bastion** (epoka 2): twierdza z misji 5 z murami 3 × twardszymi, muszkieterami na wieżach,
-  kirasjerami w gwardii; gracz z miastem epoki 2 i 2 kolubrynami, 2 falkonetami ([CAMPAIGN.md](docs/CAMPAIGN.md)).
+  kirasjerami w gwardii; gracz z miastem epoki 2 i 2 kolubrynami, 2 falkonetami ([CAMPAIGN.md](blueprint/CAMPAIGN.md)).
   Test przechodzi; bilansu botem jeszcze nie ma.
 - **Symulacja partii 3 × komputer** (Trzech panów, `tools/ageGame.ts`): średnio 2,96–3,68 ms na krok, najgorszy krok
   26–43 ms (kontener zajęty innymi partiami). Cel ≤ 4 ms spełniony.
@@ -269,7 +281,7 @@ jeszcze nie mierzyłem.
 
 ## 2026-11-30 · Budynki epok z własnego zestawu: cegła, łupek, maszyny przed wejściem
 
-Gotowych modeli epok 2 i 3 nie znaleźliśmy, więc są z zestawu Blendera (`tools/blender/era.py`, [BLENDER.md B2b](docs/BLENDER.md)).
+Gotowych modeli epok 2 i 3 nie znaleźliśmy, więc są z zestawu Blendera (`tools/blender/era.py`, [BLENDER.md B2b](blueprint/BLENDER.md)).
 - **Faktury:** dwie nowe z Poly Haven (CC0): cegła `castle_brick_02_red` (1,5 m) i łupek `roof_slates_03` (3 m).
   `fetch_textures.py` je pobiera, `encode_surfaces.mjs --only brick,slate` koduje do KTX2 (3,2 MB). W tablicach faktur
   jest teraz 20 warstw zamiast 18, a shader dalej próbkuje trzy tekstury.
@@ -617,7 +629,7 @@ Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok 
 - **Wynik** (ziarno 4, 45 min, miasto komputera): z 12 urwanych kawałków i ok. 240 komórek dróg — siatka długich
   ulic z przecięciami, 850 komórek; po 30 min ≥ 95% komórek dróg połączonych z zamkiem (test). Koszt ok. 3%
   czasu symulacji (profil). Zapis i wczytanie partii dalej dają tę samą grę (decyzje tylko z zegara gry i mapy).
-- **Dokumentacja**: nowy `docs/AGES.md` (epoki: decyzje, stan, wygląd zastępczy, lista modeli i animacji do
+- **Dokumentacja**: nowy `blueprint/AGES.md` (epoki: decyzje, stan, wygląd zastępczy, lista modeli i animacji do
   znalezienia); MANUAL §4.1 i §9, PLAYBOOK (sieć ulic), GAMEPLAY (drogi, kamień M7 Epoki), ASSETS (lista życzeń),
   ECONOMY (generowany).
 
@@ -656,7 +668,7 @@ Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok 
 - Skład według zamówienia: **milicja** (włócznia, tarcza); **skórzane** — pikinierzy (pika, mała tarcza),
   łucznicy, kusznicy, lekka jazda (włócznia, miecz, tarcza); **ciężkozbrojne** — miecznicy (pełna zbroja, miecz,
   tarcza), halabardnicy jako lancknechci (długa pika, duża tarcza), rycerze (kopia, miecz, tarcza).
-- Nowe pole `armourClass` w `UNITS` i kolumna „Klasa” w `docs/UNITS.md`. Zmiany liczb: miecznicy pancerz
+- Nowe pole `armourClass` w `UNITS` i kolumna „Klasa” w `blueprint/UNITS.md`. Zmiany liczb: miecznicy pancerz
   0,40 → 0,45, tarcza w obronie +1,5, blok strzał 0,35 → 0,40; halabardnicy zasięg 2,3 → 3,4 m, tarcza +2, blok
   0 → 0,45, premia na jazdę 5 → 8, atak/obrona/obrażenia 10/6/10 → 9/7/8; lekka jazda tarcza +1, blok 0,20;
   rycerze tarcza +1,5, blok 0,30 → 0,35, szarża 12 → 13. „Ciężka jazda” nazywa się teraz „Rycerze”.
@@ -774,7 +786,7 @@ Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok 
 
 ## 2026-11-20 · Wszystkie zasady gry w jednym dokumencie
 
-- Nowy `docs/RULES.md`, generowany z `src/config.ts` (`tools/rulesDoc.ts`, `npm run docs`; test dokumentów pilnuje,
+- Nowy `blueprint/RULES.md`, generowany z `src/config.ts` (`tools/rulesDoc.ts`, `npm run docs`; test dokumentów pilnuje,
   żeby nie rozjechał się z grą): cel i tryby, mapa (teren, las, wysokość, punkty), miasto w skrócie, wojsko
   (limit, werbunek, milicja, żołd, łup, uzupełnianie, przezbrajanie, łączenie), ruch, **walka wręcz** (wzór szansy
   trafienia, atak i obrona ze wszystkimi składnikami, kierunek ciosu, obrażenia, szarża i jej zatrzymanie),
@@ -798,7 +810,7 @@ Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok 
 
 ## 2026-11-20 · Podręcznik gry i techniki w dokumentacji
 
-- Nowy `docs/MANUAL.md` (podręcznik gry, po polsku):
+- Nowy `blueprint/MANUAL.md` (podręcznik gry, po polsku):
   - menu główne (każdy wiersz i co zmienia, w tym co robi każdy poziom grafiki), tryby, mapy, parametry adresu;
   - menu w czasie gry i ekrany końca;
   - ekran gry: pasek zasobów i każda liczba w prawej części, paski trybu i misji, komunikaty, dymki, karty nad
@@ -1422,12 +1434,12 @@ Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok 
 
 ## 2026-11-17 · Playbook, pełny spis assetów, paczka gotowych assetów
 
-- `docs/PLAYBOOK.md`: jak gra jest zrobiona, z odnośnikami do plików: architektura, renderer i światło,
+- `blueprint/PLAYBOOK.md`: jak gra jest zrobiona, z odnośnikami do plików: architektura, renderer i światło,
   teren i skany powierzchni, trawa i las, przenoszenie ruchu Mixamo (`rigged.py` krok po kroku), własne
   animacje (`baked.py`, `horsefall.py`), skinning setek postaci na GPU (tekstura klatek, 8 buforów),
   mieszkańcy, budynki z Blendera i etapy budowy, zasady assetów, pomiary, wydanie offline, tabela pułapek
   z rozwiązaniami i kolejność pracy nad nową grą z gotowych assetów.
-- `docs/ASSETS.md`: spis wszystkich plików w grze z trójkątami, kośćmi i klipami.
+- `blueprint/ASSETS.md`: spis wszystkich plików w grze z trójkątami, kośćmi i klipami.
 - **Paczka assetów** (`asset-pack/`, `tools/pack-assets.mjs` → `asset-pack-out/marchland-assets.zip`, 61 MB,
   zip 28,6 MB): modele i animacje, 18 skanów powierzchni, loader three.js (`rigged`, `body`, `mount`,
   `prop`, `building` z triplanarem ze skanów), strona z każdym modelem i klipem (three.js r186 w środku,
@@ -1439,7 +1451,7 @@ Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok 
 
 ## 2026-11-17 · Propozycja kampanii
 
-- `docs/CAMPAIGN.md`: pięć misji właściciela projektu (trybut, obóz za rzeką, odbicie osady, odbudowa i
+- `blueprint/CAMPAIGN.md`: pięć misji właściciela projektu (trybut, obóz za rzeką, odbicie osady, odbudowa i
   wielka armia, twierdza) zbudowanych z tego, co gra ma; dwie nowe mapy (*Dolina*, *Twierdza*), miejsca
   startu ze scenariusza, sześć nowych mechanik (scenariusz z wyzwalaczami, trybut, obóz bez miasta, armia
   200 / oddział 20 z łączeniem, przejęcie osady i ruiny, mury scenariuszem) i cztery pytania do decyzji.
@@ -1960,7 +1972,7 @@ Halabardnicy to straż pałacowa, a w polu ciężką piechotę dawał czworobok 
   tonu z wysoka zlewały się w plamki. Teraz drobny wzór zanika z odległością (35–170 m) do średniego
   koloru zdjęcia, szum tonu tylko blisko kamery; zostają duże połacie. Zieleń jaśniejsza i cieplejsza
   (słoneczna łąka letnia), źdźbła dopasowane. Z bliska bez zmian (kępy źdźbeł).
-- `docs/ASSETS.md`: co jest, co odrzucone (licencje) i lista animacji oraz postaci do znalezienia.
+- `blueprint/ASSETS.md`: co jest, co odrzucone (licencje) i lista animacji oraz postaci do znalezienia.
 
 ## 2026-11-16 · Trawa ze źdźbeł przy kamerze, łąka w połaciach
 
@@ -2389,7 +2401,7 @@ tak jak liczą ją reguły (isWater).
 - Dziewięć nowych modeli: kamieniołom, zagroda, rybak, chlewnia, masarnia,
   garbarnia, łuczarz, stajnia, koszary (1–5 tys. trójkątów). Razem 19 budynków
   × 3 poziomy = 57 plików, 11 MB (bez kompresji). Lista znaków rozpoznawczych:
-  `docs/BLENDER.md`.
+  `blueprint/BLENDER.md`.
 - Dym z kominów chat z mieszkańcami, warsztatów przy pracy, pieca i mielerza
   huty (do 220 źródeł × 7 kłębów, jeden obiekt instancjonowany).
 - Testy 57/57.
@@ -2486,12 +2498,12 @@ Ta sama strona `compare.html`, teraz na łące ze zdjęcia lotniczego, z drogą,
 kamieniami, krzakami i drzewami. Plansze: `results/2026-11-13/style/porownanie-kuznie.jpg`
 i `porownanie-domy.jpg`. Liczby modeli bez zmian: kuźnia rysunkowa 14 tys.
 trójkątów (2 wywołania), kuźnia realistyczna 33 tys. (23), dom z winiarnią
-673 tys. (27). Gracz wybrał styl **D**; zasady i budżety w `docs/BLENDER.md`
+673 tys. (27). Gracz wybrał styl **D**; zasady i budżety w `blueprint/BLENDER.md`
 („Decyzja o stylu”).
 
 ## 2026-11-13 · Żywe miasto: dowolne stawianie, drogi, ludzie, teren bez powtórzeń
 
-Co się zmieniło (szczegóły: `docs/ECONOMY.md`, `docs/BUILDINGS.md`, `docs/GAMEPLAY.md` §5, §9):
+Co się zmieniło (szczegóły: `blueprint/ECONOMY.md`, `blueprint/BUILDINGS.md`, `blueprint/GAMEPLAY.md` §5, §9):
 
 - **Budynki stawia się dowolnie** w promieniu 180 m od zamku, z obrotem (R) i
   podglądem miejsca; drwal przy lesie, rybak nad jeziorem, kamieniołom i kopalnia

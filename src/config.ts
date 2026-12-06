@@ -875,7 +875,7 @@ export type AiCharacter = keyof typeof AI_CHARACTERS;
  * The defence: the player's town alone, waves marching from the enemy's keep every `waveEveryS` from
  * `firstWaveS`, each bigger than the last; standing at `lengthS` wins.
  */
-/** The campaign (docs/CAMPAIGN.md, sim/campaign.ts). */
+/** The campaign (blueprint/CAMPAIGN.md, sim/campaign.ts). */
 export const CAMPAIGN = {
   /** Soldiers a side may field, and men a regiment may be filled up to at its barracks (recruited at its kind's strength). */
   maxSoldiersPerSide: 200,

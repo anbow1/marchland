@@ -285,7 +285,7 @@ sama, gdy kamień przyjdzie.
 
 ## 10. Kamienie milowe
 
-Co zostało i w jakiej kolejności: [PLAN.md](PLAN.md).
+Co zostało i w jakiej kolejności: [PLAN.md](../docs/PLAN.md).
 
 Kolejność od największego wpływu na grę. „Silny model” to praca wymagająca
 projektu albo nowej techniki; „rutyna” jest rozpisana w `ROUTINE.md`; „Blender”

@@ -37,20 +37,17 @@ that changed, and starts next time (or at once from the note at the top of the s
   code-signed: Windows asks on the first start (*More info* → *Run anyway*). F11: full screen.
 
 Status: playable from the first building to the fall of a keep, in skirmish (two or three sides, any
-starting age) and in a five-mission campaign. The ground, walls and roofs are scanned CC0 surfaces;
+starting age) and in a six-mission campaign. The ground, walls and roofs are scanned CC0 surfaces;
 soldiers, horses, guns, weapons and most buildings are CC0 / CC BY models and Mixamo motion (credited in
-[`docs/ASSETS.md`](docs/ASSETS.md) and the `CREDITS.md` files); the rest is still geometry made in code.
-The numbers: [`docs/UNITS.md`](docs/UNITS.md) (every unit), [`docs/BUILDINGS.md`](docs/BUILDINGS.md) (every
-building, its levels and chains), [`docs/ECONOMY.md`](docs/ECONOMY.md) (people, carriers, food) — all generated
-from `src/config.ts` by `npm run docs`. Further:
-[`docs/RULES.md`](docs/RULES.md) (every rule of play with its numbers, generated from the config, in Polish), [`docs/MANUAL.md`](docs/MANUAL.md) (the player's manual, in Polish: menus and settings, every value on screen, every panel, mouse, keyboard and touch, the army, the economy, the animations, the campaign), [`docs/GAMEPLAY.md`](docs/GAMEPLAY.md) (the gameplay plan and milestones), [`docs/ASSETS.md`](docs/ASSETS.md) (models and animations: what we have and what we still need),
-[`docs/PLAYBOOK.md`](docs/PLAYBOOK.md) (how the game is made: every technique, the asset pipeline, the
-pitfalls; `node tools/pack-assets.mjs` packs every ready asset with a three.js loader, see
-[`asset-pack/README.md`](asset-pack/README.md)),
-[`docs/BLENDER.md`](docs/BLENDER.md) (models and animations to make in Blender,
-with the file contract) and [`docs/ROUTINE.md`](docs/ROUTINE.md) (routine tasks
-written out for a weaker model); what was measured is in [`RESULTS.md`](RESULTS.md).
-All three documents are in Polish.
+[`blueprint/ASSETS.md`](blueprint/ASSETS.md) and the `CREDITS.md` files); the rest is still geometry made in code.
+Everything needed to build the game from scratch is in [`blueprint/`](blueprint/README.md) (in Polish): the
+rules, units, buildings, economy and maps with their numbers (generated from `src/config.ts` by `npm run docs`;
+the map pictures by `npm run maps`), the ages, the campaign, the player's manual, every technique
+([`PLAYBOOK.md`](blueprint/PLAYBOOK.md)), the model contract ([`BLENDER.md`](blueprint/BLENDER.md)), where every
+asset came from ([`ASSETS.md`](blueprint/ASSETS.md)) and the list of the game's files
+([`FILES.md`](blueprint/FILES.md)). `node tools/pack-assets.mjs` packs every ready asset with a three.js loader and
+that folder (see [`asset-pack/README.md`](asset-pack/README.md)). The work itself — the plan and the routine tasks
+— is in [`docs/`](docs/README.md); what was measured is in [`RESULTS.md`](RESULTS.md).
 
 ## Controls
 
@@ -101,7 +98,7 @@ house ─ tax in gold        keep ─ a small income
 | 19th century | 5 | line infantry, riflemen | hussars | horse guns, field guns |
 
 Prices, equipment, statistics, ranges, re-arming paths and the guns' limbering are in
-[`docs/UNITS.md`](docs/UNITS.md).
+[`blueprint/UNITS.md`](blueprint/UNITS.md).
 
 ## Layout
 

@@ -2,11 +2,12 @@
 
 Pisany ręcznie, stan na 1.12.2026. Jedno miejsce z całą pracą, która została: co czeka na właściciela projektu,
 co można robić od razu i w jakiej kolejności. Szczegóły są w dokumentach, do których prowadzą odnośniki.
-Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](../RESULTS.md) (dziennik z pomiarami).
+Zrobione rzeczy opisują [MANUAL.md](../blueprint/MANUAL.md) (jak grać) i [../RESULTS.md](../RESULTS.md) (dziennik z pomiarami).
+Wszystko, co opisuje samą grę (zasady, jednostki, budynki, plansze, zasoby, techniki) — w [`blueprint/`](../blueprint/README.md).
 
 ## 1. Gdzie jesteśmy
 
-| Kamień ([GAMEPLAY.md §10](GAMEPLAY.md)) | Stan |
+| Kamień ([GAMEPLAY.md §10](../blueprint/GAMEPLAY.md)) | Stan |
 |---|---|
 | M1, M1b, M1c — żywe miasto, fachy, wieże i mury | ✔ |
 | M2 — bitwa v2 (szyki, postawy, weterani, kapitan, żołd, uzupełnienia, wzniesienia, aktywna pauza, pasek oddziałów) | ✔ |
@@ -15,7 +16,7 @@ Zrobione rzeczy opisują [MANUAL.md](MANUAL.md) (jak grać) i [../RESULTS.md](..
 | M5 — przeciwnik i tryby (charaktery, kontry, Obrona, samouczek) | ✔ |
 | M6 — telefon i wydanie (KTX2, ustawienia, zapis, PWA, Windows) | ✔ poza pomiarem na telefonie (W5) |
 | M7 — epoki | zasady ✔, pojedynki i epoka na start ✔; wszystkie jednostki epok z modeli ✔; przodek i pole ostrzału dział ✔; budynki epok ✔ (30.11, z własnego zestawu) |
-| Kampania — sześć misji | ✔ grywalne ([CAMPAIGN.md](CAMPAIGN.md)); drobiazgi w §3.5 |
+| Kampania — sześć misji | ✔ grywalne ([CAMPAIGN.md](../blueprint/CAMPAIGN.md)); drobiazgi w §3.5 |
 | Miasto — szachownica, ulice od skrzyżowania do skrzyżowania, polne drogi, ulice gracza na później | ✔ |
 
 ## 2. Czeka na właściciela projektu
@@ -67,7 +68,7 @@ CC BY z autorem, albo Mixamo; nic z gier i modów, żadnych cudzych postaci, nic
 
 1. ~~Misja 2: palisada i namioty obozu~~ — zrobione 1.12 (także w misji 1).
 2. ~~Kapitan całej armii~~ — zrobione 1.12: wódz z aurą morale i wstrząsem przy upadku.
-3. ~~Misja 6 w epoce 2~~ — zrobione 1.12: *Bastion* ([CAMPAIGN.md](CAMPAIGN.md)); bilans botem jeszcze niezmierzony.
+3. ~~Misja 6 w epoce 2~~ — zrobione 1.12: *Bastion* ([CAMPAIGN.md](../blueprint/CAMPAIGN.md)); bilans botem jeszcze niezmierzony.
 
 ## 4. Proponowana kolejność
 

@@ -1,16 +1,20 @@
 // Writes the reference documents of the game from the numbers the game itself
 // runs on (src/config.ts), so the documents cannot drift from the rules:
 //
-//   docs/BUILDINGS.md   every building: what it needs, makes and costs (English)
-//   docs/ECONOMY.md     people, logistics, food, roads, placement (Polish)
-//   docs/UNITS.md       every unit: price, equipment, statistics, use (Polish)
-//   docs/RULES.md       every rule of play: aims, map, army, movement, combat, morale, siege, AI, campaign (Polish)
+//   blueprint/BUILDINGS.md   every building: what it needs, makes and costs (English)
+//   blueprint/ECONOMY.md     people, logistics, food, roads, placement (Polish)
+//   blueprint/UNITS.md       every unit: price, equipment, statistics, use (Polish)
+//   blueprint/RULES.md       every rule of play: aims, map, army, movement, combat, morale, siege, AI, campaign (Polish)
+//   blueprint/MAPS.md        every map: how the land is made, each layout's numbers, its picture (Polish)
+//   blueprint/FILES.md       every file the game loads from public/: triangles, bones, clips, sizes (Polish)
 //
 //   npm run docs        rewrite them after any change to the rules (tools/write-docs.ts)
 //
 // tests/docs.test.ts fails while a document on disk is not what this produces.
 import { existsSync } from 'node:fs';
 import { AI, ARMY, BUILDINGS, CHAPEL, GATE, GREAT, GUNS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, DEMOLISH_REFUND, MARKET, MEDIEVAL_MAX_LEVEL, STOREHOUSE, TOWER, WELL, REARM, FIELDS, FOOD, GATHER, LEVEL_COST, LEVEL_SPEED, MAX_LEVEL, PEOPLE, ROADS, TOWN, UNITS, UPGRADE_SECONDS, VINES, WALLS, WINE } from '../src/config.ts';
+import { filesDoc } from './filesDoc.ts';
+import { mapsDoc } from './mapsDoc.ts';
 import { rulesDoc } from './rulesDoc.ts';
 import { BUILDING_KINDS, type BuildingKind, type Cost, RESOURCE_IDS, type ResourceId, SITE_NEED, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 
@@ -265,7 +269,7 @@ workshops start at order 0 and the recruiting panel's order cards add to the ord
 
 Every building of the list stands in the game, each a model from Blender (since 30.11 none is left as shapes from
 code). What is left is optional: models with another layout of masses for the later ages. Levels 4 and 5 of the modelled ones are their level-3 model in the age's materials
-(red tile and limewash, then brick and slate) with the age's machines before the door (docs/BLENDER.md B2b).
+(red tile and limewash, then brick and slate) with the age's machines before the door (blueprint/BLENDER.md B2b).
 `;
 }
 
@@ -539,8 +543,10 @@ ekwipunek jednego regimentu na każde kliknięcie. Komputer pracuje bez limitu.
 }
 
 export const DOCS: readonly { path: string; render: () => string }[] = [
-  { path: 'docs/BUILDINGS.md', render: buildingsDoc },
-  { path: 'docs/ECONOMY.md', render: economyDoc },
-  { path: 'docs/UNITS.md', render: unitsDoc },
-  { path: 'docs/RULES.md', render: rulesDoc },
+  { path: 'blueprint/BUILDINGS.md', render: buildingsDoc },
+  { path: 'blueprint/ECONOMY.md', render: economyDoc },
+  { path: 'blueprint/UNITS.md', render: unitsDoc },
+  { path: 'blueprint/RULES.md', render: rulesDoc },
+  { path: 'blueprint/MAPS.md', render: mapsDoc },
+  { path: 'blueprint/FILES.md', render: filesDoc },
 ];
