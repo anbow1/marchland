@@ -71,9 +71,30 @@ Paczka wszystkich gotowych assetów do nowej gry: `node tools/pack-assets.mjs` (
 ### Zasoby i towary (pobrane z GitHuba KayKit, CC0) — w grze
 
 Deski, kamień, worek, beczka, skrzynia, kubeł strzał (Medieval Hexagon Pack), skrzynia bułek i szynki
-(Restaurant Bits): niesione ładunki i stosy w obejściach (`public/props/goods/`). Do znalezienia:
-ryby w koszu, winogrona w koszu, sztabki żelaza, ruda, zbroje/broń na stojaku, snopki zboża — w tym
-samym stylu albo realistyczne CC0/CC BY.
+(Restaurant Bits): niesione ładunki i stosy w obejściach (`public/props/goods/`).
+
+### Towary dostarczone 6.12 (Sketchfab; autorzy w `public/props/CREDITS.md`)
+
+| Plik | Towar | Źródło | Licencja | Uwagi |
+|---|---|---|---|---|
+| `goods/chest.json` | złoto (niesione i w obejściu) | „treasure chest”, reizel | CC BY 4.0 | sama skrzynia, bez desek i góry monet; 1,5 tys. tr. |
+| `goods/ore.json` | ruda żelaza | „Iron Ore (FREE)”, VX-Designs | CC BY 4.0 | 600 tr. |
+| `goods/grapes.json` | winogrona | „Grapes”, 3Dee | CC BY 4.0 | 9 tys. tr. (mniej rozbijało kiście) |
+| `goods/musket.json` | muszkiety (niesione 1,1 m) | „Musket”, Connor S. Nielsen | CC BY 4.0 | 700 tr. |
+| `goods/weaponRack.json` | broń w obejściu | „Medieval Weapon Rack”, Noobozkurt | CC0 | 1,5 tys. tr. |
+| `goods/tanFrame.json` | skóry w obejściu | „Low Poly Tannery”, Steamcraft | CC BY 4.0 | przezroczyste piksele skóry wypełnione jej brązem |
+
+Odrzucone albo w zapasie:
+- „The Wandering Smith” (Asylum Nox, CC BY 4.0): nazwy tekstur (`tx_fearstruck`, `tx_hr_barrel`, `tex_0017_0_dds`)
+  wskazują na zasoby z gry — **odrzucony**.
+- „Fish Drying Rack” (rodgercarr13601, CC BY 4.0): ryby to płaskie kwadraty ze zdjęciami ryb cudzego autorstwa (jedno
+  z „copyright” w nazwie) — bez nich zostają tyczki; **odrzucony**.
+- „Armor Stand” (AspectStudios, CC BY 4.0): pusty stojak, bez zbroi — w zapasie.
+- „Armorers Stake Station” (jmleach1987, CC BY 4.0), „Barrel” (Wittybacon, CC BY 4.0): w zapasie (beczkę już mamy).
+
+Koń jako towar (ze stajni do koszar) nie jest niesiony: robotnik prowadzi go u boku (koń wozów).
+
+Dalej do znalezienia: ryby (kosz albo ryby na sznurku, bez cudzych zdjęć), sztabki żelaza, kolczuga i kaftan, snopki.
 
 ### Dostarczone 16.11 — do wpięcia (licencje sprawdzone)
 

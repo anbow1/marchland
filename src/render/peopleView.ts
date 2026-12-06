@@ -255,15 +255,16 @@ const GOOD_HEX: Record<ResourceId, number> = {
   powder: 0x3a3632,
 };
 
-/** The modelled loads (public/props/goods, KayKit, CC0): which shape each good travels as, and a tint
- * over the model's own colours where one shape serves several goods. */
-const LOAD_SHAPES = ['lumber', 'stone', 'sack', 'barrel', 'crate', 'arrows', 'bread', 'meat'] as const;
+/** The modelled loads (public/props/goods: KayKit, CC0; a chest, ore, grapes, a musket, a weapon rack and a tanning
+ * frame from Sketchfab, public/props/CREDITS.md): which shape each good travels as, and a tint over the model's own
+ * colours where one shape serves several goods. */
+const LOAD_SHAPES = ['lumber', 'stone', 'sack', 'barrel', 'crate', 'arrows', 'bread', 'meat', 'chest', 'ore', 'grapes', 'musket', 'weaponRack', 'tanFrame'] as const;
 type LoadShape = (typeof LOAD_SHAPES)[number];
 const GOOD_SHAPE: Record<ResourceId, [LoadShape, number]> = {
   wood: ['lumber', 0xffffff],
   planks: ['lumber', 0xffe2b8],
   stone: ['stone', 0xffffff],
-  ironOre: ['stone', 0x9a6a5a],
+  ironOre: ['ore', 0xffffff],
   iron: ['stone', 0x6a7078],
   grain: ['sack', 0xfff0c0],
   flour: ['sack', 0xffffff],
@@ -275,17 +276,23 @@ const GOOD_SHAPE: Record<ResourceId, [LoadShape, number]> = {
   sausage: ['meat', 0xc08070],
   bow: ['arrows', 0xffffff],
   fish: ['crate', 0xb8c8d8],
-  grapes: ['crate', 0xb090b0],
-  gold: ['crate', 0xffe080],
+  grapes: ['grapes', 0xffffff],
+  gold: ['chest', 0xffffff],
   weapon: ['crate', 0xd0d4dc],
   mailArmor: ['crate', 0xc0c8d0],
   leatherArmor: ['crate', 0xc09070],
   horse: ['sack', 0x8a6040],
-  musket: ['crate', 0xa08060],
+  musket: ['musket', 0xffffff],
   powder: ['barrel', 0x606060],
 };
 /** How big a load is (its longest side, metres) and where it rides: on the shoulder, like the built sack. */
 const LOAD_SIZE_M = 0.5;
+/** Loads of another size: a musket is carried whole. */
+const LOAD_SIZE_BY: Partial<Record<LoadShape, number>> = { musket: 1.1 };
+/** What some goods stand as in a yard, in place of the load they travel as: weapons in a rack, hides on a frame. */
+const YARD_SHAPE: Partial<Record<ResourceId, LoadShape>> = { weapon: 'weaponRack', hide: 'tanFrame' };
+/** Yard pieces of another size (their longest side, metres). */
+const YARD_SIZE_BY: Partial<Record<LoadShape, number>> = { weaponRack: 1.6, tanFrame: 1.5, musket: 1.1, chest: 0.7 };
 const LOAD_AT: [number, number, number] = [0.1, 1.45, -0.08];
 /** With the modelled townsfolk the load is held before the chest in both hands (their box walk). */
 const LOAD_IN_HANDS: [number, number, number] = [0, 0.95, 0.36];
@@ -316,6 +323,10 @@ interface TownsmanClips {
 /** Goods waiting in a yard to be carried off: a piece (0.6 m) for every few units, at most a row of six
  * along the front of the plot, right of the door (the door looks along the building's +Z). */
 const YARD_PIECE_M = 0.6;
+/** A led horse walks at the worker's right, its head level with him (metres across, ahead). */
+const LED_HORSE_X = 1.1;
+const LED_HORSE_Z = 0.2;
+const WHITE = new Color(1, 1, 1);
 const YARD_UNITS_PER_PIECE = 4;
 const YARD_MAX_PIECES = 6;
 const YARD_ROW = { x0: 4.3, step: -0.8, z: 4.4 };
@@ -510,14 +521,14 @@ export class PeopleView {
       LOAD_SHAPES.map(async (shape) => {
         try {
           const model = (await (await fetch(`${base}props/goods/${shape}.json`)).json()) as PropModel;
-          const scale = LOAD_SIZE_M / Math.max(...(model.size as number[]));
+          const scale = (LOAD_SIZE_BY[shape] ?? LOAD_SIZE_M) / Math.max(...(model.size as number[]));
           const at = this.men.length > 0 ? LOAD_IN_HANDS : LOAD_AT;
           this.loadLift = at;
           const g = propGeometry(model, at[0], at[2], null, scale, at[1]);
           const mesh = this.prepare(new InstancedMesh(g, this.material, 2 * PEOPLE.maxPerSide));
           mesh.name = `loads ${shape}`;
           this.shapes.set(shape, mesh);
-          const yardScale = YARD_PIECE_M / Math.max(...(model.size as number[]));
+          const yardScale = (YARD_SIZE_BY[shape] ?? YARD_PIECE_M) / Math.max(...(model.size as number[]));
           const yard = this.prepare(new InstancedMesh(propGeometry(model, 0, 0, null, yardScale, 0), this.material, YARD_CAPACITY));
           yard.name = `yard ${shape}`;
           this.yardShapes.set(shape, yard);
@@ -570,7 +581,8 @@ export class PeopleView {
         for (const good of RESOURCE_IDS) {
           const units = b.out[good] ?? 0;
           if (units <= 0) continue;
-          const kind = (GOOD_SHAPE[good] as [LoadShape, number])[0];
+          const own = YARD_SHAPE[good];
+          const kind = own ?? (GOOD_SHAPE[good] as [LoadShape, number])[0];
           const mesh = this.yardShapes.get(kind);
           if (!mesh) continue;
           const pieces = Math.min(YARD_MAX_PIECES - piece, Math.ceil(units / YARD_UNITS_PER_PIECE));
@@ -587,7 +599,7 @@ export class PeopleView {
             this.q.setFromAxisAngle(this.up, b.yawRad + (piece % 3) * 0.35);
             this.m.compose(this.p, this.q, this.s);
             mesh.setMatrixAt(at, this.m);
-            mesh.setColorAt(at, this.shapeTints.get(good) as Color);
+            mesh.setColorAt(at, own ? WHITE : (this.shapeTints.get(good) as Color));
             counts.set(kind, at + 1);
           }
           if (piece >= YARD_MAX_PIECES) break;
@@ -681,7 +693,20 @@ export class PeopleView {
           }
         }
       }
-      if (person.load && loads < this.loads.instanceMatrix.count) {
+      // A horse is not carried: the worker leads it at his side (the wagons' horse, drawn by AnimalsView).
+      if (person.load === 'horse' && !carted) {
+        if (this.harnessedCount < this.harnessed.length) {
+          const h = this.harnessed[this.harnessedCount++] as Harnessed;
+          const c = Math.cos(person.headingRad);
+          const sn = Math.sin(person.headingRad);
+          h.x = person.x + LED_HORSE_X * c + LED_HORSE_Z * sn;
+          h.z = person.z - LED_HORSE_X * sn + LED_HORSE_Z * c;
+          h.y = heightAtM(h.x, h.z);
+          h.headingRad = person.headingRad;
+          h.strideM = person.strideM;
+          h.moving = person.speedMs > 0;
+        }
+      } else if (person.load && loads < this.loads.instanceMatrix.count) {
         if (carted) {
           // In the cart instead of on his shoulder.
           // The load's model is built to ride at `lift` (in his hands, or on his shoulder): down from there onto the floor.

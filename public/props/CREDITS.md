@@ -56,3 +56,14 @@ skinned soldier in place of the game's own box-built ones by `tools/weapons.py p
 - `bronzecannon.json` — the first age's cannon: **"Bronze cannon on a gun carriage"** by **Virtual Museums of
   Małopolska** (Wirtualne Muzea Małopolski, https://sketchfab.com/WirtualneMuzeaMalopolski), **CC0**: its display
   plinth left out (`prop.py --drop podstawa`), welded and thinned from 167 000 to 4 000 triangles (`--weld`).
+- `goods/chest.json` — gold (carried, and in yards): **"treasure chest"** by **reizel** (https://sketchfab.com/reizel),
+  **CC BY 4.0**: the chest alone (the boards and the heap of coins round it left out), thinned to 1 500 triangles.
+- `goods/ore.json` — iron ore: **"Iron Ore (FREE)"** by **VX-Designs** (https://sketchfab.com/vxdesigns), **CC BY 4.0**.
+- `goods/grapes.json` — grapes: **"Grapes"** by **3Dee** (https://sketchfab.com/mellydeeis), **CC BY 4.0**, thinned
+  from 143 000 to 9 000 triangles.
+- `goods/musket.json` — muskets: **"Musket"** by **Connor S. Nielsen** (https://sketchfab.com/ConnorNielsen),
+  **CC BY 4.0**.
+- `goods/weaponRack.json` — weapons standing in a yard: **"Medieval Weapon Rack"** by **Noobozkurt**
+  (https://sketchfab.com/noobozkurt), **CC0**.
+- `goods/tanFrame.json` — hides in a yard: **"Low Poly Tannery"** by **Steamcraft** (https://sketchfab.com/Steamcraft),
+  **CC BY 4.0**; the hide's see-through texels filled with its own brown.
