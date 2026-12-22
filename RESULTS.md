@@ -25,6 +25,10 @@ kulach (`groundEffects.ts`; na Bardzo niskiej tylko ziemia). Bardzo niska: plamy
 budynku odsunięty od słońca, tania woda bez kopii ekranu. Wysoka na WebGPU: cieniowanie zakamarków (GTAO w połowie rozdzielczości),
 wyłączane na stałe, gdy 150 klatek trwa średnio ponad 45 ms (`FrameWatch`); `?ao` je zatrzymuje.
 
+**Ładowanie** (Niska, WebGL2, obie wersje naraz na programowym GPU): rozgrzewka shaderów idzie po 10 odmian na klatkę i w małym obrazie,
+żeby Safari nie zabierało grafiki. Towary i wozy dzielą teraz jeden shader (`roomToShare`): 201 → 156 programów. Całość ładuje się
+tu mimo to dłużej, ok. 27 → 32 s (nowe efekty i dalekie postacie); na prawdziwym urządzeniu nie mierzone.
+
 **Naprawione stare błędy:**
 - Szare lasy z wysoka: three odświeża uniformy obiektu dopiero, gdy zmieni się sam obiekt, więc nietknięte lasy miały mgłę z
   pierwszego ustawienia kamery. Uniformy światła i mgły są teraz w `renderGroup`.

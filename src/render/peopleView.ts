@@ -9,7 +9,7 @@ import { MeshBuilder, type Paint } from './meshBuilder.ts';
 import { TEAM_HEX } from './palette.ts';
 import { boneTexture, interleave, type RiggedModel, SHADE_MAN, skinnedMaterial } from './armyView.ts';
 import type { FigureShadows } from './figureShadows.ts';
-import { sendUsed } from './instancing.ts';
+import { roomToShare, sendInstances, sendUsed } from './instancing.ts';
 import type { ViewCull } from './viewCull.ts';
 import { groundUnder, sizeOf } from './townView.ts';
 import type { YardSpot } from './yardSpots.ts';
@@ -407,17 +407,17 @@ export class PeopleView {
     for (const side of SIDES) {
       const set = {} as Record<Pose, InstancedMesh>;
       for (const pose of POSES) {
-        const mesh = new InstancedMesh(figure(pose, TEAM_HEX[side]).build(), material, PEOPLE.maxPerSide);
+        const mesh = new InstancedMesh(figure(pose, TEAM_HEX[side]).build(), material, roomToShare(PEOPLE.maxPerSide));
         mesh.name = `people ${side} ${pose}`;
         set[pose] = prepare(mesh);
       }
       this.poses.push(set);
       this.counts.push({ stand: 0, walkA: 0, walkB: 0, workA: 0, workB: 0 });
     }
-    this.loads = prepare(new InstancedMesh(sack().build(), material, 2 * PEOPLE.maxPerSide));
+    this.loads = prepare(new InstancedMesh(sack().build(), material, roomToShare(2 * PEOPLE.maxPerSide)));
     this.loads.name = 'loads';
     for (const wagon of [false, true]) {
-      const mesh = prepare(new InstancedMesh(cart(wagon).build(), material, PEOPLE.maxPerSide));
+      const mesh = prepare(new InstancedMesh(cart(wagon).build(), material, roomToShare(PEOPLE.maxPerSide)));
       mesh.name = wagon ? 'wagons' : 'handcarts';
       this.carts.push(mesh);
     }
@@ -533,11 +533,11 @@ export class PeopleView {
           const at = this.men.length > 0 ? LOAD_IN_HANDS : LOAD_AT;
           this.loadLift = at;
           const g = propGeometry(model, at[0], at[2], null, scale, at[1]);
-          const mesh = this.prepare(new InstancedMesh(g, this.material, 2 * PEOPLE.maxPerSide));
+          const mesh = this.prepare(new InstancedMesh(g, this.material, roomToShare(2 * PEOPLE.maxPerSide)));
           mesh.name = `loads ${shape}`;
           this.shapes.set(shape, mesh);
           const yardScale = (YARD_SIZE_BY[shape] ?? YARD_PIECE_M) / Math.max(...(model.size as number[]));
-          const yard = this.prepare(new InstancedMesh(propGeometry(model, 0, 0, null, yardScale, 0), this.material, YARD_CAPACITY));
+          const yard = this.prepare(new InstancedMesh(propGeometry(model, 0, 0, null, yardScale, 0), this.material, roomToShare(YARD_CAPACITY)));
           yard.name = `yard ${shape}`;
           this.yardShapes.set(shape, yard);
         } catch {
@@ -623,8 +623,7 @@ export class PeopleView {
     }
     for (const [kind, mesh] of this.yardShapes) {
       mesh.count = counts.get(kind) ?? 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      sendInstances(mesh);
     }
   }
 
@@ -767,23 +766,19 @@ export class PeopleView {
       for (const pose of POSES) {
         const mesh = (this.poses[side] as Record<Pose, InstancedMesh>)[pose];
         mesh.count = (this.counts[side] as Record<Pose, number>)[pose];
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        sendInstances(mesh);
       }
     }
     this.carts.forEach((mesh, k) => {
       mesh.count = carts[k] as number;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      sendInstances(mesh);
     });
     for (const [kind, mesh] of this.shapes) {
       mesh.count = shapeCounts.get(kind) ?? 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      sendInstances(mesh);
     }
     this.updateYards(world);
     this.loads.count = loads;
-    this.loads.instanceMatrix.needsUpdate = true;
-    if (this.loads.instanceColor) this.loads.instanceColor.needsUpdate = true;
+    sendInstances(this.loads);
   }
 }

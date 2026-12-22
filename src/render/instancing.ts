@@ -10,7 +10,8 @@ import { InstancedBufferAttribute, InstancedMesh, type Object3D, type WebGPURend
 // room for one matrix more than the limit holds: nothing more is drawn (its count stays), and since it is
 // filled once (or refilled now and then, with an update range) the larger buffer costs memory, about
 // 130 KiB with the previous frame's copy the velocity reads, not uploads. Meshes refilled every frame
-// (animals, men, particles) are not marked: they would upload the whole larger buffer each time.
+// (animals, men, particles) are not marked: they would upload the whole larger buffer each time, unless made with
+// roomToShare and refilled with sendUsed.
 
 /** WebGPU's guaranteed vertex buffers: the attribute path takes two (this frame's matrices and the last). */
 const MAX_VERTEX_BUFFERS = 8;
@@ -49,6 +50,17 @@ export function shareStaticInstanceShaders(renderer: WebGPURenderer, root: Objec
   return changed;
 }
 
+/** WebGPU's guaranteed uniform buffer and WebGL2's usual one hold this many matrices; one more, and every mesh of a material and a layout shares one shader. */
+const PAST_THE_BUFFER = 65536 / 64 + 1;
+
+/**
+ * The room to make for an instanced mesh refilled every frame that has many sisters of the same material (the goods,
+ * the carts): enough that they share one shader. Refill it with sendUsed, so the spare room is never sent.
+ */
+export function roomToShare(capacity: number): number {
+  return Math.max(capacity, PAST_THE_BUFFER);
+}
+
 /**
  * Sends the GPU the first `count` instances of attributes refilled every frame, not their whole room: the
  * lists of men have room for both armies at their limit, and most frames show a fraction of it.
@@ -60,4 +72,10 @@ export function sendUsed(count: number, ...attributes: readonly InstancedBufferA
     a.addUpdateRange(0, count * a.itemSize);
     a.needsUpdate = true;
   }
+}
+
+/** The same for a mesh whose matrices and tints were written afresh and its `count` set. */
+export function sendInstances(mesh: InstancedMesh): void {
+  if (mesh.instanceColor) sendUsed(mesh.count, mesh.instanceMatrix, mesh.instanceColor);
+  else sendUsed(mesh.count, mesh.instanceMatrix);
 }

@@ -62,6 +62,9 @@ export class GraphicsLostError extends Error {
   }
 }
 
+/** The share of the resolution the warm-up's frames are drawn at. */
+const WARMUP_SCALE = 0.1;
+
 export class WorldView {
   readonly stage: Stage;
   private lighting!: Lighting;
@@ -174,7 +177,10 @@ export class WorldView {
     this.stage.camera.position.set(0, 120, 120);
     this.stage.camera.lookAt(0, 0, 0);
     this.lighting.update(this.stage.camera, 0, 0, 0, 150, 0);
+    // Drawn small: the shader builds are the same at any size, and these frames are not seen.
+    this.stage.setScale(WARMUP_SCALE);
     await warmAllPipelines(scene, () => this.stage.render(), (share) => onProgress(0.85 + share * 0.14), () => !this.stage.lost);
+    this.stage.setScale(1);
     if (this.stage.lost) throw new GraphicsLostError();
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     // Everything has been drawn once, so the GPU holds every scan: the CPU copies can go.
