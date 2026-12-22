@@ -171,7 +171,7 @@ function frame(now: number): void {
     town.update(world, dt);
     contact?.update(world);
     animals?.update(world, [], 0);
-    smoke?.update(smokeSources, town.smokeSources(world, smokeSources), dt);
+    smoke?.update(smokeSources, town.smokeSources(world, smokeSources), dt, new Float32Array(4), 0);
   }
   lighting.update(stage.camera, pose.targetX, y, pose.targetZ, pose.distanceM * 1.3);
   stage.render();

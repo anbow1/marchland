@@ -1,4 +1,4 @@
-import { abs, attribute, float, int, mix, normalLocal, positionLocal, select, step, texture, transformNormalToView, vec2, vec3 } from 'three/tsl';
+import { abs, attribute, float, fract, int, mix, modelWorldMatrix, normalLocal, positionLocal, positionWorld, select, sin, smoothstep, step, texture, transformNormalToView, vec2, vec3, vec4 } from 'three/tsl';
 import { CompressedArrayTexture, type CompressedTexture, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, type Node, NoColorSpace, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, type WebGPURenderer } from 'three/webgpu';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import type { Quality } from './stage.ts';
@@ -187,13 +187,18 @@ const AO_STRENGTH = 0.5;
 /** How strongly a normal map bends the surface normal (1 = as scanned). */
 const NORMAL_STRENGTH = 1.1;
 
+/** Layers below −1 are not scans either: the glow of a forge, an oven or a lit window, and leaded glass. */
+export const EMBER_LAYER = -2;
+export const GLASS_LAYER = -3;
+
 /**
  * The material of everything built with MeshBuilder's surfaces: buildings, trees, engines. Each
  * vertex names its surface (`aLayer` = layer, repeats per metre) and a tint; the texture is laid on by
  * box projection in the model's own space, along whichever axis the face looks down most, so nothing
  * needs UVs and a wall's boards stay level however the building is turned. Layer −1 is a plain colour.
  */
-export function surfaceMaterial(lib: SurfaceLibrary, name: string): MeshStandardNodeMaterial {
+/** `weathered`: for buildings. No two wear quite the same tint, and their feet are stained by the soil and moss. */
+export function surfaceMaterial(lib: SurfaceLibrary, name: string, weathered = false): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial({ name, metalness: 0 });
   const where = attribute('aLayer', 'vec2') as Node<'vec2'>;
   const tint = attribute('color', 'vec3') as Node<'vec3'>;
@@ -206,14 +211,33 @@ export function surfaceMaterial(lib: SurfaceLibrary, name: string): MeshStandard
   const p = positionLocal;
   const uv = select(alongX, vec2(p.z, p.y), select(alongY, vec2(p.x, p.z), vec2(p.x, p.y))).mul(where.y);
   const colour = texture(lib.colour, uv).depth(layer).rgb;
-  m.colorNode = mix(vec3(1), colour, scanned).mul(tint);
+  const ember = step(where.x, EMBER_LAYER + 0.5).mul(step(EMBER_LAYER - 0.5, where.x));
+  const glass = step(where.x, GLASS_LAYER + 0.5);
+  let own = mix(vec3(1), colour, scanned).mul(tint) as Node<'vec3'>;
+  if (weathered) {
+    const at = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xz;
+    const one = fract(sin(at.dot(vec2(127.1, 311.7))).mul(43758.5453));
+    const two = fract(sin(at.dot(vec2(269.5, 183.3))).mul(43758.5453));
+    own = own.mul(mix(vec3(0.95, 0.97, 0.99), vec3(1.06, 1.03, 0.97), one)).mul(two.mul(0.08).add(0.96));
+    const patch = sin(positionWorld.x.mul(1.35).add(sin(positionWorld.z.mul(1.15)).mul(1.6)))
+      .mul(sin(positionWorld.z.mul(1.48).sub(positionWorld.x.mul(0.92))))
+      .mul(0.5)
+      .add(0.5);
+    const foot = float(1).sub(smoothstep(-0.1, 0.55, positionLocal.y.add(patch.mul(0.22))));
+    const soil = mix(vec3(0.58, 0.55, 0.48), vec3(0.46, 0.52, 0.36), patch);
+    own = own.mul(mix(vec3(1), soil, foot.mul(patch.mul(0.25).add(0.45)).mul(scanned).mul(0.4)));
+    // What glows shines by itself: the sun on top of it would bleach it pink
+    own = own.mul(mix(float(1), float(0.3), ember));
+    m.emissiveNode = tint.mul(vec3(0.95, 0.62, 0.2)).mul(ember).add(vec3(0.05, 0.04, 0.02).mul(glass));
+  }
+  m.colorNode = own;
   if (lib.detailed) {
     const t = texture(lib.normal, uv).depth(layer).rgb.mul(2).sub(1).mul(NORMAL_STRENGTH);
     // Add the map's sideways lean to the face's own normal, in the plane the texture lies in.
     const lean = select(alongX, vec3(0, t.y, t.x), select(alongY, vec3(t.x, 0, t.y), vec3(t.x, t.y, 0)));
     m.normalNode = transformNormalToView(normalLocal.add(lean.mul(scanned)).normalize());
     const orm = texture(lib.orm, uv).depth(layer).rgb;
-    m.roughnessNode = mix(float(0.85), orm.y, scanned);
+    m.roughnessNode = mix(mix(float(0.85), float(0.12), glass), orm.y, scanned);
     // Half the scan's occlusion: at full strength every shaded wall went black.
     m.aoNode = mix(float(1), orm.x, scanned.mul(AO_STRENGTH));
   } else {

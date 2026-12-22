@@ -5,6 +5,22 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-22 · Rozwiązania budynków przeniesione z Medieval village
+
+- **Okna z boku i z tyłu domów** (`houseWindows.ts`): modele miały je tylko od frontu, więc ulica widziana od tyłu była rzędem
+  ślepych ścian. Każde ma słupki, parapet, nadproże i okiennice; w części pali się świeca. Domy 1–3 obu wyglądów, 4–5 biorą z 3.
+- **Żar i szyby** (`surfaces.ts`, warstwy −2 i −3): palenisko, piec i zapalone okno świecą same, szkło ma połysk.
+- **Każdy budynek trochę inny:** odcień według miejsca, stopa ścian ściemniona ziemią i mchem, dom do 5% szerszy, wyższy lub głębszy.
+- **Pożar po uszkodzeniach** (`TownView.burning`, `smokeView.ts`): poniżej połowy wytrzymałości ciemny dym, im gorzej, tym gęstszy,
+  u dołu podświetlony ogniem; także na twierdzy. Najwyżej 24 naraz, w tym samym wywołaniu co dym z kominów.
+- Kłęby liczą fazę z miejsca komina, nie z numeru: gdy sąsiad gasi ogień, pozostałe kolumny już nie przeskakują.
+- **Stary błąd:** żołnierze na Wysokiej (WebGPU) nie podawali poprzedniego położenia, więc wygładzanie czasowe (TRAA) odrzucało ich
+  historię (`armyView.ts`, `positionPrevious`).
+- **Koszt** (bitwa, środek pola, Wysoka na WebGPU, przed → po): 213 → 213 wywołań, 2,142 → 2,149 mln trójkątów, bez błędów. Bardzo niską
+  i Niską sprawdzono na zrzutach.
+- **Testy:** 179 z 182 przeszło; trzy przekroczyły limit 5 s (tak samo bez tych zmian), z limitem 30 s przechodzą.
+- Nie przeniesiono ruchomych rekwizytów na podwórkach: tutejsze modele mają już swoje, a przód zajmują fronty epok.
+
 ## 2026-12-22 · Kuźnia, odlewnia, myśliwy, rybak i kamieniołom: poziomy 2 i 3 inne z daleka
 
 - Kuźnia 3 była tym samym plikiem co 2 (model spoza zestawu): teraz ma piętro nad wiatą i podwójny komin (`tools/blender/smithy3.py`,

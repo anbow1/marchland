@@ -20,7 +20,7 @@ import { ContactShadows } from '../render/contactShadows.ts';
 import { buildLand } from '../render/landView.ts';
 import { type GroundTiles, Markers } from '../render/markers.ts';
 import { PeopleView } from '../render/peopleView.ts';
-import { SmokeView } from '../render/smokeView.ts';
+import { MAX_FIRES, SmokeView } from '../render/smokeView.ts';
 import { WallView } from '../render/wallView.ts';
 import { VinesView } from '../render/vinesView.ts';
 import { CropsView } from '../render/cropsView.ts';
@@ -84,6 +84,8 @@ export class WorldView {
   private forest!: Forest;
   private points!: PointsView;
   private readonly smokeSources = new Float32Array(220 * 3);
+  /** The burning buildings: x, y, z and how badly, each. */
+  private readonly fires = new Float32Array(MAX_FIRES * 4);
   /** Where the buildings' flags fly this frame (TownView.flagSpots): x, y, z, side, size each. */
   private readonly flagSpots: number[] = [];
   private readonly works = new GroundWorks();
@@ -222,7 +224,7 @@ export class WorldView {
     this.walls.update(world, frameSeconds);
     this.forest.update(world.stand, world.timeS);
     this.points.update(world, world.timeS);
-    this.smoke.update(this.smokeSources, this.town.smokeSources(world, this.smokeSources), frameSeconds);
+    this.smoke.update(this.smokeSources, this.town.smokeSources(world, this.smokeSources), frameSeconds, this.fires, this.town.burning(world, this.fires));
     this.army.update(world, this.cull, this.shades);
     this.workers.update(world, this.cull, this.shades);
     this.animals.update(world, this.people.harnessed, this.people.harnessedCount, this.cull, this.shades);

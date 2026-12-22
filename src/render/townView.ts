@@ -4,7 +4,7 @@ import { Box3, BufferAttribute, BufferGeometry, Color, Mesh, Vector3, MeshBasicN
 import { SIDE_COUNT } from '../sim/layout.ts';
 import { CAMPAIGN, TOWN } from '../config.ts';
 import { fortressFrame, fortressPoint } from '../sim/fortress.ts';
-import type { Building } from '../sim/economy.ts';
+import { type Building, buildingMaxHp, keepRules } from '../sim/economy.ts';
 import { facingToEnemy, HAS_FORTRESS, heightAtM, SIDES, townX, townZ } from '../sim/terrain.ts';
 import { BUILDING_KINDS, type BuildingKind, COMPUTER, type Side } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
@@ -13,6 +13,7 @@ import { dot, mix, positionWorld, uniform, vec3 } from 'three/tsl';
 import { buildingGeometry, keepGeometry } from './buildingGeometry.ts';
 import { type PropModel, setCannonModel, setPigModel, surfacePaint } from './buildingParts.ts';
 import { MeshBuilder } from './meshBuilder.ts';
+import { houseWindows } from './houseWindows.ts';
 import { type SurfaceModel, surfaceModel } from './surfaceModel.ts';
 import { TEAM_HEX } from './palette.ts';
 import { freshUrl } from '../version.ts';
@@ -53,8 +54,18 @@ export function sizeOf(kind: BuildingKind, level: number): number {
   return kind === 'tower' || kind === 'farm' || kind === 'vineyard' ? 1 : (LEVEL_SIZE[level - 1] ?? 1);
 }
 
+/** Every house is up to 5% wider, higher or deeper than its neighbour, by where it stands: a street built by hand. */
+function varied(b: Building): readonly [number, number, number] {
+  if (b.kind !== 'house') return [1, 1, 1];
+  const n = Math.abs(Math.floor(b.x * 7) * 31 + Math.floor(b.z * 7) * 17);
+  return [0.95 + (n % 11) * 0.01, 0.96 + ((n >> 3) % 9) * 0.01, 0.95 + ((n >> 5) % 11) * 0.01];
+}
+
 /** How far behind the host's first rank the camp's ring stands (its middle), m. */
 const CAMP_BEHIND_M = 48;
+
+/** A building with less than this share of its strength left smokes and burns. */
+const BURNS_BELOW = 0.5;
 
 /** Beyond this distance from the camera a building is drawn from its thinned body (and back within it less the margin). */
 const FAR_FROM_M = 160;
@@ -133,8 +144,8 @@ export class TownView {
     private readonly scene: Scene,
     private readonly lib: SurfaceLibrary,
   ) {
-    this.material = surfaceMaterial(lib, 'building');
-    this.siteMaterial = surfaceMaterial(lib, 'building site');
+    this.material = surfaceMaterial(lib, 'building', true);
+    this.siteMaterial = surfaceMaterial(lib, 'building site', true);
     const cut = uniform(UNCUT).onObjectUpdate((frame) => (frame.object?.userData['cutY'] as number | undefined) ?? UNCUT);
     this.siteMaterial.maskNode = positionWorld.y.lessThan(cut);
     // A site not yet finished is drawn grey (its own colours washed out), so it reads as unbuilt at a glance;
@@ -142,7 +153,7 @@ export class TownView {
     const own = this.siteMaterial.colorNode as Node<'vec3'>;
     const grey = dot(own, vec3(0.299, 0.587, 0.114)).mul(1.1);
     this.siteMaterial.colorNode = mix(own, vec3(grey), 0.85);
-    this.ruinMaterial = surfaceMaterial(lib, 'ruin');
+    this.ruinMaterial = surfaceMaterial(lib, 'ruin', true);
     this.ruinMaterial.maskNode = positionWorld.y.lessThan(cut);
     // Soot: the stone and timber darkened, blackest towards the broken tops.
     const ruinOwn = this.ruinMaterial.colorNode as Node<'vec3'>;
@@ -331,7 +342,7 @@ export class TownView {
         const second = level.endsWith('b');
         const n = Number.parseInt(level, 10);
         const era = n >= 4 ? n - 2 : 1;
-        for (const side of SIDES) this.models.set(`${kind}:${level}:${side}`, surfaceModel(gltf.scene, this.lib, TEAM_HEX[side], era));
+        for (const side of SIDES) this.models.set(`${kind}:${level}:${side}`, this.withWindows(surfaceModel(gltf.scene, this.lib, TEAM_HEX[side], era), kind, level));
         if (n === 3) this.scenes.set(second ? `${kind}b` : kind, gltf.scene);
         if (entry.far) {
           const far = await load(entry.far);
@@ -389,6 +400,16 @@ export class TownView {
     return this.modelOfLater(kind, level, side, false);
   }
 
+  /** A house gets its side and back windows (houseWindows.ts); anything else stays as it is. */
+  private withWindows(model: SurfaceModel, kind: BuildingKind, look: string): SurfaceModel {
+    const windows = kind === 'house' ? houseWindows(look, this.lib) : null;
+    const body = windows ? mergeGeometries([model.body, windows]) : null;
+    if (!body) return model;
+    body.computeBoundingBox();
+    body.computeBoundingSphere();
+    return { ...model, body };
+  }
+
   /** Levels 4 and 5: the level-3 model (of the first or second look) in the age's surfaces, with the age's front. */
   private modelOfLater(kind: BuildingKind, level: number, side: Side, second: boolean): SurfaceModel | undefined {
     if (level <= 3) return undefined;
@@ -397,7 +418,8 @@ export class TownView {
     if (known) return known;
     const scene = this.scenes.get(second ? `${kind}b` : kind) ?? this.scenes.get(kind);
     if (!scene) return undefined;
-    let dressed = surfaceModel(scene, this.lib, TEAM_HEX[side], level - 2);
+    const look = second && this.scenes.has(`${kind}b`) ? '3b' : '3';
+    let dressed = this.withWindows(surfaceModel(scene, this.lib, TEAM_HEX[side], level - 2), kind, look);
     const frontScene = this.fronts.get(`${kind}:${level}`);
     if (frontScene) {
       // The building and its age's front in one geometry; the front's turning part (a flywheel) if it has one.
@@ -483,10 +505,6 @@ export class TownView {
   }
 
   /**
-   * Writes x, y, z of every point smoke rises from now into `out`; returns how many. A house smokes
-   * while people live in it; a workshop while someone works there; the smelter's clamp always.
-   */
-  /**
    * Where the sides' flags fly: on the highest point of each standing keep and finished watchtower, as drawn now.
    * Writes x, y, z, side, size per flag to `out` (a keep's flag is larger than a tower's); returns how many.
    */
@@ -516,6 +534,33 @@ export class TownView {
     out.push(this.spot.x, this.spot.y, this.spot.z, side, size);
   }
 
+  /**
+   * Writes x, y, z and how badly it burns (0–1) of every building with less than half its strength left, and of a
+   * battered keep, into `out`; returns how many. An attacker sees which house is about to fall.
+   */
+  burning(world: World, out: Float32Array): number {
+    let n = 0;
+    const capacity = out.length / 4;
+    const add = (x: number, y: number, z: number, left: number): void => {
+      if (left <= 0 || left >= BURNS_BELOW || n >= capacity) return;
+      out.set([x, y, z, Math.min(1, (BURNS_BELOW - left) / 0.4)], n++ * 4);
+    };
+    for (const town of world.towns) {
+      const keep = this.keeps[town.side] as Mesh;
+      if (keep.visible) add(keep.position.x, keep.position.y + 6, keep.position.z, town.keepHp / keepRules(town).hp);
+      town.plots.forEach((b, slot) => {
+        if (!b || b.ruin || b.constructionLeftS > 0) return;
+        const mesh = (this.slots[town.side] as Mesh[])[slot] as Mesh;
+        add(b.x, mesh.position.y + (mesh.userData['height'] as number) * 0.6, b.z, b.hp / buildingMaxHp(b.kind, b.level));
+      });
+    }
+    return n;
+  }
+
+  /**
+   * Writes x, y, z of every point smoke rises from now into `out`; returns how many. A house smokes
+   * while people live in it; a workshop while someone works there; the smelter's clamp always.
+   */
   smokeSources(world: World, out: Float32Array): number {
     let n = 0;
     const capacity = out.length / 3;
@@ -528,13 +573,14 @@ export class TownView {
         if (!busy) continue;
         const y = groundUnder(b.x, b.z, b.yawRad)[1];
         const size = sizeOf(b.kind, b.level);
+        const [wide, high, deep] = varied(b);
         const cos = Math.cos(b.yawRad) * size;
         const sin = Math.sin(b.yawRad) * size;
         for (const point of model.smoke) {
           if (n >= capacity) return n;
-          out[n * 3] = b.x + point.x * cos + point.z * sin;
-          out[n * 3 + 1] = y + point.y * size;
-          out[n * 3 + 2] = b.z - point.x * sin + point.z * cos;
+          out[n * 3] = b.x + point.x * wide * cos + point.z * deep * sin;
+          out[n * 3 + 1] = y + point.y * size * high;
+          out[n * 3 + 2] = b.z - point.x * wide * sin + point.z * deep * cos;
           n++;
         }
       }
@@ -599,15 +645,16 @@ export class TownView {
             // Each level a size up as well as its own model: a small first building, a grander last one (the
             // footprint stays within the plot). Its sails and scaffold, its children, grow with it.
             const grow = sizeOf(b.kind, b.level);
-            mesh.scale.setScalar(grow);
-            mesh.userData['height'] = (mesh.userData['height'] as number) * grow;
+            const [wide, high01, deep] = varied(b);
+            mesh.scale.set(grow * wide, grow * high01, grow * deep);
+            mesh.userData['height'] = (mesh.userData['height'] as number) * grow * high01;
             const plinth = (this.plinths[side] as Mesh[])[slot] as Mesh;
             plinth.visible = high - low > 0.4;
             plinth.position.set(b.x, high + 0.02, b.z);
             plinth.rotation.y = b.yawRad;
             // A watchtower stands on a narrower footing than a house.
-            const wide = b.kind === 'tower' ? 0.62 : 1;
-            plinth.scale.set(wide, high - low + 0.4, wide);
+            const narrow = b.kind === 'tower' ? 0.62 : 1;
+            plinth.scale.set(narrow, high - low + 0.4, narrow);
             const part = this.modelOf(b.kind, b.level, side, secondLook(b))?.parts[0];
             if (part) {
               mover.geometry = part.geometry;

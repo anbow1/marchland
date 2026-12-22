@@ -1,7 +1,7 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BufferAttribute, type BufferGeometry, Color, type Material, type Mesh, type Object3D, Vector3 } from 'three/webgpu';
 import { surfacePaint } from './buildingParts.ts';
-import { SURFACES, type SurfaceId, type SurfaceLibrary } from './surfaces.ts';
+import { EMBER_LAYER, GLASS_LAYER, SURFACES, type SurfaceId, type SurfaceLibrary } from './surfaces.ts';
 
 // Models made in Blender for the game's own scans (tools/blender/, blueprint/BLENDER.md, materials way 1):
 // they carry no textures, only materials named after the game's surfaces ('plaster', 'beam#d8cfc6'
@@ -41,7 +41,8 @@ function paintOf(material: Material, lib: SurfaceLibrary, teamHex: number, era =
     const paint = surfacePaint(lib, name as SurfaceId, tintHex ?? 0xffffff);
     return { layer: paint.layer, repeatsPerM: 1 / paint.sizeM, tint: new Color(paint.tintHex) };
   }
-  return { layer: -1, repeatsPerM: 1, tint: new Color(tintHex ?? PLAIN_DEFAULT) };
+  const layer = name === 'ember' ? EMBER_LAYER : name === 'glass' ? GLASS_LAYER : -1;
+  return { layer, repeatsPerM: 1, tint: new Color(tintHex ?? PLAIN_DEFAULT) };
 }
 
 function partOf(o: Object3D): MovingPart | null {
