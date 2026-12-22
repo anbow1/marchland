@@ -120,19 +120,23 @@ function watchPrograms(): void {
   const shaderSource = P.shaderSource;
   const attachShader = P.attachShader;
   const getProgramParameter = P.getProgramParameter;
+  // After a lost context createShader and createProgram give null, which a WeakMap will not take: the report
+  // itself threw then, in the middle of three's own handling of the loss.
   P.shaderSource = function (shader: WebGLShader, source: string): void {
-    sources.set(shader, source);
+    if (shader) sources.set(shader, source);
     shaderSource.call(this, shader, source);
   };
   P.attachShader = function (program: WebGLProgram, shader: WebGLShader): void {
-    const list = attached.get(program) ?? [];
-    list.push(sources.get(shader) ?? '');
-    attached.set(program, list);
+    if (program && shader) {
+      const list = attached.get(program) ?? [];
+      list.push(sources.get(shader) ?? '');
+      attached.set(program, list);
+    }
     attachShader.call(this, program, shader);
   };
   P.getProgramParameter = function (program: WebGLProgram, name: GLenum): unknown {
     const value: unknown = getProgramParameter.call(this, program, name);
-    if (name === this.LINK_STATUS && value === false && !reported.has(program)) {
+    if (name === this.LINK_STATUS && value === false && program && !this.isContextLost() && !reported.has(program)) {
       reported.add(program);
       try {
         const [vert = '', frag = ''] = [...(attached.get(program) ?? [])].sort((a, b) => Number(/gl_Position/.test(b)) - Number(/gl_Position/.test(a)));

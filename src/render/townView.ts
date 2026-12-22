@@ -1,4 +1,5 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { type YardSpot, yardSpots } from './yardSpots.ts';
 import { Box3, BufferAttribute, BufferGeometry, Color, Mesh, Vector3, MeshBasicNodeMaterial, type MeshStandardNodeMaterial, type Node, type Object3D, type Scene } from 'three/webgpu';
 import { SIDE_COUNT } from '../sim/layout.ts';
 import { CAMPAIGN, TOWN } from '../config.ts';
@@ -47,6 +48,11 @@ const KEEP_SCALE = [0.8, 0.9, 1];
 /** A building's size at levels 1…5 (fields and towers keep theirs: their land and their reach are fixed). */
 const LEVEL_SIZE = [0.88, 0.95, 1, 1.05, 1.1];
 
+/** How much larger a building is drawn than its model at its level; whatever stands about it by the model's own places (animals in the pen, smoke over the chimney) goes by the same share. */
+export function sizeOf(kind: BuildingKind, level: number): number {
+  return kind === 'tower' || kind === 'farm' || kind === 'vineyard' ? 1 : (LEVEL_SIZE[level - 1] ?? 1);
+}
+
 /** How far behind the host's first rank the camp's ring stands (its middle), m. */
 const CAMP_BEHIND_M = 48;
 
@@ -59,6 +65,9 @@ export function campCentre(campX: number, campZ: number): [number, number] {
   const f = facingToEnemy(COMPUTER);
   return [campX - Math.sin(f) * CAMP_BEHIND_M, campZ - Math.cos(f) * CAMP_BEHIND_M];
 }
+
+/** At most so many pieces of goods lie before a building (a full yard). */
+const YARD_MAX_PIECES = 6;
 
 /** Every other building of a kind (by where it stands, so it keeps its look) wears the kind's second look, if any. */
 function secondLook(b: Building): boolean {
@@ -89,6 +98,8 @@ export class TownView {
   private readonly farScenes = new Map<string, Object3D>();
   /** Where the camera stands (set each frame by the world view): buildings beyond FAR_FROM_M of it are drawn thinned. */
   private readonly viewer = new Vector3();
+  /** The free places for goods, by the building's geometry (worked out once for each). */
+  private readonly spots = new WeakMap<BufferGeometry, readonly YardSpot[]>();
   /** The later ages' fronts (levels 4 and 5: machines and street furniture before the door), by kind and level. */
   private readonly fronts = new Map<string, Object3D>();
   /** The level-3 models as loaded, to dress them for the later ages (levels 4 and 5) when first needed. */
@@ -402,6 +413,17 @@ export class TownView {
     return dressed;
   }
 
+  /** Where goods can lie before a building, clear of what its model has in the yard (in the model's own metres). */
+  goodsSpots(b: Building, side: Side): readonly YardSpot[] {
+    const geometry = this.geometry(b.kind, b.level, side, secondLook(b));
+    let spots = this.spots.get(geometry);
+    if (!spots) {
+      spots = yardSpots(geometry, YARD_MAX_PIECES);
+      this.spots.set(geometry, spots);
+    }
+    return spots;
+  }
+
   private geometry(kind: BuildingKind, level: number, side: Side, second = false): BufferGeometry {
     const key = `${kind}:${level}:${side}`;
     const model = this.modelOf(kind, level, side, second);
@@ -500,17 +522,18 @@ export class TownView {
     for (const town of world.towns) {
       for (const b of town.plots) {
         if (!b || b.constructionLeftS > 0) continue;
-        const model = this.modelOf(b.kind, b.level, town.side);
+        const model = this.modelOf(b.kind, b.level, town.side, secondLook(b));
         if (!model || model.smoke.length === 0) continue;
         const busy = b.kind === 'house' ? b.residents > 0 : b.workRate > 0 || b.kind === 'smelter';
         if (!busy) continue;
         const y = groundUnder(b.x, b.z, b.yawRad)[1];
-        const cos = Math.cos(b.yawRad);
-        const sin = Math.sin(b.yawRad);
+        const size = sizeOf(b.kind, b.level);
+        const cos = Math.cos(b.yawRad) * size;
+        const sin = Math.sin(b.yawRad) * size;
         for (const point of model.smoke) {
           if (n >= capacity) return n;
           out[n * 3] = b.x + point.x * cos + point.z * sin;
-          out[n * 3 + 1] = y + point.y;
+          out[n * 3 + 1] = y + point.y * size;
           out[n * 3 + 2] = b.z - point.x * sin + point.z * cos;
           n++;
         }
@@ -575,7 +598,7 @@ export class TownView {
             mesh.rotation.y = b.yawRad;
             // Each level a size up as well as its own model: a small first building, a grander last one (the
             // footprint stays within the plot). Its sails and scaffold, its children, grow with it.
-            const grow = b.kind === 'tower' || b.kind === 'farm' || b.kind === 'vineyard' ? 1 : (LEVEL_SIZE[b.level - 1] ?? 1);
+            const grow = sizeOf(b.kind, b.level);
             mesh.scale.setScalar(grow);
             mesh.userData['height'] = (mesh.userData['height'] as number) * grow;
             const plinth = (this.plinths[side] as Mesh[])[slot] as Mesh;

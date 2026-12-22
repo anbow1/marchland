@@ -184,6 +184,13 @@ interface Strings {
   gunOrders: string;
   closeNote: string;
   gfxProblem: string;
+  gfxLostReload: string;
+  gfxLostLoading: string;
+  gfxLostStop: string;
+  gfxLostGone: string;
+  tryAgain: string;
+  tryVeryLow: string;
+  startFailed: string;
   lastErrors: string;
   lastErrorsAbout: string;
   copyText: string;
@@ -632,6 +639,13 @@ const pl: Strings = {
   lastErrorsAbout: 'Tak zakończyło się poprzednie uruchomienie. Skopiuj tekst i wklej go w wiadomości: to pomoże naprawić błąd.',
   copyText: 'Kopiuj',
   copied: 'Skopiowano',
+  gfxLostReload: 'Urządzenie zabrało grze grafikę. Gra jest zapisana i zaraz wróci…',
+  gfxLostLoading: 'Zabrakło pamięci na grafikę podczas wczytywania. Zamknij inne karty i aplikacje albo włącz lżejszą grafikę.',
+  gfxLostStop: 'Urządzenie kilka razy z rzędu zabrało grze grafikę. Gra jest zapisana. Zamknij inne karty i aplikacje, potem wczytaj ją ponownie.',
+  gfxLostGone: 'Urządzenie zabrało grze grafikę, a przeglądarka nie przyjęła zapisu tej chwili. Twój wcześniejszy zapis jest nienaruszony.',
+  tryAgain: 'Wczytaj ponownie',
+  tryVeryLow: 'Uruchom na grafice „Bardzo niska”',
+  startFailed: 'Gra nie wystartowała:',
   gfxProblem: 'Grafika nie ruszyła na tym urządzeniu. Zrób zrzut tego okna i wyślij go: to pomoże naprawić błąd.',
   listTip: 'Kliknij: pokaż następny budynek tego rodzaju i otwórz jego panel.',
   underConstructionShort: 'w budowie',
@@ -1134,6 +1148,13 @@ const en: Strings = {
   lastErrorsAbout: 'This is how the last run ended. Copy the text and paste it into a message: it helps fix the fault.',
   copyText: 'Copy',
   copied: 'Copied',
+  gfxLostReload: 'The device took the graphics away. The game is kept and will be back in a moment…',
+  gfxLostLoading: 'There was not enough memory for the graphics while loading. Close other tabs and apps, or choose lighter graphics.',
+  gfxLostStop: 'The device took the graphics away several times in a row. The game is kept. Close other tabs and apps, then load it again.',
+  gfxLostGone: 'The device took the graphics away and the browser would not keep this moment. Your earlier save is untouched.',
+  tryAgain: 'Load again',
+  tryVeryLow: 'Start on Minimal graphics',
+  startFailed: 'The game failed to start:',
   gfxProblem: 'The graphics did not start on this device. Take a screenshot of this box and send it: it helps fix the fault.',
   listTip: 'Click: go to the next building of this kind and open its panel.',
   underConstructionShort: 'building',

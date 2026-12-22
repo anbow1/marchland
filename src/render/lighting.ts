@@ -1,5 +1,6 @@
-import { cameraPosition, float, fog, max, mix, normalize, positionWorld, pow, uniform } from 'three/tsl';
+import { cameraPosition, float, fog, max, mix, normalize, positionWorld, pow, renderGroup, uniform } from 'three/tsl';
 import { BackSide, CircleGeometry, Color, DirectionalLight, Mesh, MeshBasicNodeMaterial, type Node, type PerspectiveCamera, PMREMGenerator, Scene, SphereGeometry, Vector3, type WebGPURenderer } from 'three/webgpu';
+import { Clouds, shadowBias, sunHaze } from './atmosphere.ts';
 import type { Quality } from './stage.ts';
 
 // Sun, sky, haze and the environment probe in physical units (rules §2.2–2.3,
@@ -51,20 +52,32 @@ export function exposureFor(ev100: number): number {
 /** Mean reflectance of grassland for the ground half of the probe. */
 const GROUND_ALBEDO: readonly [number, number, number] = [0.16, 0.18, 0.09];
 const SUN_DISTANCE_M = 400;
+/** The depth the shadow map covers, from the sun's side (m). */
+const SHADOW_NEAR_M = 1;
+const SHADOW_FAR_M = SUN_DISTANCE_M * 2;
+/** The sky is drawn after the land (opaque things go by this order): only the pixels it shows in are worked out. */
+const SKY_ORDER = 1000;
 
 /** The camera sees the preset's full haze up to this height above what it looks at; higher, proportionally less. */
 const HAZE_FULL_BELOW_M = 90;
 
 export class Lighting {
-  private readonly hazeShare = uniform(1);
+  // All in the render group, written once a picture. As an object's own they went stale: three refreshes the uniforms of
+  // a mesh only when the mesh itself changes, so woods nobody had touched kept the haze of the camera's first place and
+  // turned grey seen from high up.
+  private readonly hazeShare = uniform(1).setGroup(renderGroup);
   readonly sun = new DirectionalLight(0xffffff, 1);
   readonly sunDir = new Vector3();
   readonly exposure: number;
   // Sky radiances as plain vectors (linear RGB, pre-exposed).
-  private readonly zenith = uniform(new Vector3());
-  private readonly horizon = uniform(new Vector3());
-  private readonly sunDirU = uniform(new Vector3());
-  private readonly sunGlow = uniform(new Vector3());
+  private readonly zenith = uniform(new Vector3()).setGroup(renderGroup);
+  private readonly horizon = uniform(new Vector3()).setGroup(renderGroup);
+  private readonly sunDirU = uniform(new Vector3()).setGroup(renderGroup);
+  private readonly sunGlow = uniform(new Vector3()).setGroup(renderGroup);
+  private readonly sunLight = uniform(new Vector3()).setGroup(renderGroup);
+  private readonly cloudLit = uniform(new Vector3()).setGroup(renderGroup);
+  private readonly cloudDark = uniform(new Vector3()).setGroup(renderGroup);
+  private readonly clouds: Clouds;
   private readonly dome: Mesh;
   private readonly probeScene = new Scene();
   private readonly pmrem: PMREMGenerator;
@@ -95,23 +108,30 @@ export class Lighting {
     this.sun.castShadow = quality !== 'minimal';
     const px = quality === 'high' ? 2048 : 1024;
     this.sun.shadow.mapSize.set(px, px);
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.06;
-    this.sun.shadow.camera.near = 1;
-    this.sun.shadow.camera.far = SUN_DISTANCE_M * 2;
+    this.sun.shadow.camera.near = SHADOW_NEAR_M;
+    this.sun.shadow.camera.far = SHADOW_FAR_M;
+    // The sun as it comes through the clouds. A light's colour node takes the place of its colour and
+    // intensity, so both are in it.
+    this.clouds = new Clouds(this.sunDir);
+    this.sunLight.value.set(preset.sunTint[0], preset.sunTint[1], preset.sunTint[2]).multiplyScalar(this.sun.intensity);
+    (this.sun as DirectionalLight & { colorNode?: Node<'vec3'> }).colorNode = this.sunLight.mul(this.clouds.sunShare());
+    // A cloud's sunny side a little under white paper in this light, its base the grey of the overcast sky.
+    this.cloudLit.value.set(preset.sunTint[0], preset.sunTint[1] * 1.03, preset.sunTint[2] * 1.14).multiplyScalar(meanLuminance * 3.4);
+    this.cloudDark.value.set(0.8, 0.88, 1).multiplyScalar(meanLuminance * 1.35);
     scene.add(this.sun, this.sun.target);
 
-    this.dome = this.buildDome(5000);
+    this.dome = this.buildDome(5000, true);
     scene.add(this.dome);
     // Haze takes distant ground towards the horizon's colour: the same sky function, so they meet.
     const distanceM = positionWorld.sub(cameraPosition).length();
     // Looking down from high up, the eye is above most of the haze: it thins with the camera's height.
     const hazed = float(1).sub(distanceM.mul(-preset.hazePerM).mul(this.hazeShare).exp());
-    scene.fogNode = fog(this.horizon, hazed);
+    const eyeRay = normalize(positionWorld.sub(cameraPosition));
+    scene.fogNode = fog(this.horizon.add(sunHaze(eyeRay, this.sunDirU, this.sunGlow)), hazed);
 
     // The probe: the same sky, and a ground disc lit by sun and sky (bounce light from below).
     this.pmrem = new PMREMGenerator(renderer);
-    const probeDome = this.buildDome(50);
+    const probeDome = this.buildDome(50, false);
     this.probeScene.add(probeDome);
     const groundLux = preset.sunIlluminanceLux * Math.sin(el) + preset.skyIlluminanceLux;
     const k = (groundLux / Math.PI) * this.exposure;
@@ -127,15 +147,18 @@ export class Lighting {
     const toHorizon = pow(float(1).sub(up), 3);
     const base = mix(this.zenith, this.horizon, toHorizon);
     const nearSun = max(direction.dot(this.sunDirU), 0);
-    return base.add(this.sunGlow.mul(pow(nearSun, 24).mul(0.25).add(pow(nearSun, 900).mul(40))));
+    return base.add(sunHaze(direction, this.sunDirU, this.sunGlow).mul(toHorizon)).add(this.sunGlow.mul(pow(nearSun, 24).mul(0.25).add(pow(nearSun, 900).mul(40))));
   }
 
-  private buildDome(radiusM: number): Mesh {
+  /** A ball of sky round the eye; `clouds` off for the probe, baked once while they drift. */
+  private buildDome(radiusM: number, clouds: boolean): Mesh {
     const mat = new MeshBasicNodeMaterial({ name: 'sky', side: BackSide, depthWrite: false, fog: false });
-    mat.colorNode = this.skyColour(normalize(positionWorld.sub(cameraPosition)));
+    const direction = normalize(positionWorld.sub(cameraPosition));
+    const clear = this.skyColour(direction);
+    mat.colorNode = clouds ? this.clouds.over(clear, direction, this.cloudLit, this.cloudDark) : clear;
     const dome = new Mesh(new SphereGeometry(radiusM, 32, 16), mat);
     dome.frustumCulled = false;
-    dome.renderOrder = -1;
+    dome.renderOrder = SKY_ORDER;
     return dome;
   }
 
@@ -152,15 +175,20 @@ export class Lighting {
    * Per frame: keeps the dome on the camera and fits the one shadow map to the ground the camera
    * sees. `focus` is the point on the ground the camera looks at, `viewRadiusM` how far the view
    * reaches from it. The radius moves in steps and the centre snaps to texels, so shadow edges do
-   * not crawl while panning.
+   * not crawl while panning. `timeS`: the picture's clock, for the clouds.
    */
-  update(camera: PerspectiveCamera, focusX: number, focusY: number, focusZ: number, viewRadiusM: number): void {
+  update(camera: PerspectiveCamera, focusX: number, focusY: number, focusZ: number, viewRadiusM: number, timeS = 0): void {
+    this.clouds.update(timeS);
     this.dome.position.copy(camera.position);
     this.hazeShare.value = Math.min(1, Math.max(0.12, HAZE_FULL_BELOW_M / Math.max(1, camera.position.y - focusY)));
     // Half-octave steps between 30 m and 420 m (the whole map from the highest camera).
     const radius = 2 ** (Math.ceil(Math.log2(Math.min(420, Math.max(30, viewRadiusM))) * 2) / 2);
     const cam = this.sun.shadow.camera;
+    const texelM = (2 * radius) / this.sun.shadow.mapSize.x;
     if (radius !== this.shadowRadiusM) {
+      const { bias, normalBias } = shadowBias(texelM, SHADOW_FAR_M - SHADOW_NEAR_M);
+      this.sun.shadow.bias = bias;
+      this.sun.shadow.normalBias = normalBias;
       this.shadowRadiusM = radius;
       cam.left = -radius;
       cam.right = radius;
@@ -168,7 +196,6 @@ export class Lighting {
       cam.bottom = -radius;
       cam.updateProjectionMatrix();
     }
-    const texelM = (2 * radius) / this.sun.shadow.mapSize.x;
     this.centre.set(Math.round(focusX / texelM) * texelM, focusY, Math.round(focusZ / texelM) * texelM);
     this.sun.target.position.copy(this.centre);
     this.sun.position.copy(this.centre).addScaledVector(this.sunDir, SUN_DISTANCE_M);

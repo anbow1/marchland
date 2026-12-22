@@ -58,7 +58,8 @@ const STEEP_FULL = 0.7;
 const SEASON_TINT: Partial<Record<SurfaceId, readonly [number, number, number]>> = {
   // The drone photograph is of lush grass under a grey sky; a touch warmer for an afternoon sun.
   // Sunlit summer meadow: lighter and warmer than the photograph's overcast green.
-  pasture: [1.2, 1.28, 0.7],
+  // Kept well short of a golf course: a touch more red and blue than the eye first asks for.
+  pasture: [1.32, 1.27, 0.86],
   // The litter scan is near black under a strategy camera's exposure.
   forest_floor: [0.6, 0.7, 0.46],
   // Grey rock reads as snow from above unless it is darkened and greened by lichen.
@@ -246,9 +247,18 @@ export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false)
   /** How much the fine scans still add on top of the aerial photograph: all of it near, a little far away. */
   const detailShare = float(1).sub(smoothstep(DETAIL_NEAR_M, DETAIL_FAR_M, distanceM)).mul(0.6).add(0.4);
   const luminance = vec3(0.2126, 0.7152, 0.0722);
+  /** Very low: one grain, the meadow scan's light and shade, for every grass (two reads, of which one of a tiny mip): without it the ground up close was a blur. */
+  const cheapGrain = cheap
+    ? vec3(
+        texture(lib.colour, uvOf('meadow', 1))
+          .depth(int(layerOf('meadow')))
+          .rgb.dot(luminance)
+          .div(max(texture(lib.colour, uvOf('meadow', 1)).depth(int(layerOf('meadow'))).level(float(FLAT_MIP)).rgb.dot(luminance), float(0.02))),
+      ).clamp(0.45, 1.8)
+    : vec3(1);
   /** A fine scan as a ratio round 1 (the scan over its own average): blades and clumps, not a colour of its own. */
   const detailOf = (id: SurfaceId): Node<'vec3'> => {
-    if (cheap) return vec3(1);
+    if (cheap) return cheapGrain;
     const near = untiled(id, 1, 0);
     const mean = texture(lib.colour, uvOf(id, 1)).depth(int(layerOf(id))).level(float(FLAT_MIP)).rgb;
     const bright = near.dot(luminance).div(max(mean.dot(luminance), float(0.02)));

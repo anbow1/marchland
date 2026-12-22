@@ -44,23 +44,23 @@ export class GrassView {
       },
       {
         tileM: 4,
-        // Dense close to the camera (RING_KEEP thins the outer rings): on High 900 a 4 m tile near, about 270 and 110
-        // further; on Low the near ring as before (220) and the outer ones thinner, for tablets.
-        bladesPerTile: high ? 900 : 220,
+        // Dense close to the camera (RING_KEEP thins the outer rings): on High 1200 a 4 m tile near, about 360 and 145
+        // further; on Low 340 near and the outer ones thinner, for tablets.
+        bladesPerTile: high ? 1200 : 340,
         radiusM: high ? 52 : 34,
         wind: wind.add(vec2(0, 0)),
         time: this.time,
         // Seen from a strategy camera tens of metres up: fewer, broader, leaning blades read as tufts of
         // grass rather than a fine carpet (the Tanks settings, a little stronger again).
-        widthScale: 3.0,
+        widthScale: 2.4,
         heightScale: 0.9,
         leanScale: 2.0,
         rootShade: 0.88,
         // Linear albedo near the meadow the ground shader paints (its photograph's greens).
         colours: {
-          meadow: [0.15, 0.29, 0.04],
-          beach: [0.27, 0.29, 0.08],
-          sedge: [0.09, 0.19, 0.05],
+          meadow: [0.17, 0.27, 0.06],
+          beach: [0.27, 0.28, 0.1],
+          sedge: [0.1, 0.18, 0.06],
           dry: [0.26, 0.25, 0.08],
         },
         matte: true,

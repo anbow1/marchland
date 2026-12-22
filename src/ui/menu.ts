@@ -190,6 +190,19 @@ export class Menu {
     this.show(`<h1>${T.title}</h1><p class="sub">${T.loading}…</p><div class="progress"><i style="width:${Math.round(share * 100)}%"></i></div>`);
   }
 
+  /** A few words over the picture with buttons, each doing its own thing (none: just the words). */
+  message(text: string, buttons: readonly { label: string; click: () => void }[]): void {
+    const sheet = this.show('<p class="notice"></p>');
+    (sheet.querySelector('.notice') as HTMLElement).textContent = text;
+    buttons.forEach(({ label, click }, i) => {
+      const button = document.createElement('button');
+      button.textContent = label;
+      if (i === 0) button.className = 'primary';
+      button.addEventListener('click', click);
+      sheet.appendChild(button);
+    });
+  }
+
   pause(loadedSeconds: number, actions: PauseActions): void {
     const settings = { ...actions.settings };
     const sheet = this.show(

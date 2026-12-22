@@ -7,7 +7,7 @@ import { heightAtM, townX, townZ } from '../sim/terrain.ts';
 import { type BuildingKind, PLAYER } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 import { MeshBuilder } from './meshBuilder.ts';
-import { WIND_X, WIND_Z } from './smokeView.ts';
+import { WIND_X, WIND_Z } from './wind.ts';
 import { TEAM_HEX } from './palette.ts';
 
 // What the player reads the field by: a banner over every regiment, rings

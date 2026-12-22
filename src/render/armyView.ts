@@ -11,6 +11,10 @@ import { MeshBuilder } from './meshBuilder.ts';
 import { TEAM_HEX } from './palette.ts';
 import { type BodyModel, cavalryGeometryOnModels, type Saddle, engineGeometryOnModel, GUN_PROP, GUN_SCALE, type GunKind, type GunModel, gunCrewSpots, type HorseModel, type KitWeaponModel, setKitWeapons, soldierGeometry, soldierGeometryOnBody } from './soldierGeometry.ts';
 import { freshUrl } from '../version.ts';
+import { clusteredIndex } from './farGeometry.ts';
+import type { FigureShadows } from './figureShadows.ts';
+import { sendUsed } from './instancing.ts';
+import { ViewCull } from './viewCull.ts';
 
 // Every soldier on the field, one instanced mesh per kind of unit. The CPU
 // writes nine numbers per man (place, heading, stride, strike, fall, side);
@@ -46,17 +50,40 @@ const BOLT_SCALE: readonly number[] = [1, 0.7];
 /** A ball's size by look: a cannonball, a mortar's heavy ball. */
 const BALL_SCALE: readonly number[] = [0, 0, 0.55, 1, 0.12];
 
-interface KindMesh {
+/** One drawn list of men and what it holds for each of them. */
+interface FigureList {
   mesh: InstancedMesh;
   /** Per man: x, y, z and yaw. */
   place: InstancedBufferAttribute;
   /** Per man: stride phase, stride strength, strike angle, fall angle. */
   anim: InstancedBufferAttribute;
-  /** A modelled, skinned kind: each man's frame in its clips, and where the clips lie. */
-  skinned?: SkinnedKind;
   /** Per man: 0 or 1, which side he fights for. */
   side: InstancedBufferAttribute;
+  /** Per man of a skinned kind: his frame in its clips. */
+  frame: InstancedBufferAttribute | null;
 }
+
+interface KindMesh extends FigureList {
+  /** A modelled, skinned kind: where its clips lie. */
+  skinned?: SkinnedKind;
+  /** The same men seen from far off, on a figure of far fewer triangles (farGeometry.ts). */
+  far: FigureList | null;
+  /** The size of the far figure's cubes (m). */
+  farCellM: number;
+}
+
+/** The cubes a far figure's vertices are gathered in (m): a man's, a rider's; and how small on the screen (px) a cube is when the far figure takes over. */
+const FAR_CELL_M = 0.1;
+const FAR_CELL_MOUNTED_M = 0.14;
+const FAR_CELL_PX = 1.4;
+/** Figures simpler than this (triangles) are drawn as they are from any distance. */
+const FAR_WORTH_TRIANGLES = 1500;
+/** How far a man, a rider or a gun reaches from where he stands (m), for leaving out whoever is off screen. */
+const REACH_M = 3;
+/** The soft shade under a figure where there are no shadow maps: across and along (m). */
+export const SHADE_MAN = [0.75, 0.75] as const;
+export const SHADE_HORSE = [1.1, 2.5] as const;
+const SHADE_GUN = [1.7, 2.8] as const;
 
 /**
  * The soldiers' material. three r186 applies an instance's matrix before `positionNode` runs, so a
@@ -128,7 +155,6 @@ const RECOIL_S = 1.6;
 const HOLD_AFTER_SHOT = 0.3;
 
 interface SkinnedKind {
-  frame: InstancedBufferAttribute;
   fps: number;
   /** The strike: first frame and length (the first of `strikes`, which the men take by turns); the guard
    * (the first frame of the block); the block held up. */
@@ -151,6 +177,19 @@ interface SkinnedKind {
   reach: number;
   /** A horse's clips (a mounted kind): standing, walking, galloping, grazing at ease. */
   horse?: { idle: Clip; walk: Clip; trot: Clip | null; gallop: Clip; graze: Clip | null };
+}
+
+/** The soft shade of one of a regiment: a gun's, a rider's or a man's. */
+function shadeOf(def: { engine?: boolean; cavalry?: boolean }): readonly [number, number] {
+  return def.engine ? SHADE_GUN : def.cavalry ? SHADE_HORSE : SHADE_MAN;
+}
+
+/** A man on a tower's top: the blow (a bow's loose) as far as `strike` says, else at ease, each on his own time. */
+function garrisonFrame(sk: SkinnedKind, strike: number, timeS: number, man: number): number {
+  const blow = sk.strikes[0];
+  if (strike > 0 && blow) return blow.start + Math.min(blow.frames - 1, Math.floor((1 - strike) * blow.frames));
+  const ease = sk.idle;
+  return ease ? ease.start + (Math.floor((timeS + man * 1.3) * sk.fps) % ease.frames) : sk.guard;
 }
 
 /**
@@ -469,7 +508,7 @@ export class ArmyView {
       // The shader places the men: the mesh's own bounds mean nothing.
       mesh.frustumCulled = false;
       scene.add(mesh);
-      this.kinds.set(kind, { mesh, place, anim, side });
+      this.kinds.set(kind, { mesh, place, anim, side, frame: null, far: null, farCellM: FAR_CELL_M });
     }
     // An arrow: a 75 cm shaft along −Z with fletching.
     const b = new MeshBuilder();
@@ -500,6 +539,48 @@ export class ArmyView {
    * tools/blender/soldiers.py). Without the file they keep their figures from code, with a warning.
    */
   async loadBodies(base: string): Promise<number> {
+    const changed = await this.loadModels(base);
+    this.buildFar();
+    return changed;
+  }
+
+  /** A far figure for every kind whose near one is worth sparing: the same vertices, material and lists, fewer triangles. */
+  private buildFar(): void {
+    for (const [kind, k] of this.kinds) {
+      const near = k.mesh.geometry;
+      const corners = near.index?.count ?? near.getAttribute('position').count;
+      if (corners / 3 < FAR_WORTH_TRIANGLES) continue;
+      k.farCellM = MOUNTED.includes(kind) ? FAR_CELL_MOUNTED_M : FAR_CELL_M;
+      const geometry = new BufferGeometry();
+      const list = (size: number): InstancedBufferAttribute => {
+        const a = new InstancedBufferAttribute(new Float32Array(CAPACITY * size), size);
+        a.setUsage(DynamicDrawUsage);
+        return a;
+      };
+      const place = list(4);
+      const anim = list(4);
+      const side = list(1);
+      const frame = k.frame ? list(1) : null;
+      for (const [name, attribute] of Object.entries(near.attributes)) geometry.setAttribute(name, attribute);
+      geometry.setAttribute('aPlace', place);
+      geometry.setAttribute('aAnim', anim);
+      geometry.setAttribute('aSide', side);
+      if (frame) geometry.setAttribute('aFrame', frame);
+      geometry.setIndex(clusteredIndex(near, k.farCellM));
+      const mesh = new InstancedMesh(geometry, k.mesh.material, CAPACITY);
+      mesh.name = `${k.mesh.name} far`;
+      // Both keep identity matrices (the shader places the men): one buffer does for the two.
+      mesh.instanceMatrix = k.mesh.instanceMatrix;
+      mesh.count = 0;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      this.scene.add(mesh);
+      k.far = { mesh, place, anim, side, frame };
+    }
+  }
+
+  private async loadModels(base: string): Promise<number> {
     let body: BodyModel;
     try {
       const response = await fetch(freshUrl(base, 'soldiers/knight.json'));
@@ -735,7 +816,7 @@ export class ArmyView {
    * Each limbered gun's team ahead of its trail, a pair abreast and the next pair before them, walking in
    * step with the gun (the horse guns at the gallop); standing while they are put to or taken off.
    */
-  private writeTeams(world: World): void {
+  private writeTeams(world: World, cull: ViewCull, shades: FigureShadows | null): void {
     const team = this.team;
     if (!team) return;
     const p = team.place.array as Float32Array;
@@ -766,16 +847,22 @@ export class ArmyView {
           const lx = s.x + dx * along;
           const lz = s.z + dz * along;
           lp.set(lx, heightAtM(lx, lz), lz);
-          lq.setFromAxisAngle(up, s.headingRad + Math.PI);
-          limber.setMatrixAt(limbers++, lm.compose(lp, lq, one));
+          if (cull.sees(lx, lp.y, lz, REACH_M)) {
+            lq.setFromAxisAngle(up, s.headingRad + Math.PI);
+            limber.setMatrixAt(limbers++, lm.compose(lp, lq, one));
+            shades?.add(lx, lz, s.headingRad, ...SHADE_GUN);
+          }
         }
         for (let h = 0; h < horses && n < TEAM_CAPACITY; h++) {
           const along = ahead + Math.floor(h / 2) * TEAM_PAIR_M;
           const across = h % 2 === 0 ? TEAM_ABREAST_M : -TEAM_ABREAST_M;
           const x = s.x + dx * along + dz * across;
           const z = s.z + dz * along - dx * across;
+          const y = heightAtM(x, z);
+          if (!cull.sees(x, y, z, REACH_M)) continue;
+          shades?.add(x, z, s.headingRad, ...SHADE_HORSE);
           p[n * 4] = x;
-          p[n * 4 + 1] = heightAtM(x, z);
+          p[n * 4 + 1] = y;
           p[n * 4 + 2] = z;
           // As every model, it looks along −Z: turned by heading + π, the way the gun goes.
           p[n * 4 + 3] = s.headingRad + Math.PI;
@@ -795,18 +882,16 @@ export class ArmyView {
       limber.count = limbers;
       limber.instanceMatrix.needsUpdate = true;
     }
-    team.place.needsUpdate = true;
-    team.frame.needsUpdate = true;
-    team.side.needsUpdate = true;
+    sendUsed(n, team.place, team.frame, team.side);
   }
 
   /** Each living gun's crew about it, each crew model drawing the guns that are its own. */
-  private writeCrews(world: World): void {
-    for (const [file, crew] of this.crews) this.writeCrew(world, crew, (kind) => (this.crews.has(CREW_FILES[kind]) ? CREW_FILES[kind] : CREW_FILES.cannon) === file);
+  private writeCrews(world: World, cull: ViewCull, shades: FigureShadows | null): void {
+    for (const [file, crew] of this.crews) this.writeCrew(world, cull, shades, crew, (kind) => (this.crews.has(CREW_FILES[kind]) ? CREW_FILES[kind] : CREW_FILES.cannon) === file);
   }
 
   /** One crew model's men about their guns: walking beside a gun on the march, loading after a shot, else at ease. */
-  private writeCrew(world: World, crew: NonNullable<ArmyView['crew']>, own: (kind: GunKind) => boolean): void {
+  private writeCrew(world: World, cull: ViewCull, shades: FigureShadows | null, crew: NonNullable<ArmyView['crew']>, own: (kind: GunKind) => boolean): void {
     const p = crew.place.array as Float32Array;
     const f = crew.frame.array as Float32Array;
     const sides = crew.side.array as Float32Array;
@@ -830,8 +915,11 @@ export class ArmyView {
           const [x, z, turn] = spots[k] as [number, number, number];
           const wx = s.x + x * c + z * sn;
           const wz = s.z + z * c - x * sn;
+          const wy = heightAtM(wx, wz);
+          if (!cull.sees(wx, wy, wz, REACH_M)) continue;
+          shades?.add(wx, wz, w + turn, ...SHADE_MAN);
           p[n * 4] = wx;
-          p[n * 4 + 1] = heightAtM(wx, wz);
+          p[n * 4 + 1] = wy;
           p[n * 4 + 2] = wz;
           p[n * 4 + 3] = w + turn;
           sides[n] = r.side;
@@ -850,9 +938,7 @@ export class ArmyView {
       }
     }
     crew.mesh.count = n;
-    crew.place.needsUpdate = true;
-    crew.frame.needsUpdate = true;
-    crew.side.needsUpdate = true;
+    sendUsed(n, crew.place, crew.frame, crew.side);
   }
 
   /** A mounted kind on the skinned horse: the horse on its own bones, the rider with his kit and the saddle
@@ -923,8 +1009,8 @@ export class ArmyView {
     k.mesh.geometry = g;
     k.mesh.material = skinnedMaterial(boneTexture(withRider(horse, walk, gallop, named('trot'))), true);
     old.dispose();
+    k.frame = frame;
     k.skinned = {
-      frame,
       fps: idle.fps,
       strikeStart: idle.start,
       strikeFrames: 1,
@@ -1006,8 +1092,8 @@ export class ArmyView {
     k.mesh.geometry = g;
     k.mesh.material = skinnedMaterial(bones);
     old.dispose();
+    k.frame = frame;
     k.skinned = {
-      frame,
       fps: strike.fps,
       strikeStart: strike.start,
       strikeFrames: strike.frames,
@@ -1026,8 +1112,14 @@ export class ArmyView {
     return true;
   }
 
-  /** Writes one man into slot `i` of his kind's mesh. */
-  private write(k: KindMesh, i: number, s: Soldier, timeS: number): void {
+  /** The list a figure of this kind standing here goes on (the near or the far one), with room for it; null when there is none left. */
+  private listFor(k: KindMesh, cull: ViewCull, x: number, y: number, z: number): FigureList | null {
+    const list = k.far && cull.distanceSq(x, y, z) > cull.smallFromSq(k.farCellM, FAR_CELL_PX) ? k.far : k;
+    return list.mesh.count < CAPACITY ? list : null;
+  }
+
+  /** Writes one man into the next slot of his kind's near or far list, if the camera sees him. */
+  private write(k: KindMesh, s: Soldier, timeS: number, cull: ViewCull, shades: FigureShadows | null): void {
     const r = s.regiment;
     let fall = 0;
     let y = heightAtM(s.x, s.z);
@@ -1037,7 +1129,12 @@ export class ArmyView {
       if (!sk || sk.deaths.length === 0) fall = Math.min(1, s.deadS / FALL_S) * (Math.PI / 2);
       y -= Math.max(0, s.deadS - (ARMY.bodySeconds - SINK_S)) * 0.45;
     }
-    const p = k.place.array as Float32Array;
+    if (!cull.sees(s.x, y, s.z, REACH_M)) return;
+    const list = this.listFor(k, cull, s.x, y, s.z);
+    if (!list) return;
+    const i = list.mesh.count++;
+    if (s.alive) shades?.add(s.x, s.z, s.headingRad, ...shadeOf(r.def));
+    const p = list.place.array as Float32Array;
     // A gun leaps back on its trail as it fires and is run up again over a second or so (a mortar barely
     // stirs on its bed).
     let back = 0;
@@ -1050,7 +1147,7 @@ export class ArmyView {
     p[i * 4 + 2] = s.z - Math.cos(s.headingRad) * back;
     // The models face −Z; a heading h looks along (sin h, cos h): turn by h + π. A limbered gun goes trail first.
     p[i * 4 + 3] = s.headingRad + (r.def.engine && r.limbered && r.def.teamHorses ? 0 : Math.PI);
-    const a = k.anim.array as Float32Array;
+    const a = list.anim.array as Float32Array;
     const speed = s.alive ? Math.hypot(s.vx, s.vz) : 0;
     const stride = r.def.cavalry ? HORSE_STRIDE_M : FOOT_STRIDE_M;
     // Wrapped to one turn: a large angle loses precision in a 32-bit sine.
@@ -1060,10 +1157,10 @@ export class ArmyView {
     const strike = s.alive && s.sinceAttackS < STRIKE_S ? Math.sin((s.sinceAttackS / STRIKE_S) * Math.PI) : 0;
     a[i * 4 + 2] = strike * STRIKE_RAD;
     a[i * 4 + 3] = fall;
-    (k.side.array as Float32Array)[i] = r.side;
-    if (sk) {
+    (list.side.array as Float32Array)[i] = r.side;
+    if (sk && list.frame) {
       if (sk.walk) a[i * 4 + 1] = 0; // the clip walks; no swing of the legs on top
-      (sk.frame.array as Float32Array)[i] = this.skinnedFrame(sk, s, speed, timeS);
+      (list.frame.array as Float32Array)[i] = this.skinnedFrame(sk, s, speed, timeS);
     }
   }
 
@@ -1127,35 +1224,41 @@ export class ArmyView {
     return sk.shield ? sk.guard : sk.reach;
   }
 
-  update(world: World): void {
-    for (const k of this.kinds.values()) k.mesh.count = 0;
+  /** `cull` knows what the camera sees; `shades` draws the soft shade under each figure where there are no shadow maps. */
+  update(world: World, cull = new ViewCull(), shades: FigureShadows | null = null): void {
+    for (const k of this.kinds.values()) {
+      k.mesh.count = 0;
+      if (k.far) k.far.mesh.count = 0;
+    }
     for (const r of world.regiments) {
       const k = this.kinds.get(r.kind) as KindMesh;
       for (const s of r.soldiers) {
         if (!s.alive && s.deadS >= ARMY.bodySeconds) continue;
-        if (k.mesh.count >= CAPACITY) break;
-        this.write(k, k.mesh.count++, s, world.timeS);
+        this.write(k, s, world.timeS, cull, shades);
       }
     }
-    this.writeGarrisons(world);
-    this.writeCrews(world);
-    this.writeTeams(world);
+    this.writeGarrisons(world, cull);
+    this.writeCrews(world, cull, shades);
+    this.writeTeams(world, cull, shades);
     for (const k of this.kinds.values()) {
-      if (k.skinned) k.skinned.frame.needsUpdate = true;
-      k.place.needsUpdate = true;
-      k.anim.needsUpdate = true;
-      k.side.needsUpdate = true;
+      for (const list of k.far ? [k, k.far] : [k]) {
+        sendUsed(list.mesh.count, list.place, list.anim, list.side);
+        if (list.frame) sendUsed(list.mesh.count, list.frame);
+      }
     }
     this.updateArrows(world);
   }
 
   /** The men manning each watchtower, on its top: one at each corner, looking out towards the enemy's keep. */
-  private writeGarrisons(world: World): void {
+  private writeGarrisons(world: World, cull: ViewCull): void {
     for (const town of world.towns) {
       for (const b of town.plots) {
         if (!b || b.kind !== 'tower' || b.garrison <= 0 || b.garrisonKind === null || b.constructionLeftS > 0) continue;
         const k = this.kinds.get(b.garrisonKind) as KindMesh;
         const top = groundUnder(b.x, b.z, b.yawRad)[1] + TOWER.topM;
+        if (!cull.sees(b.x, top, b.z, REACH_M)) continue;
+        const list = this.listFor(k, cull, b.x, top, b.z);
+        if (!list) continue;
         const foe = nearestFoeKeep(town.side, b.x, b.z);
         const look = Math.atan2(townX(foe) - b.x, townZ(foe) - b.z);
         // Drawing and loosing while the tower shoots: a man's arms come up for the first part of each reload.
@@ -1164,22 +1267,23 @@ export class ArmyView {
         const c = Math.cos(b.yawRad);
         const sn = Math.sin(b.yawRad);
         for (let m = 0; m < Math.min(b.garrison, TOWER.maxGarrison); m++) {
-          if (k.mesh.count >= CAPACITY) break;
-          const i = k.mesh.count++;
+          if (list.mesh.count >= CAPACITY) break;
+          const i = list.mesh.count++;
           // The corners of the platform, turned with the tower.
           const ax = (m % 2 === 0 ? -1 : 1) * 1.3;
           const az = (m < 2 ? -1 : 1) * 1.3;
-          const p = k.place.array as Float32Array;
+          const p = list.place.array as Float32Array;
           p[i * 4] = b.x + ax * c + az * sn;
           p[i * 4 + 1] = top;
           p[i * 4 + 2] = b.z - ax * sn + az * c;
           p[i * 4 + 3] = look + Math.PI;
-          const a = k.anim.array as Float32Array;
+          const a = list.anim.array as Float32Array;
           a[i * 4] = 0;
           a[i * 4 + 1] = 0;
           a[i * 4 + 2] = m === 0 ? strike * STRIKE_RAD : 0;
           a[i * 4 + 3] = 0;
-          (k.side.array as Float32Array)[i] = town.side;
+          (list.side.array as Float32Array)[i] = town.side;
+          if (k.skinned && list.frame) (list.frame.array as Float32Array)[i] = garrisonFrame(k.skinned, m === 0 ? strike : 0, world.timeS, m);
         }
       }
     }

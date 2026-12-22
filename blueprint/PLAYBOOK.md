@@ -44,8 +44,8 @@ Przełączniki w adresie do pomiarów i zrzutów: `?autostart` (bez menu), `&q=h
   tego kamera z bliska wchodziła w ściany. To samo przeniesione do mediveal-village (`obstacleTopAt`).
 - **Stal żołnierzy** (`armyView.ts`): szorstkość metalu nie niższa niż 0.52; przy 0.35 z wypieku płyty
   odbijały niebo jak chrom, co z bliska wyglądało jak plastik.
-- **Warm-up shaderów** (`warmup.ts`): za ekranem ładowania jedna klatka, w której jeden obiekt z każdej
-  odmiany shadera jest wymuszony jako widoczny, żeby żaden potok nie kompilował się w trakcie gry (na
+- **Warm-up shaderów** (`warmup.ts`): za ekranem ładowania kilka klatek, po 10 odmian na raz (pasek ładowania idzie dalej,
+  a przeglądarka nie zabija strony), w których jeden obiekt z każdej odmiany shadera jest wymuszony jako widoczny, żeby żaden potok nie kompilował się w trakcie gry (na
   telefonie to widoczne przycięcie). `compileAsync()` nie wystarcza: pomija ukryte obiekty i kompiluje dla
   zwykłego bufora, a nie dla przebiegu z post-processingiem.
 - **Instancje statyczne** (`instancing.ts`): three r186 deklaruje bufor macierzy instancji pod nazwą
@@ -56,6 +56,15 @@ Przełączniki w adresie do pomiarów i zrzutów: `?autostart` (bez menu), `&q=h
   całość, żeby renderer pomijał to, czego nie widać (także w przebiegu cieni).
 - **Licznik klatek i regulator** (`perf.ts`): czas GPU na przebieg (timestampy, gdy są); regulator trzyma
   liczbę klatek, obniżając jakość obrazu, nigdy rozgrywki.
+- **Co widać, to rysować** (`viewCull.ts`, `farGeometry.ts`): instancjonowana siatka jest dla three jednym obiektem, więc postacie
+  spoza kadru odsiewamy sami, człowiek po człowieku (z zapasem 6 m na cienie), a dalekie rysuje uproszczona siatka na
+  tych samych macierzach. `sendUsed` wysyła na GPU tylko użytą część bufora.
+- **Uniformy sceny w `renderGroup`** (`lighting.ts`, `atmosphere.ts`): three nie odświeża uniformów obiektu, który się nie zmienił, więc
+  mgła i chmury na takich siatkach stałyby w miejscu (szare lasy z wysoka).
+- **Chmury** (`atmosphere.ts`): jedno pole szumu czytane przez niebo i przez światło słońca, więc cień na łące ma swoją chmurę na niebie.
+- **Cieniowanie zakamarków** (`stage.ts`): GTAO na Wysokiej z WebGPU, przed TRAA; `FrameWatch` wyłącza je na wolnym sprzęcie.
+- **Kurz i ziemia** (`groundEffects.ts`): stałe pule, trzy wywołania rysowania; ślad po kuli leży na stoku.
+- **Utrata grafiki** (`recovery.ts`, `main.ts`): zachowaj grę, wczytaj stronę, graj dalej; powtarzające się utraty obniżają ustawienia.
 - **Zgodność** (`webgpuCompat.ts`): niektóre Chromium odrzucają `swizzle: 'rgba'` w widokach tekstur;
   ponowienie bez niego zamiast utraty WebGPU.
 

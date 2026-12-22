@@ -5,6 +5,39 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-22 · Techniki z Żelaznej Kurtyny na trzech ustawieniach; modele budynków na poziomach 1–5
+
+**Mniej rysowania** (trójkąty na klatkę, bitwa, seed 5, 960×540, przed → po):
+
+| widok | Bardzo niska | Niska | Wysoka (WebGPU) |
+| --- | --- | --- | --- |
+| miasto | 2,07 → 0,43 mln | 4,17 → 0,94 mln | 5,10 → 2,11 mln |
+| z bliska | 1,97 → 0,53 mln | 3,91 → 1,31 mln | 4,78 → 2,43 mln |
+| cała mapa | 2,33 → 1,41 mln | nie mierzone | nie mierzone |
+
+- `viewCull.ts`: żołnierze, mieszkańcy, robotnicy i zwierzęta spoza kadru nie trafiają do bufora instancji (dotąd rysowane
+  były wszystkie). `farGeometry.ts`: daleka postać to ta sama siatka po scaleniu wierzchołków w kostkach 10 cm (konni 14 cm).
+- Klatek na iPadzie ani na PC nie zmierzono: tu jest tylko programowy GPU.
+
+**Obraz:** chmury na niebie i ich cienie na ziemi z jednego pola (`atmosphere.ts`), mgła ku słońcu cieplejsza, odchylenie cieni
+liczone z wielkości teksela, piana przy brzegu, spokojniejsza trawa, kurz za galopującą konnicą, wyrzut ziemi i ślady po
+kulach (`groundEffects.ts`; na Bardzo niskiej tylko ziemia). Bardzo niska: plamy cienia pod ludźmi (`figureShadows.ts`), cień
+budynku odsunięty od słońca, tania woda bez kopii ekranu. Wysoka na WebGPU: cieniowanie zakamarków (GTAO w połowie rozdzielczości),
+wyłączane na stałe, gdy 150 klatek trwa średnio ponad 45 ms (`FrameWatch`); `?ao` je zatrzymuje.
+
+**Naprawione stare błędy:**
+- Szare lasy z wysoka: three odświeża uniformy obiektu dopiero, gdy zmieni się sam obiekt, więc nietknięte lasy miały mgłę z
+  pierwszego ustawienia kamery. Uniformy światła i mgły są teraz w `renderGroup`.
+- Dym z drugiego wyglądu domu szedł obok komina; świnie, konie i kowal nie skalowali się z poziomem budynku.
+- Utrata grafiki (iPad po powrocie z innej aplikacji) kończyła się czarnym ekranem. Teraz gra się zapisuje osobno od zapisu
+  gracza, strona wczytuje się sama i gra idzie dalej; po 3 utratach w 10 minut wraca z lżejszą grafiką (`recovery.ts`).
+  Sprawdzone przez `WEBGL_lose_context` w grze i przy ładowaniu.
+
+**Budynki** (obejrzane wszystkie rodzaje na poziomach 1–5): 12 rodzajów wyglądało tak samo albo prawie tak samo na dwóch lub trzech poziomach.
+Nowe różnice w `buildings.py` (opis w BLENDER.md): stajnia, świniarnia, garbarnia, koszary, płatnerz, dymarka, kopalnia żelaza,
+farma, winiarnia, winnica, łuczarz, rzeźnik; do tego wiatrak (skrzydła nie sięgają już ziemi). Deski na poziomie 5 nie są już prawie czarne.
+Towary przed budynkiem omijają to, co stoi w modelu (`yardSpots.ts`). Bez zmian: kuźnia 2 = 3 (model spoza zestawu).
+
 ## 2026-12-06 · Skille MengTo/Skills (game-development): ocena; ulepszenie czeka na zamek — widać to w panelu
 
 - Przejrzane 41 skilli (MIT, same instrukcje dla agentów, bez zasobów). Rybołówstwo, gotowanie i rolnictwo są

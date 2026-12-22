@@ -69,7 +69,18 @@ let skyRadiance = 0.1;
  * along the path down and back (Beer–Lambert), and the light the water itself scatters. The shallows
  * show their bed; the deep middle goes dark peaty green.
  */
-function lakeMaterial(): MeshPhysicalNodeMaterial {
+/** The line of foam where water meets the bank: from this depth to that one (m), and how white it gets. */
+const FOAM_FROM_M = 0.02;
+const FOAM_FULL_M = 0.09;
+const FOAM_GONE_M = 0.34;
+const FOAM_SHARE = 0.26;
+
+/**
+ * `cheap` (Very low): the bed is not seen through the water. Reading the picture behind the surface makes the
+ * renderer copy the whole frame before the water is drawn, on a tablet's tiled GPU a full write and read of its
+ * memory. The water's own colour by its depth, thinning at the bank, does instead.
+ */
+function lakeMaterial(cheap: boolean): MeshPhysicalNodeMaterial {
   const ripples = rippleTexture();
   const m = new MeshPhysicalNodeMaterial({ name: 'water', transparent: true, depthWrite: true, metalness: 0, ior: 1.333 });
   const depth = max(varying(attribute('depth', 'float'), 'vLakeDepth'), 0);
@@ -89,6 +100,25 @@ function lakeMaterial(): MeshPhysicalNodeMaterial {
   m.normalNode = transformNormalToView(N);
   const NdotV = clamp(dot(N, V), 0.001, 1);
   const fresnel = float(0.02).add(float(0.98).mul(pow(float(1).sub(NdotV), float(5))));
+  const cosIn = sqrt(float(1).sub(float(1).sub(V.y.mul(V.y)).div(1.77)));
+  const path = depth.div(max(cosIn, 0.15)).add(depth);
+  // Peaty lowland water: red goes first, then green.
+  const transmittance = exp(vec3(0.55, 0.22, 0.16).mul(path).negate());
+  const shallow = vec3(0.09, 0.12, 0.07);
+  const deep = vec3(0.02, 0.05, 0.045);
+  const scatter = mix(shallow, deep, smoothstep(0.3, 1.6, depth)).mul(skyRadiance).mul(float(1).sub(transmittance.g));
+  m.roughnessNode = float(0.05).add(a.mul(0.06)).add(smoothstep(30, 260, dist).mul(0.12));
+  // Foam and scum gather along the bank: a broken line that the ripples push to and fro.
+  const lap = a.sub(0.5).mul(0.12);
+  const band = smoothstep(FOAM_FROM_M, FOAM_FULL_M, depth.add(lap)).mul(float(1).sub(smoothstep(FOAM_FULL_M, FOAM_GONE_M, depth.add(lap))));
+  const foam = band.mul(smoothstep(0.42, 0.62, b.mul(0.55).add(c.mul(0.45)))).mul(FOAM_SHARE);
+  if (cheap) {
+    // Without the bed showing through: the lake's own blue-green, lighter over the shallows.
+    m.emissiveNode = mix(vec3(0.1, 0.17, 0.13), vec3(0.03, 0.1, 0.11), smoothstep(0.2, 1.4, depth)).mul(skyRadiance).mul(float(1).sub(fresnel));
+    m.colorNode = vec3(foam);
+    m.opacityNode = max(smoothstep(0.0, 0.75, depth).mul(0.72).add(fresnel.mul(0.4)).add(smoothstep(0.0, 0.06, depth).mul(0.2)), foam).clamp(0, 1);
+    return m;
+  }
   // The bed behind the surface, bent by the ripples, less where it is shallow.
   const distortion = N.xz.mul(0.04).mul(smoothstep(0.0, 0.8, depth)).div(dist.mul(0.02).add(1));
   // Silt and the ripples soften the bed: four taps spread wider the deeper it lies, so the clods of the
@@ -100,16 +130,8 @@ function lakeMaterial(): MeshPhysicalNodeMaterial {
     .add(viewportSharedTexture(seen.add(vec2(spread.mul(-0.4), spread))).rgb)
     .add(viewportSharedTexture(seen.add(vec2(spread.mul(0.4), spread.negate()))).rgb)
     .mul(0.25);
-  const cosIn = sqrt(float(1).sub(float(1).sub(V.y.mul(V.y)).div(1.77)));
-  const path = depth.div(max(cosIn, 0.15)).add(depth);
-  // Peaty lowland water: red goes first, then green.
-  const transmittance = exp(vec3(0.55, 0.22, 0.16).mul(path).negate());
-  const shallow = vec3(0.09, 0.12, 0.07);
-  const deep = vec3(0.02, 0.05, 0.045);
-  const scatter = mix(shallow, deep, smoothstep(0.3, 1.6, depth)).mul(skyRadiance).mul(float(1).sub(transmittance.g));
-  m.colorNode = vec3(0);
-  m.roughnessNode = float(0.05).add(a.mul(0.06)).add(smoothstep(30, 260, dist).mul(0.12));
-  m.emissiveNode = behind.mul(transmittance).add(scatter).mul(float(1).sub(fresnel));
+  m.colorNode = vec3(foam);
+  m.emissiveNode = behind.mul(transmittance).add(scatter).mul(float(1).sub(fresnel)).mul(float(1).sub(foam));
   // The water's edge thins into the wet bank behind it.
   m.opacityNode = smoothstep(0.0, 0.06, depth);
   return m;
@@ -221,8 +243,8 @@ function causeway(lib: SurfaceLibrary): Mesh {
   return mesh;
 }
 
-function buildWater(lib: SurfaceLibrary): Mesh[] {
-  const material = lakeMaterial();
+function buildWater(lib: SurfaceLibrary, cheap: boolean): Mesh[] {
+  const material = lakeMaterial(cheap);
   const meshes: Mesh[] = [];
   for (const side of LAKE_SIDES) {
     const mesh = new Mesh(lakeGrid(side), material);
@@ -354,12 +376,12 @@ export interface Land {
 }
 
 /** Lakes, rocks and bushes. `skyRadiancePreExposed` lights the light the water scatters (Lighting: sky lux / π × exposure). */
-export function buildLand(lib: SurfaceLibrary, skyRadiancePreExposed: number): Land {
+export function buildLand(lib: SurfaceLibrary, skyRadiancePreExposed: number, cheap = false): Land {
   skyRadiance = skyRadiancePreExposed;
   const rocks = buildRocks(lib);
   const bushes = buildBushes(lib);
   return {
-    parts: [...buildWater(lib), ...rocks, ...bushes],
+    parts: [...buildWater(lib, cheap), ...rocks, ...bushes],
     scattered: [...rocks.map((mesh) => ({ mesh, reachM: 0.8 })), ...bushes.map((mesh) => ({ mesh, reachM: 1.0 }))],
   };
 }

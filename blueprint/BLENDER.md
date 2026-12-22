@@ -268,6 +268,14 @@ hełmami od frontu, portal i rozeta, sygnaturka na skrzyżowaniu. Z góry widać
 dwóch hełmach wież (około 19 m) ponad dachami miasta. Poziom 2: krzyże na hełmach;
 poziom 3: murek przed frontem.
 
+**Różnice poziomów 2 i 3 (22.12).** Każdy poziom ma być poznawalny po sylwetce z kamery gry, nie po beczce przy drzwiach:
+- stajnia: 2 — poddasze na siano z wyciągiem, 3 — piętro stajennych; świniarnia: 2 — kuchnia z kominem, 3 — poddasze;
+- garbarnia 3 — otwarta suszarnia skór na piętrze; koszary 3 — okrągła wieżyczka schodowa; płatnerz 3 — kuźnia z boku i lukarna;
+- dymarka 3 — drugi piec; kopalnia żelaza 3 — wieża szybowa; farma 3 — kamienny gołębnik; winiarnia 3 — piętro;
+- winnica: 2 — szopa z beczkami, 3 — piętro; łuczarz: 2 — gont i szopa na drewno, 3 — piętro; rzeźnik: 2 — markiza, 3 — piętro;
+- wiatrak: 2 — drewniana obudowa kozła, 3 — kamienna.
+Zestaw działa też z paczką `bpy` z pip (5.3): `python tools/blender/build.py <katalog> <rodzaje>`, potem `far.py`.
+
 ### B2b. Epoki 2 i 3 z własnego zestawu (30.11, `tools/blender/era.py`)
 
 Dobrych gotowych modeli epok nie znaleźliśmy, więc są z zestawu, z dwiema nowymi fakturami z Poly Haven (CC0):

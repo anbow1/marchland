@@ -6,7 +6,7 @@ import { loadWorld, saveHeader, saveWorld } from './sim/save.ts';
 import { loadSettings, readSave, storeSettings, writeSave } from './ui/settings.ts';
 import { T } from './ui/strings.ts';
 import { Game } from './app/game.ts';
-import { WorldView } from './app/worldView.ts';
+import { GraphicsLostError, WorldView } from './app/worldView.ts';
 import { SIM } from './config.ts';
 import { cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall } from './sim/commands.ts';
 import { doorX, doorZ, KEEP } from './sim/people.ts';
@@ -18,6 +18,7 @@ import { Menu } from './ui/menu.ts';
 import { Sound } from './ui/sound.ts';
 import { startOffline } from './ui/offline.ts';
 import { clearLastErrors, errorsThisRun, fallBackToWebGL, lastErrors, reportGraphics, showLastErrors, watchGraphics } from './ui/gfxReport.ts';
+import { keepGame, planAfterLoss, readLosses, storeLosses, takeKeptGame } from './ui/recovery.ts';
 import { loadProgress, missionWon } from './ui/campaignStore.ts';
 import { carryOut, MISSIONS } from './sim/campaign.ts';
 
@@ -45,6 +46,10 @@ declare global {
   }
 }
 
+// Safari zooms the whole page when two fingers land outside the map (on a panel, between the buttons); the
+// page then stays zoomed over the game. It ignores user-scalable=no, but not this.
+for (const event of ['gesturestart', 'gesturechange'] as const) document.addEventListener(event, (e) => e.preventDefault());
+
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const hudRoot = document.getElementById('hud') as HTMLElement;
@@ -66,6 +71,9 @@ if (previousErrors && !autostart) {
   });
   document.body.appendChild(button);
 }
+
+/** The preset the game is loading with, for the message when loading fails. */
+let presetInUse: Quality = 'high';
 
 function askedQuality(): Quality | null {
   const q = params.get('q');
@@ -166,9 +174,12 @@ async function run(): Promise<void> {
   const chosenAlready = params.has('go');
   // Back from loading a game saved on another map: load it once the map is laid out.
   let loadSave = params.has('load');
-  if (chosenAlready || loadSave) {
+  // Back from a lost picture: the game kept just before the page was loaded again (src/ui/recovery.ts).
+  const kept = params.has('recover') ? takeKeptGame() : null;
+  if (chosenAlready || loadSave || params.has('recover')) {
     params.delete('go');
     params.delete('load');
+    params.delete('recover');
     history.replaceState(null, '', `${location.pathname}?${params.toString()}`);
   }
   // The kind of game and the computer's character: from the menu, or kept in the address across a reload.
@@ -184,7 +195,7 @@ async function run(): Promise<void> {
   sound.setVolume(settings.volume);
   const savedText = readSave();
   const saved = savedText ? saveHeader(savedText) : null;
-  if (!autostart && !chosenAlready && !loadSave) {
+  if (!autostart && !chosenAlready && !loadSave && !kept) {
     const choice = await menu.start({ difficulty, quality, start: START, map: LAYOUT, mode, character, age, mission }, saved, loadProgress());
     difficulty = choice.difficulty;
     // The menu's choice wins over a `q` left in the address by an earlier start (it was ignored before, so
@@ -244,6 +255,7 @@ async function run(): Promise<void> {
   const loadWatch = window.setTimeout(() => reportGraphics(document.body, 'loading', true), 90_000);
   const loadStart = performance.now();
   const view = new WorldView(canvas, quality);
+  presetInUse = quality;
   await view.load((share) => menu.loading(share));
   const loadedSeconds = (performance.now() - loadStart) / 1000;
   const seedParam = Number(params.get('seed'));
@@ -261,7 +273,41 @@ async function run(): Promise<void> {
   });
   const scene = params.get('scene');
   if (scene) prepareScene(game, scene);
-  if (loadSave && savedText) game.loadSaved(loadWorld(savedText));
+  if (kept) {
+    game.loadSaved(loadWorld(kept.text));
+    game.showView(kept.view);
+  } else if (loadSave && savedText) game.loadSaved(loadWorld(savedText));
+  // The picture taken away in play: the game is kept, the page loaded again and the game goes on from there.
+  view.stage.onLost = () => {
+    game.loop.paused = true;
+    // Taken while the page slept in the background: the system's doing, not a sign that the graphics are too much.
+    const asleep = document.hidden;
+    const text = saveWorld(game.world);
+    const stored = keepGame(text, game.keptView());
+    const plan = asleep ? { losses: readLosses(), quality, stop: false } : planAfterLoss(readLosses(), Date.now(), quality);
+    storeLosses(plan.losses);
+    const reload = (): void => {
+      const header = saveHeader(text);
+      params.delete('scene');
+      params.set('start', String(header?.start ?? START));
+      params.set('map', header?.layout ?? LAYOUT);
+      params.set('q', plan.quality);
+      if (stored) params.set('recover', '1');
+      location.search = params.toString();
+    };
+    if (plan.stop || !stored) {
+      // Never over the player's own save: he is told instead.
+      menu.message(stored ? T.gfxLostStop : T.gfxLostGone, [{ label: T.tryAgain, click: reload }]);
+      return;
+    }
+    menu.message(T.gfxLostReload, []);
+    // Not while hidden (Safari would take it away again), and after a moment, so the words can be read.
+    const go = (): void => {
+      if (!document.hidden) window.setTimeout(reload, 1200);
+      else document.addEventListener('visibilitychange', go, { once: true });
+    };
+    go();
+  };
   game.setEdgeScroll(settings.edgeScroll && !autostart);
   menu.hide();
   window.clearTimeout(loadWatch);
@@ -332,8 +378,10 @@ async function run(): Promise<void> {
   };
   // The Android back button and a hidden tab pause the game.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !autostart) openMenu();
+    if (document.hidden && !autostart && !view.stage.lost) openMenu();
   });
+  // After a lost picture the game waits for the player to find his place again.
+  if (kept) openMenu();
 
   if (params.has('debug')) {
     window.__debug = {
@@ -386,7 +434,17 @@ async function run(): Promise<void> {
 
 run().catch((err: unknown) => {
   console.error('the game failed to start:', err);
+  const again = (quality: Quality | null) => (): void => {
+    if (quality) params.set('q', quality);
+    location.search = params.toString();
+  };
+  // Out of memory for the graphics while loading: say so, and offer the lightest.
+  if (err instanceof GraphicsLostError) {
+    const lighter = presetInUse !== 'minimal' ? [{ label: T.tryVeryLow, click: again('minimal') }] : [];
+    menu.message(T.gfxLostLoading, [...lighter, { label: T.tryAgain, click: again(null) }]);
+    return;
+  }
   const ui = document.getElementById('ui') as HTMLElement;
   ui.style.display = 'flex';
-  ui.textContent = `The game failed to start: ${err instanceof Error ? err.message : String(err)}`;
+  ui.textContent = `${T.startFailed} ${err instanceof Error ? err.message : String(err)}`;
 });

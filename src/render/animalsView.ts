@@ -2,11 +2,14 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttri
 import { PEOPLE } from '../config.ts';
 import type { BuildingKind } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
-import { boneTexture, interleave, type RiggedModel, skinnedMaterial } from './armyView.ts';
+import { boneTexture, interleave, type RiggedModel, SHADE_HORSE, skinnedMaterial } from './armyView.ts';
 
 type Clip = RiggedModel['clips'][number];
+import type { FigureShadows } from './figureShadows.ts';
+import { sendUsed } from './instancing.ts';
+import { ViewCull } from './viewCull.ts';
 import type { Harnessed } from './peopleView.ts';
-import { groundUnder } from './townView.ts';
+import { groundUnder, sizeOf } from './townView.ts';
 
 /**
  * The stock in the yards: pigs in the sty's pen (the pig model, public/props/pig.json) and horses in the
@@ -32,6 +35,11 @@ const PENS: Partial<Record<BuildingKind, Pen>> = {
   pigFarm: { x0: -3.8, x1: 3.8, z0: -1.2, z1: 3.2, clear: [[2.8, 0.2, 1.1], [-3.4, -1.0, 0.9]], count: (level) => 3 + level },
   stable: { x0: -2.8, x1: 2.8, z0: 0.8, z1: 2.9, clear: [[3.0, 0.6, 1.4], [-3.0, -0.2, 1.2]], count: (level) => (level >= 2 ? 3 : 2) },
 };
+
+/** How far from a plot's middle its animals wander (m). */
+const PEN_REACH_M = 7;
+/** The soft shade under a pig: across and along (m). */
+const SHADE_PIG = [0.6, 1.1] as const;
 
 const PIG_CAPACITY = 160;
 /** The paddocks' horses and the wagons' (a town's carriers each with a wagon at most). */
@@ -161,7 +169,7 @@ export class AnimalsView {
   }
 
   /** Draws the stock of every pen, and a walking horse before each wagon (`harnessed`, from PeopleView). */
-  update(world: World, harnessed: readonly Harnessed[] = [], harnessedCount = 0): void {
+  update(world: World, harnessed: readonly Harnessed[], harnessedCount: number, cull = new ViewCull(), shades: FigureShadows | null = null): void {
     let pigs = 0;
     let horses = 0;
     const place = this.horsePlace?.array as Float32Array | undefined;
@@ -173,9 +181,13 @@ export class AnimalsView {
         if (!b || b.constructionLeftS > 0) continue;
         const pen = PENS[b.kind];
         if (!pen) continue;
-        const c = Math.cos(b.yawRad);
-        const s = Math.sin(b.yawRad);
+        // The pen is drawn at its level's size: the animals keep inside its fence.
+        const size = sizeOf(b.kind, b.level);
+        const c = Math.cos(b.yawRad) * size;
+        const s = Math.sin(b.yawRad) * size;
         const y = groundUnder(b.x, b.z, b.yawRad)[1];
+        // The whole pen at once: it is no larger than its plot.
+        if (!cull.sees(b.x, y, b.z, PEN_REACH_M)) continue;
         for (let i = 0; i < pen.count(b.level); i++) {
           const id = town.side * 100000 + slot * 16 + i;
           const horse = b.kind === 'stable';
@@ -191,7 +203,9 @@ export class AnimalsView {
             this.p.set(x, y + bob, z);
             this.m.compose(this.p, this.q, this.s);
             this.pigs.setMatrixAt(pigs++, this.m);
+            shades?.add(x, z, heading, ...SHADE_PIG);
           } else if (horse && place && frame && clips && horses < HORSE_CAPACITY) {
+            shades?.add(x, z, heading, ...SHADE_HORSE);
             place[horses * 4] = x;
             place[horses * 4 + 1] = y;
             place[horses * 4 + 2] = z;
@@ -217,6 +231,8 @@ export class AnimalsView {
       const cycleM = Math.max(0.6, clips.walk.travelM ?? 1);
       for (let i = 0; i < harnessedCount && horses < HORSE_CAPACITY; i++) {
         const h = harnessed[i] as Harnessed;
+        if (!cull.sees(h.x, h.y, h.z, 3)) continue;
+        shades?.add(h.x, h.z, h.headingRad, ...SHADE_HORSE);
         place[horses * 4] = h.x;
         place[horses * 4 + 1] = h.y;
         place[horses * 4 + 2] = h.z;
@@ -233,8 +249,7 @@ export class AnimalsView {
     }
     if (this.horses) {
       this.horses.count = horses;
-      if (this.horsePlace) this.horsePlace.needsUpdate = true;
-      if (this.horseFrame) this.horseFrame.needsUpdate = true;
+      if (this.horsePlace && this.horseFrame) sendUsed(horses, this.horsePlace, this.horseFrame);
     }
   }
 }

@@ -21,6 +21,7 @@ import { Controls, type ControlTarget } from './controls.ts';
 import { groundHit, type Ray } from './picking.ts';
 import { RtsCamera } from './rtsCamera.ts';
 import { type GroundTiles, TILE_KIND_DOOR, TILE_KIND_FOOTPRINT } from '../render/markers.ts';
+import type { KeptView } from '../ui/recovery.ts';
 import type { Ghost, WorldView } from './worldView.ts';
 
 // One game from first step to the fall of a keep: owns the world, the camera,
@@ -242,7 +243,8 @@ export class Game implements ControlTarget {
     this.hud.gridOn = this.gridOn;
     this.loop = new FixedLoop({ step: (dt) => this.step(dt), render: (frameSeconds) => this.render(frameSeconds) });
     view.stage.governor.enabled = options.governor;
-    window.addEventListener('resize', () => view.stage.requestResize());
+    // Safari does not always send a resize when the tablet is turned or the page comes back.
+    for (const event of ['resize', 'orientationchange', 'pageshow'] as const) window.addEventListener(event, () => view.stage.requestResize());
   }
 
   get frames(): number {
@@ -426,6 +428,7 @@ export class Game implements ControlTarget {
         break;
       case 'stoneFall':
         this.sound.play('stone', distanceM);
+        this.view.shotFell(e.x, e.z);
         break;
       case 'arrowHit':
       case 'death':
@@ -642,7 +645,10 @@ export class Game implements ControlTarget {
     this.updateHover(frameSeconds);
     this.timer.lap('hud');
     if (this.hud.debugVisible) this.hud.setDebugText(this.debugText());
-    if (!this.loop.paused && this.world.winner === -1) this.view.stage.governor.update(frameSeconds);
+    if (!this.loop.paused && this.world.winner === -1) {
+      this.view.stage.governor.update(frameSeconds);
+      this.view.stage.watchFrames(frameSeconds);
+    }
     // The pause banner follows the loop (the menu pauses and resumes it too).
     this.hud.setPaused(this.loop.paused);
     this.framesDrawn++;
@@ -1372,6 +1378,17 @@ export class Game implements ControlTarget {
     this.tool = null;
     this.groups.clear();
     this.camera.jumpTo(townX(PLAYER), townZ(PLAYER));
+  }
+
+  /** The camera's view, to come back to after the page is loaded again (src/ui/recovery.ts). */
+  keptView(): KeptView {
+    const { targetX, targetZ, distanceM, yawRad, tiltRad } = this.camera.goal;
+    return { targetX, targetZ, distanceM, yawRad, tiltRad };
+  }
+
+  showView(view: KeptView): void {
+    Object.assign(this.camera.goal, view);
+    this.camera.snap();
   }
 
   /** Regiments kept under keys 1–9, and camera views under F5–F8. */

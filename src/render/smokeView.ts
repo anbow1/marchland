@@ -1,3 +1,6 @@
+import { abs, dot, normalView, pow, vec3 } from 'three/tsl';
+import { nearFade } from './atmosphere.ts';
+import { WIND_X, WIND_Z } from './wind.ts';
 import { Color, DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardNodeMaterial, Quaternion, type Scene, Vector3 } from 'three/webgpu';
 
 // Smoke from the chimneys of houses with people in them and of workshops at work, from the smelter's
@@ -11,10 +14,9 @@ const MAX_SOURCES = 220;
 const LIFE_S = 6;
 const RISE_M = 7;
 const DRIFT_M = 3.2;
-/** The wind's direction (unit, on the ground). */
-/** The wind: the way smoke drifts and the buildings' flags fly (markers.ts), across the opening view of the town. */
-export const WIND_X = 0.6;
-export const WIND_Z = 0.8;
+/** How dense a puff is through its middle, and how softly it thins to its rim. */
+const PUFF_OPACITY = 0.36;
+const PUFF_SOFT = 1.5;
 
 export class SmokeView {
   private readonly mesh: InstancedMesh;
@@ -26,7 +28,9 @@ export class SmokeView {
   private timeS = 0;
 
   constructor(scene: Scene) {
-    const material = new MeshStandardNodeMaterial({ name: 'smoke', color: 0xb8b4ae, roughness: 1, metalness: 0, transparent: true, opacity: 0.26, depthWrite: false });
+    const material = new MeshStandardNodeMaterial({ name: 'smoke', color: 0xb8b4ae, roughness: 1, metalness: 0, transparent: true, depthWrite: false });
+    // Thin at the rim and thicker through the middle: a soft puff, not a grey ball.
+    material.opacityNode = pow(abs(dot(normalView, vec3(0, 0, 1))), PUFF_SOFT).mul(PUFF_OPACITY).mul(nearFade());
     this.mesh = new InstancedMesh(new IcosahedronGeometry(1, 1), material, MAX_SOURCES * PUFFS_PER_SOURCE);
     this.mesh.name = 'smoke';
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);

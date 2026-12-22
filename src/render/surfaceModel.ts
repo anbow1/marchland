@@ -25,7 +25,7 @@ const PLAIN_DEFAULT = 0x808080;
 const ERA_LOOK: readonly (Partial<Record<string, readonly [SurfaceId, number]>> | null)[] = [
   null,
   { thatch: ['tiles', 0xffffff], shingles: ['tiles', 0xe8d8d0], plaster: ['plaster', 0xfff6e6], rubble: ['ashlar', 0xffffff] },
-  { thatch: ['slate', 0xffffff], shingles: ['slate', 0xffffff], tiles: ['slate', 0xe8e8ec], plaster: ['brick', 0xffffff], beam: ['beam', 0x6a7078], boards: ['beam', 0x7a8088], rubble: ['ashlar', 0xd8d4cc] },
+  { thatch: ['slate', 0xffffff], shingles: ['slate', 0xffffff], tiles: ['slate', 0xe8e8ec], plaster: ['brick', 0xffffff], beam: ['beam', 0x8c949c], boards: ['boards', 0xb4beba], rubble: ['ashlar', 0xd8d4cc] },
 ];
 
 function paintOf(material: Material, lib: SurfaceLibrary, teamHex: number, era = 1): { layer: number; repeatsPerM: number; tint: Color } {

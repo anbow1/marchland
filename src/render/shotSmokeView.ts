@@ -1,5 +1,6 @@
 import { DynamicDrawUsage, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicNodeMaterial, MeshStandardNodeMaterial, Quaternion, type Scene, Vector3 } from 'three/webgpu';
 import { abs, attribute, dot, float, normalView, pow, vec3 } from 'three/tsl';
+import { nearFade } from './atmosphere.ts';
 import { heightAtM } from '../sim/terrain.ts';
 
 /**
@@ -44,7 +45,7 @@ export class ShotSmokeView {
     const material = new MeshStandardNodeMaterial({ color: 0xd2cdc3, roughness: 1, transparent: true, depthWrite: false });
     // Thin at the rim, thicker where the eye looks through the middle: a soft ball, not a solid one.
     const facing = pow(abs(dot(normalView, vec3(0, 0, 1))), float(1.6));
-    material.opacityNode = attribute('aFade', 'float').mul(facing).mul(float(0.5));
+    material.opacityNode = attribute('aFade', 'float').mul(facing).mul(float(0.5)).mul(nearFade());
     this.smoke = new InstancedMesh(ball, material, PUFFS);
     this.smoke.name = 'gun smoke';
     this.smoke.count = 0;

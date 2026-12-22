@@ -1,8 +1,11 @@
 import { BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, type Scene } from 'three/webgpu';
 import type { World } from '../sim/world.ts';
 import type { BuildingKind } from '../sim/types.ts';
-import { boneTexture, interleave, type RiggedModel, skinnedMaterial } from './armyView.ts';
-import { groundUnder } from './townView.ts';
+import { boneTexture, interleave, type RiggedModel, SHADE_MAN, skinnedMaterial } from './armyView.ts';
+import type { FigureShadows } from './figureShadows.ts';
+import { sendUsed } from './instancing.ts';
+import type { ViewCull } from './viewCull.ts';
+import { groundUnder, sizeOf } from './townView.ts';
 
 /**
  * Craftsmen drawn at work by their workshops: a modelled, animated man (tools/blender/baked.py) who goes
@@ -72,7 +75,7 @@ export class WorkersView {
     }
   }
 
-  update(world: World): void {
+  update(world: World, cull: ViewCull, shades: FigureShadows | null): void {
     const mesh = this.smiths;
     const place = this.place;
     const frame = this.frame;
@@ -84,13 +87,17 @@ export class WorkersView {
       for (let slot = 0; slot < town.plots.length; slot++) {
         const b = town.plots[slot];
         if (!b || !SMITH_AT.has(b.kind) || b.constructionLeftS > 0 || b.workRate <= 0 || count >= CAPACITY) continue;
-        const c = Math.cos(b.yawRad);
-        const s = Math.sin(b.yawRad);
+        const size = sizeOf(b.kind, b.level);
+        const c = Math.cos(b.yawRad) * size;
+        const s = Math.sin(b.yawRad) * size;
         const [lx, lz] = SMITH_SPOT;
         const x = b.x + lx * c + lz * s;
         const z = b.z - lx * s + lz * c;
+        const y = groundUnder(b.x, b.z, b.yawRad)[1];
+        if (!cull.sees(x, y, z, 3)) continue;
+        shades?.add(x, z, b.yawRad, ...SHADE_MAN);
         p[count * 4] = x;
-        p[count * 4 + 1] = groundUnder(b.x, b.z, b.yawRad)[1];
+        p[count * 4 + 1] = y;
         p[count * 4 + 2] = z;
         // The clip walks him towards his -Z: turned with the plot, that is from the door's front towards the door.
         p[count * 4 + 3] = b.yawRad;
@@ -99,7 +106,6 @@ export class WorkersView {
       }
     }
     mesh.count = count;
-    place.needsUpdate = true;
-    frame.needsUpdate = true;
+    sendUsed(count, place, frame);
   }
 }

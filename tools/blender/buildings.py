@@ -140,6 +140,12 @@ def windmill(k, level):
     k.beam((-1.95, -1.95, 0.9), (1.95, 1.95, 0.9), 0.32, 0.32, BEAM, bevel=0.025)
     k.beam((-1.95, 1.95, 0.9), (1.95, -1.95, 0.9), 0.32, 0.32, BEAM, bevel=0.025)
     k.cylinder(0, 0, 0.8, 0.38, 0.32, 3.4, 10, BEAM)
+    if level >= 2:
+        # A roundhouse closed in about the trestle, a dry store for the miller: boarded, then of stone.
+        wall = RUBBLE if level >= 3 else BOARDS
+        k.cylinder(0, 0, 0, 2.95, 2.95, 1.6, 16, wall, bevel=0.0)
+        k.cylinder(0, 0, 1.6, 3.3, 0.55, 1.75, 16, SHINGLES if level >= 3 else THATCH)
+        k.box(0, -2.9, 0, 1.1, 0.25, 1.5, BOARDS_DARK, bevel=0.02)
     # The body (the buck): a boarded box on the post, its gable towards the sails.
     bz = 4.0
     m = k.mark()
@@ -168,10 +174,12 @@ def windmill(k, level):
     v = k.cylinder(0, 0, -0.35, 0.28, 0.28, 0.7, 10, BEAM)
     k.place(v, Matrix.Translation(hub) @ Matrix.Rotation(math.pi / 2, 4, "X"))
     for i in range(3 + level):
-        sack(k, 2.2 + (i % 2) * 0.55, -2.3 - (i // 2) * 0.45)
+        # At the side, out of the sails' sweep.
+        sack(k, 3.5 + (i % 2) * 0.55, 0.6 + (i // 2) * 0.45)
     # The sails: a separate part the game turns about the windshaft (local Y).
     s = k.split_off()
-    length = 7.2
+    # The tips clear the ground by half a metre (the hub is 6.9 m up).
+    length = 6.4
     for i in range(4):
         a = i * math.pi / 2 + 0.3
         m = s.mark()
@@ -194,6 +202,14 @@ def windmill(k, level):
         s.move_since(m, Matrix.Rotation(a, 4, "Y"))
     s.cylinder(0, 0, -0.45, 0.45, 0.45, 0.9, 10, BEAM)
     return {"sails": (s, hub)}
+
+
+def upper_storey(k, sx, sy, eave, windows, height=2.1):
+    """A framed, limewashed storey on walls that end at `eave`, a little out over them, with a window at each x of `windows`. Returns the new eave."""
+    block(k, sx, sy + 0.3, eave, height, PLASTER, True, front=[(x - 0.35, x + 0.35) for x in windows])
+    for x in windows:
+        window(k, x, -(sy + 0.3) / 2, eave + 0.6, w=0.6, h=0.8)
+    return eave + height
 
 
 def smelter(k, level):
@@ -227,6 +243,17 @@ def smelter(k, level):
     log_stack(k, -3.6, 3.6, 2.6, rows=2, radius=0.15, turn=math.pi / 2)
     if level >= 2:
         k.cylinder(3.9, -0.4, 0, 0.9, 0.2, 0.7, 10, CHARCOAL)
+    if level >= 3:
+        # A second furnace behind the bellows, slimmer and taller than the first, and the bridge its charge goes over.
+        gx, gy = 2.7, 4.0
+        k.cylinder(gx, gy, 0, 1.25, 0.8, 5.6, 12, RUBBLE, bevel=0.0)
+        k.cylinder(gx, gy, 5.6, 0.9, 0.9, 0.22, 12, ASHLAR)
+        k.cylinder(gx, gy, 5.82, 0.55, 0.55, 0.28, 10, SOOT)
+        k.smoke.append((gx, gy, 6.2))
+        k.beam((fx + 0.9, fy + 0.5, 4.75), (gx - 0.7, gy - 0.4, 5.5), 0.9, 0.1, BOARDS, bevel=0.01)
+        for side in (-0.4, 0.4):
+            k.beam((fx + 0.9 - side * 0.6, fy + 0.5 + side, 5.6), (gx - 0.7 - side * 0.6, gy - 0.4 + side, 6.35), 0.07, 0.07, BEAM)
+        k.box(0.6, 2.35, 0, 0.2, 0.2, 5.0, BEAM)
     barrel(k, 0.0, -1.9, surface=BOARDS)
     return {}
 
@@ -304,6 +331,18 @@ def armourer(k, level):
     barrel(k, 3.8, 0.2, 0.8)
     if level >= 2:
         stand(-1.5, -sy / 2 - 1.0)
+    if level >= 3:
+        # A forge of its own against the east wall: a stone hearth under a tiled roof, its own tall flue.
+        lean_to(k, sx / 2 + 0.1, sx / 2 + 2.3, 2.6, 0.6, 2.4, 3.2, TILES)
+        k.box(sx / 2 + 1.2, 2.0, 0, 1.6, 1.0, 0.85, RUBBLE, bevel=0.03)
+        k.box(sx / 2 + 1.2, 1.9, 0.85, 0.9, 0.6, 0.1, EMBER)
+        chimney(k, sx / 2 + 1.2, 2.8, 0, 6.2, w=0.8)
+        k.smoke.append((sx / 2 + 1.2, 2.8, 6.5))
+        # A dormer over the front, where the finished harness is kept dry.
+        k.box(0, -1.45, eave + 0.5, 1.7, 1.5, 1.5, PLASTER)
+        window(k, 0, -2.2, eave + 0.8, w=0.7, h=0.8, shutters=False)
+        k.slab([(-1.05, -2.5, eave + 1.9), (0, -2.5, eave + 2.9), (0, 0.2, eave + 2.9), (-1.05, 0.2, eave + 1.9)], 0.14, TILES, BOARDS)
+        k.slab([(0, -2.5, eave + 2.9), (1.05, -2.5, eave + 1.9), (1.05, 0.2, eave + 1.9), (0, 0.2, eave + 2.9)], 0.14, TILES, BOARDS)
     return {}
 
 
@@ -349,6 +388,19 @@ def iron_mine(k, level):
             k.beam((1.2 + dx, 2.2 + dy, 2.4), (1.2, 2.2, 4.8), 0.16, 0.16, BEAM)
         v = k.cylinder(0, 0, 0, 0.25, 0.25, 1.2, 8, BEAM)
         k.place(v, Matrix.Translation((0.6, 2.2, 4.4)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    if level >= 3:
+        # The shaft house over the headframe's shaft: a boarded tower with its winding wheel under the roof.
+        for dx in (-0.95, 0.95):
+            for dy in (-0.9, 0.9):
+                k.box(1.2 + dx, 2.2 + dy, 0.8, 0.2, 0.2, 5.4, BEAM)
+        k.box(1.2, 2.2, 3.6, 2.0, 1.9, 1.3, BOARDS_DARK)
+        m = k.mark()
+        roof(k, 2.1, 2.0, 6.2, 45, 0.35, 0.3, 0.14, SHINGLES)
+        k.move_since(m, at(1.2, 2.2))
+        v = k.cylinder(0, 0, -0.08, 0.62, 0.62, 0.16, 14, BOARDS)
+        k.place(v, Matrix.Translation((1.2, 1.2, 5.6)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+        # A second heap, and props cut and stacked for the galleries.
+        log_stack(k, -3.4, 0.2, 2.4, rows=3, radius=0.13, turn=0.2)
     return {}
 
 
@@ -377,8 +429,16 @@ def vineyard(k, level):
     k.box(0, 0, 0.35, sx, sy, 2.5, PLASTER)
     door(k, -0.8, -sy / 2, 0.35, w=1.0)
     window(k, 1.3, -sy / 2, 1.2, w=0.7, h=0.7)
-    ridge = roof(k, sx, sy, 2.85, 34, 0.5, 0.3, 0.18, TILES)
-    gables(k, sx, sy, 2.85, ridge, PLASTER, framed=False)
+    eave = 2.85
+    if level >= 3:
+        eave = upper_storey(k, sx, sy, eave, (-1.3, 1.3))
+    ridge = roof(k, sx, sy, eave, 34, 0.5, 0.3, 0.18, TILES)
+    gables(k, sx, sy, eave, ridge, PLASTER, framed=level >= 3)
+    if level >= 2:
+        # The press shed against the east wall: tuns waiting under its tiles.
+        lean_to(k, sx / 2 + 0.05, sx / 2 + 2.2, sy / 2, -sy / 2 + 0.6, 2.0, 2.7, TILES)
+        for i in range(3):
+            barrel(k, sx / 2 + 1.1, 1.3 - i * 0.95, 1.1)
     # A pergola over the door with a vine climbing it.
     for x in (-2.2, 0.6):
         k.box(x, -sy / 2 - 2.2, 0, 0.14, 0.14, 2.4, BEAM)
@@ -412,8 +472,12 @@ def winery(k, level):
     door(k, -1.6, -sy / 2, 0.3, w=1.4, h=2.2)
     for x in (0.6, 2.2):
         window(k, x, -sy / 2, 1.3, w=0.5, h=0.6, shutters=False)
-    ridge = roof(k, sx, sy, 3.3, 36, 0.5, 0.35, 0.2, TILES)
-    gables(k, sx, sy, 3.3, ridge, RUBBLE, framed=False)
+    eave = 3.3
+    if level >= 3:
+        # The vintner's own rooms over the cellar: a timbered, limewashed storey.
+        eave = upper_storey(k, sx, sy, eave, (-1.95, 0, 1.95))
+    ridge = roof(k, sx, sy, eave, 36, 0.5, 0.35, 0.2, TILES)
+    gables(k, sx, sy, eave, ridge, PLASTER if level >= 3 else RUBBLE, framed=level >= 3)
     chimney(k, -sx / 2 + 1.0, 0.8, 0.3, ridge + 0.6, w=0.7)
     # The barrel store: a lean-to on the +X end with great casks on their sides.
     lean_to(k, sx / 2, sx / 2 + 3.2, sy / 2, -sy / 2, 2.4, 3.0, TILES)
@@ -440,7 +504,7 @@ BUILDERS["vineyard"] = vineyard
 BUILDERS["winery"] = winery
 
 
-from parts import HIDE, MEAT, WATER, cart, fence, haystack, target_butt, trough  # noqa: E402
+from parts import HAY, HIDE, MEAT, STRAW, WATER, cart, fence, haystack, target_butt, trough  # noqa: E402
 
 
 def quarry(k, level):
@@ -504,6 +568,16 @@ def farm(k, level):
         k.box(-3.6 + dx, -2.8, 0.7, 0.1, 0.1, 1.2, BEAM)
     k.box(-3.6, -2.8, 1.85, 1.3, 0.12, 0.12, BEAM)
     fence(k, -4.4, -0.6, -4.4, -4.2)
+    if level >= 3:
+        # A stone dovecote behind the yard, the mark of a rich farm: its cone of thatch stands over both roofs.
+        k.cylinder(0.5, 4.0, 0, 1.0, 0.92, 6.0, 12, RUBBLE, bevel=0.0)
+        k.cylinder(0.5, 4.0, 4.5, 1.08, 1.08, 0.14, 12, ASHLAR)
+        for i in range(8):
+            a = i * math.pi / 4
+            k.box(0.5 + 0.93 * math.cos(a), 4.0 + 0.93 * math.sin(a), 5.1, 0.24, 0.24, 0.24, SOOT, turn=a)
+        k.cylinder(0.5, 4.0, 6.0, 1.35, 0.1, 1.7, 12, THATCH)
+        k.box(0.5, 4.0, 7.65, 0.1, 0.1, 0.5, BEAM)
+        haystack(k, 4.6, -1.2, 0.8)
     return {}
 
 
@@ -564,10 +638,17 @@ def lie_fish(k, x, y, z, length, turn, surface):
 
 def pig_farm(k, level):
     m = k.mark()
+    high = 3.2 if level >= 3 else 1.7
     block(k, 5.0, 3.0, 0, 1.7, BOARDS_DARK, framed=False)
     for x in (-1.6, 0, 1.6):
         k.box(x, -1.52, 0, 1.0, 0.06, 1.1, SOOT)
-    roof(k, 5.0, 3.0, 1.7, 30, 0.5, 0.3, 0.3, THATCH, hip=0.5)
+    if level >= 3:
+        # A loft for the straw and the mast over the sties, its hatch and hoist to the yard.
+        block(k, 5.0, 3.0, 1.7, 1.5, PLASTER, True, front=[(-0.6, 0.6)])
+        k.box(0, -1.55, 1.9, 1.1, 0.08, 1.2, BOARDS)
+        k.box(0, -2.0, 3.0, 0.12, 1.0, 0.12, BEAM)
+        k.box(0, -2.4, 1.9, 0.04, 0.04, 1.1, STRAW)
+    roof(k, 5.0, 3.0, high, 30 if level < 3 else 40, 0.5, 0.3, 0.3, THATCH, hip=0.5)
     k.move_since(m, at(-1.0, 2.8))
     # The pen: a fenced yard of mud, the pigs, a trough, a straw heap.
     k.box(0, -1.0, -0.05, 8.4, 5.2, 0.08, "mud")
@@ -576,7 +657,17 @@ def pig_farm(k, level):
     fence(k, 4.2, -3.6, 4.2, 1.6)
     # The pigs are not part of the model: the game walks the pig model about the pen (src/render/animalsView.ts).
     trough(k, 2.8, -0.2, 1.8, turn=1.5708)
-    haystack(k, 3.2, 3.0, 0.9)
+    if level == 1:
+        haystack(k, 3.2, 3.0, 0.9)
+    else:
+        # The swill kitchen beside the sties: rubble under thatch, its copper always on the boil.
+        k.box(3.1, 3.1, 0, 2.2, 2.2, 1.9, RUBBLE)
+        k.box(3.1, 1.98, 0, 0.8, 0.06, 1.5, SOOT)
+        m = k.mark()
+        roof(k, 2.2, 2.2, 1.9, 42, 0.35, 0.3, 0.25, THATCH, hip=0.3)
+        k.move_since(m, at(3.1, 3.1))
+        chimney(k, 3.7, 3.7, 0, 3.7, w=0.55)
+        k.smoke.append((3.7, 3.7, 3.95))
     k.box(-3.4, 1.0, 0, 1.2, 0.9, 0.5, "straw#c9b678", bevel=0.15)
     return {}
 
@@ -587,8 +678,16 @@ def butcher(k, level):
     block(k, sx, sy, 0.4, 2.6, PLASTER, True, front=[(-1.7, -0.7), (0.6, 1.6)])
     door(k, -1.2, -sy / 2, 0.4)
     window(k, 1.1, -sy / 2, 1.2, w=0.9, h=0.7, shutters=False)
-    ridge = roof(k, sx, sy, 3.0, 50, 0.5, 0.35, 0.2, TILES)
-    gables(k, sx, sy, 3.0, ridge, PLASTER)
+    eave = 3.0
+    if level >= 3:
+        eave = upper_storey(k, sx, sy, eave, (-1.6, 0, 1.6))
+    ridge = roof(k, sx, sy, eave, 50, 0.5, 0.35, 0.2, TILES)
+    gables(k, sx, sy, eave, ridge, PLASTER)
+    if level >= 2:
+        # A shop window with its cloth awning in the town's colour.
+        k.slab([(0.3, -sy / 2 - 1.1, 2.15), (2.6, -sy / 2 - 1.1, 2.15), (2.6, -sy / 2, 2.75), (0.3, -sy / 2, 2.75)], 0.05, TEAM)
+        for x in (0.4, 2.5):
+            k.box(x, -sy / 2 - 1.05, 0, 0.08, 0.08, 2.15, BEAM)
     # The smokehouse: a squat stone hut with its own smoking chimney.
     k.box(sx / 2 + 1.3, 0.6, 0, 2.0, 2.2, 2.2, RUBBLE, bevel=0.03)
     k.slab([(sx / 2 + 0.2, -0.6, 2.2), (sx / 2 + 2.4, -0.6, 2.2), (sx / 2 + 2.4, 1.8, 2.7), (sx / 2 + 0.2, 1.8, 2.7)][::-1], 0.14, SHINGLES, BOARDS)
@@ -616,8 +715,23 @@ def tannery(k, level):
     footing(k, sx, sy, 0.3)
     block(k, sx, sy, 0.3, 2.4, BOARDS_DARK, framed=False)
     door(k, -1.4, -sy / 2, 0.3)
-    ridge = roof(k, sx, sy, 2.7, 45, 0.5, 0.35, 0.22, SHINGLES)
-    gables(k, sx, sy, 2.7, ridge, BOARDS_DARK, framed=False)
+    eave = 2.7
+    if level >= 3:
+        # The drying loft: an open storey of posts and slats, hides hung in the draught between them.
+        for x in (-sx / 2 + 0.12, -0.9, 0.9, sx / 2 - 0.12):
+            for y in (-sy / 2 + 0.12, sy / 2 - 0.12):
+                k.box(x, y, eave, 0.2, 0.2, 1.9, BEAM)
+        k.box(0, 0, eave, sx + 0.2, sy + 0.2, 0.14, BOARDS)
+        for y in (-sy / 2 + 0.05, sy / 2 - 0.05):
+            for z in (0.45, 1.75):
+                k.box(0, y, eave + z, sx, 0.08, 0.1, BEAM)
+        for i in range(5):
+            x = -2.0 + i * 1.0
+            k.box(x, -sy / 2 + 0.35, eave + 0.35, 0.72, 0.05, 1.35, HIDE)
+            k.box(x + 0.3, 0.6, eave + 0.35, 0.72, 0.05, 1.35, HIDE)
+        eave += 1.9
+    ridge = roof(k, sx, sy, eave, 45, 0.5, 0.35, 0.22, SHINGLES)
+    gables(k, sx, sy, eave, ridge, BOARDS_DARK, framed=False)
     # The vats: sunk tubs of brown liquor in a row in the yard.
     for i in range(3 + (1 if level >= 2 else 0)):
         x = -3.0 + i * 1.5
@@ -645,7 +759,18 @@ def fletcher(k, level):
     block(k, sx, sy, 0.4, 2.5, PLASTER, True, front=[(-1.9, -0.9), (0.4, 1.4)])
     door(k, -1.4, -sy / 2, 0.4)
     window(k, 0.9, -sy / 2, 1.2, w=0.8, h=0.7)
-    ridge = roof(k, sx, sy, 2.9, 52, 0.5, 0.35, 0.3, THATCH, hip=0.9)
+    eave = 2.9
+    if level >= 3:
+        eave = upper_storey(k, sx, sy, eave, (-1.4, 0.9))
+    if level == 1:
+        roof(k, sx, sy, eave, 52, 0.5, 0.35, 0.3, THATCH, hip=0.9)
+    else:
+        ridge = roof(k, sx, sy, eave, 52, 0.5, 0.35, 0.22, SHINGLES)
+        gables(k, sx, sy, eave, ridge, PLASTER)
+        # The seasoning shed behind: staves laid up to dry for years.
+        lean_to(k, -2.4, 2.4, sy / 2 + 0.05, sy / 2 + 1.7, 1.7, 2.4, SHINGLES)
+        for i in range(4):
+            log(k, 0, sy / 2 + 0.6 + (i % 2) * 0.25, 0.1 + i * 0.16, 4.0, 0.07)
     # Under the front eaves: a rack of bows, sheaves of arrows in barrels, a stack of staves.
     k.box(1.6, -sy / 2 - 0.5, 0, 2.2, 0.1, 0.1, BEAM)
     k.box(1.6, -sy / 2 - 0.5, 1.7, 2.2, 0.1, 0.1, BEAM)
@@ -674,8 +799,24 @@ def stable(k, level):
         k.box(x, -1.63, 1.25, 1.0, 0.08, 0.95, SOOT)
     for x in (-sx / 2, sx / 2):
         k.box(x, -1.6, 0, 0.2, 0.2, 2.4, BEAM)
-    ridge = roof(k, sx, 3.2, 2.4, 40, 0.6, 0.3, 0.25, SHINGLES)
-    gables(k, sx, 3.2, 2.4, ridge, BOARDS_DARK, framed=False)
+    eave = 2.4
+    if level >= 3:
+        # The grooms' rooms over the stalls.
+        block(k, sx, 3.2, eave, 1.9, PLASTER, True, front=[(-2.6, -1.9), (1.9, 2.6)])
+        for x in (-2.25, 2.25):
+            window(k, x, -1.6, eave + 0.5, w=0.6, h=0.7)
+        eave += 1.9
+    ridge = roof(k, sx, 3.2, eave, 40, 0.6, 0.3, 0.25, SHINGLES)
+    gables(k, sx, 3.2, eave, ridge, PLASTER if level >= 3 else BOARDS_DARK, framed=level >= 3)
+    if level >= 2:
+        # A hay loft with its gable to the yard: the hatch, the hoist beam and a truss of hay going up.
+        k.box(0, -1.0, eave - 0.2, 1.8, 1.5, 1.7, BOARDS_DARK)
+        k.box(0, -1.78, eave + 0.1, 1.0, 0.08, 1.1, HAY)
+        k.slab([(-1.15, -2.1, eave + 1.35), (0, -2.1, eave + 2.35), (0, 0.4, eave + 2.35), (-1.15, 0.4, eave + 1.35)], 0.14, SHINGLES, BOARDS)
+        k.slab([(0, -2.1, eave + 2.35), (1.15, -2.1, eave + 1.35), (1.15, 0.4, eave + 1.35), (0, 0.4, eave + 2.35)], 0.14, SHINGLES, BOARDS)
+        k.box(0, -2.3, eave + 1.95, 0.12, 1.0, 0.12, BEAM)
+        k.box(0, -2.7, eave + 0.4, 0.04, 0.04, 1.55, STRAW)
+        k.box(0, -2.7, eave - 0.2, 0.7, 0.5, 0.6, HAY, bevel=0.08)
     k.move_since(m, at(0, 2.6))
     fence(k, -4.0, 0.6, -4.0, -4.0)
     fence(k, -4.0, -4.0, 4.0, -4.0)
@@ -722,6 +863,17 @@ def barracks(k, level):
         k.box(-0.4, -sy / 2 - 3.0, 0, 1.6, 0.6, 0.9, BOARDS, bevel=0.02)
         for i in range(3):
             k.box(-0.9 + i * 0.5, -sy / 2 - 3.0, 0.9, 0.4, 0.06, 0.55, TEAM, tilt=(-0.2, 0), bevel=0.02)
+    if level >= 3:
+        # A round stair tower at the back corner, its lookout over the ridge.
+        tx, ty = sx / 2 - 0.2, sy / 2 - 0.2
+        k.cylinder(tx, ty, 0, 1.35, 1.25, ridge + 0.6, 14, RUBBLE, bevel=0.0)
+        k.cylinder(tx, ty, ridge + 0.6, 1.5, 1.5, 0.3, 14, ASHLAR)
+        for i in range(7):
+            a = i * 2 * math.pi / 7
+            k.box(tx + 1.3 * math.cos(a), ty + 1.3 * math.sin(a), ridge + 0.9, 0.22, 0.22, 1.1, BEAM, turn=a)
+        k.cylinder(tx, ty, ridge + 2.0, 1.75, 0.08, 2.2, 14, TILES)
+        for z in (2.2, 5.0, 7.6):
+            k.box(tx + 0.9, ty - 0.9, z, 0.3, 0.3, 0.8, SOOT, turn=0.785)
     return {}
 
 

@@ -73,11 +73,50 @@ export function revealOnePerPipeline(scene: Object3D): () => void {
   };
 }
 
-export function warmAllPipelines(scene: Object3D, render: () => void): void {
+/** Objects drawn a warm-up frame. All at once, a small tablet had to compile some two hundred shaders within one frame, and Safari took the context away. */
+const BATCH = 10;
+
+/**
+ * Draws one of everything, `BATCH` new shader builds a frame, giving the browser a breath between frames.
+ * `render` draws the scene; `onProgress` hears the share done; `alive` false (the context is gone) stops it.
+ */
+export async function warmAllPipelines(scene: Object3D, render: () => void, onProgress: (share: number) => void, alive: () => boolean): Promise<void> {
   const restore = revealOnePerPipeline(scene);
+  // One object of each build, the rest kept out of the picture (by their layers: hiding a building would hide its parts).
+  const seen = new Set<string>();
+  const first: Object3D[] = [];
+  const masks = new Map<Object3D, number>();
+  scene.traverse((o) => {
+    const key = pipelineKey(o);
+    if (key === null) return;
+    masks.set(o, o.layers.mask);
+    o.layers.mask = 0;
+    if (o.userData['noWarmup'] === true || seen.has(key)) return;
+    seen.add(key);
+    first.push(o);
+  });
   try {
-    render();
+    for (let i = 0; i < first.length && alive(); i += BATCH) {
+      const batch = first.slice(i, i + BATCH);
+      for (const o of batch) o.layers.mask = masks.get(o) ?? 1;
+      render();
+      for (const o of batch) o.layers.mask = 0;
+      onProgress(Math.min(1, (i + BATCH) / first.length));
+      await nextFrame();
+    }
   } finally {
+    for (const [o, mask] of masks) o.layers.mask = mask;
     restore();
   }
+}
+
+/** The next frame, or a tenth of a second where frames do not come (a hidden tab). */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, 100);
+    requestAnimationFrame(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
 }

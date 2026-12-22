@@ -1,13 +1,18 @@
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, type MeshStandardNodeMaterial, Quaternion, type Scene, Vector3 } from 'three/webgpu';
 import { PEOPLE } from '../config.ts';
+import type { Building } from '../sim/economy.ts';
 import type { Person } from '../sim/people.ts';
 import { heightAtM, SIDES } from '../sim/terrain.ts';
-import { RESOURCE_IDS, type ResourceId } from '../sim/types.ts';
+import { RESOURCE_IDS, type ResourceId, type Side } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 import { MeshBuilder, type Paint } from './meshBuilder.ts';
 import { TEAM_HEX } from './palette.ts';
-import { boneTexture, interleave, type RiggedModel, skinnedMaterial } from './armyView.ts';
-import { groundUnder } from './townView.ts';
+import { boneTexture, interleave, type RiggedModel, SHADE_MAN, skinnedMaterial } from './armyView.ts';
+import type { FigureShadows } from './figureShadows.ts';
+import { sendUsed } from './instancing.ts';
+import type { ViewCull } from './viewCull.ts';
+import { groundUnder, sizeOf } from './townView.ts';
+import type { YardSpot } from './yardSpots.ts';
 import { surfaceMaterial, type SurfaceLibrary } from './surfaces.ts';
 
 // The townspeople. Each is drawn in one of a handful of poses, picked by what
@@ -26,6 +31,11 @@ type Pose = 'stand' | 'walkA' | 'walkB' | 'workA' | 'workB';
 const POSES: readonly Pose[] = ['stand', 'walkA', 'walkB', 'workA', 'workB'];
 /** Metres walked per frame of the walk: one step. */
 const STEP_M = 0.75;
+/** How far a figure reaches from where it stands (m), alone and with a wagon and its horse, for leaving out whoever is off screen. */
+const REACH_M = 2.5;
+const REACH_CARTED_M = 7;
+/** The soft shade under a cart: across and along (m). */
+const SHADE_CART = [1.3, 2.2] as const;
 /** Frames of work a second. */
 const WORK_BEATS_PER_S = 1.6;
 
@@ -320,16 +330,14 @@ interface TownsmanClips {
   /** Stooping to reap and gather: farmers and vine-dressers. */
   harvest: Clip;
 }
-/** Goods waiting in a yard to be carried off: a piece (0.6 m) for every few units, at most a row of six
- * along the front of the plot, right of the door (the door looks along the building's +Z). */
+/** Goods waiting in a yard to be carried off: a piece (0.6 m) for every few units, in the free places before the
+ * building (yardSpots.ts; the door looks along the building's +Z). */
 const YARD_PIECE_M = 0.6;
 /** A led horse walks at the worker's right, its head level with him (metres across, ahead). */
 const LED_HORSE_X = 1.1;
 const LED_HORSE_Z = 0.2;
 const WHITE = new Color(1, 1, 1);
 const YARD_UNITS_PER_PIECE = 4;
-const YARD_MAX_PIECES = 6;
-const YARD_ROW = { x0: 4.3, step: -0.8, z: 4.4 };
 const YARD_CAPACITY = 900;
 
 /** A skinned body of the townsfolk: its instanced mesh, per-person attributes, clips, how many drawn, and
@@ -566,7 +574,10 @@ export class PeopleView {
     }
   }
 
-  /** The goods lying in each finished building's yard, as pieces in a row at the front of its plot. */
+  /** Where goods can lie before a building (TownView.goodsSpots, which knows the models). */
+  goodsSpots: (b: Building, side: Side) => readonly YardSpot[] = () => [];
+
+  /** The goods lying in each finished building's yard, as pieces in the free places at the front of its plot. */
   private updateYards(world: World): void {
     if (this.yardShapes.size === 0) return;
     const counts = new Map<LoadShape, number>();
@@ -574,6 +585,8 @@ export class PeopleView {
       for (const b of town.plots) {
         if (!b || b.constructionLeftS > 0) continue;
         let piece = 0;
+        let spots: readonly YardSpot[] | null = null;
+        const size = sizeOf(b.kind, b.level);
         // On the building's own level: it stands on the highest ground under it, on a plinth on a slope.
         let floorY = Number.NaN;
         const c = Math.cos(b.yawRad);
@@ -585,12 +598,14 @@ export class PeopleView {
           const kind = own ?? (GOOD_SHAPE[good] as [LoadShape, number])[0];
           const mesh = this.yardShapes.get(kind);
           if (!mesh) continue;
-          const pieces = Math.min(YARD_MAX_PIECES - piece, Math.ceil(units / YARD_UNITS_PER_PIECE));
+          spots ??= this.goodsSpots(b, town.side);
+          const pieces = Math.min(spots.length - piece, Math.ceil(units / YARD_UNITS_PER_PIECE));
           for (let k = 0; k < pieces; k++, piece++) {
             const at = counts.get(kind) ?? 0;
             if (at >= YARD_CAPACITY) break;
-            const lx = YARD_ROW.x0 + piece * YARD_ROW.step;
-            const lz = YARD_ROW.z;
+            const spot = spots[piece] as YardSpot;
+            const lx = spot.x * size;
+            const lz = spot.z * size;
             // The plot's x and z turned by its yaw (door along +Z at yaw 0).
             const x = b.x + lx * c + lz * sn;
             const z = b.z - lx * sn + lz * c;
@@ -602,7 +617,7 @@ export class PeopleView {
             mesh.setColorAt(at, own ? WHITE : (this.shapeTints.get(good) as Color));
             counts.set(kind, at + 1);
           }
-          if (piece >= YARD_MAX_PIECES) break;
+          if (piece >= spots.length) break;
         }
       }
     }
@@ -619,7 +634,7 @@ export class PeopleView {
     return 'stand';
   }
 
-  update(world: World): void {
+  update(world: World, cull: ViewCull, shades: FigureShadows | null): void {
     for (const counts of this.counts) for (const pose of POSES) counts[pose] = 0;
     let loads = 0;
     const shapeCounts = new Map<LoadShape, number>();
@@ -636,6 +651,9 @@ export class PeopleView {
       const carted = person.role === 'carrier' && person.errand !== 'none' && level >= 2;
       const pose = this.poseOf(person, world.timeS, i);
       const ground = heightAtM(person.x, person.z);
+      // He, his cart and its horse: all within a few metres of him.
+      if (!cull.sees(person.x, ground, person.z, carted || person.load === 'horse' ? REACH_CARTED_M : REACH_M)) continue;
+      shades?.add(person.x, person.z, person.headingRad, ...SHADE_MAN);
       if (this.men.length > 0) {
         let f = this.bodyOf.get(person);
         if (!f) {
@@ -678,6 +696,13 @@ export class PeopleView {
         const mesh = this.carts[k] as InstancedMesh;
         if ((carts[k] as number) < mesh.instanceMatrix.count) {
           mesh.setMatrixAt(carts[k] as number, this.m);
+          if (shades) {
+            const across = k === 1 ? WAGON_X : 0;
+            const ahead = k === 1 ? WAGON_Z : 1;
+            const c = Math.cos(person.headingRad);
+            const sn = Math.sin(person.headingRad);
+            shades.add(person.x + across * c + ahead * sn, person.z - across * sn + ahead * c, person.headingRad, ...SHADE_CART);
+          }
           mesh.setColorAt(carts[k] as number, this.tint.setRGB(1, 1, 1));
           carts[k] = (carts[k] as number) + 1;
           if (k === 1 && this.modelled && this.harnessedCount < this.harnessed.length) {
@@ -736,9 +761,7 @@ export class PeopleView {
     }
     for (const f of [...this.men, ...this.women]) {
       f.mesh.count = f.count;
-      f.place.needsUpdate = true;
-      f.frame.needsUpdate = true;
-      f.side.needsUpdate = true;
+      sendUsed(f.count, f.place, f.frame, f.side);
     }
     for (const side of SIDES) {
       for (const pose of POSES) {

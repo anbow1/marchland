@@ -1,5 +1,6 @@
 import { WorkersView } from '../render/workersView.ts';
 import { AnimalsView } from '../render/animalsView.ts';
+import { GroundEffects } from '../render/groundEffects.ts';
 import { ShotSmokeView } from '../render/shotSmokeView.ts';
 import { Vector3 } from 'three/webgpu';
 import { heightAtM, townX, townZ } from '../sim/terrain.ts';
@@ -29,6 +30,8 @@ import { buildTerrain, type TerrainGrid } from '../render/terrainView.ts';
 import { GrassView } from '../render/grassView.ts';
 import { TownView } from '../render/townView.ts';
 import { warmAllPipelines } from '../render/warmup.ts';
+import { FigureShadows } from '../render/figureShadows.ts';
+import { ViewCull } from '../render/viewCull.ts';
 import type { RtsCamera } from './rtsCamera.ts';
 
 // Everything drawn: builds the scene behind the loading screen, then each
@@ -51,6 +54,14 @@ function logStage(name: string, startMs: number): number {
   return now;
 }
 
+/** The GPU's context went while the game was loading. */
+export class GraphicsLostError extends Error {
+  constructor() {
+    super('the graphics context was lost while loading');
+    this.name = 'GraphicsLostError';
+  }
+}
+
 export class WorldView {
   readonly stage: Stage;
   private lighting!: Lighting;
@@ -59,6 +70,8 @@ export class WorldView {
   private workers!: WorkersView;
   private animals!: AnimalsView;
   private shotSmoke!: ShotSmokeView;
+  /** Dust behind horses, earth thrown up by shot and the marks it leaves (groundEffects.ts). */
+  private groundEffects!: GroundEffects;
   private markers!: Markers;
   private people!: PeopleView;
   private vines!: VinesView;
@@ -73,6 +86,9 @@ export class WorldView {
   private readonly works = new GroundWorks();
   /** Soft shade on the ground round every building (contactShadows.ts). */
   private contact: ContactShadows | null = null;
+  /** The shade under men, horses and carts, on Very low only (it has no shadow maps). */
+  private shades: FigureShadows | null = null;
+  private readonly cull = new ViewCull();
   private grass!: GrassView;
   private clockS = 0;
   private readonly clearings = new Clearings();
@@ -103,7 +119,7 @@ export class WorldView {
     // Minimal: no blades at all (the ground's own colour reads as grass from above).
     this.grass.field.group.visible = quality !== 'minimal';
     scene.add(this.grass.field.group);
-    const land = buildLand(surfaces, (AFTERNOON.skyIlluminanceLux / Math.PI) * this.lighting.exposure);
+    const land = buildLand(surfaces, (AFTERNOON.skyIlluminanceLux / Math.PI) * this.lighting.exposure, quality === 'minimal');
     for (const part of land.parts) scene.add(part);
     addHorizon(scene);
     t = logStage('terrain', t);
@@ -113,10 +129,18 @@ export class WorldView {
     t = logStage('forest', t);
     onProgress(0.55);
     this.town = new TownView(scene, surfaces);
-    this.contact = new ContactShadows(scene);
+    if (quality === 'minimal') {
+      const flat = Math.hypot(this.lighting.sunDir.x, this.lighting.sunDir.z);
+      const away = { x: -this.lighting.sunDir.x / flat, z: -this.lighting.sunDir.z / flat };
+      this.contact = new ContactShadows(scene, away);
+      this.shades = new FigureShadows(scene, away.x, away.z);
+    } else {
+      this.contact = new ContactShadows(scene);
+    }
     const models = await this.town.loadModels(import.meta.env.BASE_URL);
     this.town.warm();
     this.people = new PeopleView(scene, surfaces);
+    this.people.goodsSpots = (b, side) => this.town.goodsSpots(b, side);
     // The modelled townsfolk (about 1 500 triangles each, a few hundred people at most) on every preset:
     // the built figures read as blocks.
     await Promise.all([this.people.loadCarts(import.meta.env.BASE_URL), this.people.loadTownsfolk(import.meta.env.BASE_URL)]);
@@ -132,6 +156,7 @@ export class WorldView {
     this.workers = new WorkersView(scene);
     await this.workers.load(import.meta.env.BASE_URL);
     this.shotSmoke = new ShotSmokeView(scene);
+    this.groundEffects = new GroundEffects(scene, quality);
     this.animals = new AnimalsView(scene);
     await this.animals.load(import.meta.env.BASE_URL);
     this.army = new ArmyView(scene);
@@ -148,8 +173,9 @@ export class WorldView {
     // Build every pipeline now by drawing one of everything, so nothing compiles in play.
     this.stage.camera.position.set(0, 120, 120);
     this.stage.camera.lookAt(0, 0, 0);
-    this.lighting.update(this.stage.camera, 0, 0, 0, 150);
-    warmAllPipelines(scene, () => this.stage.render());
+    this.lighting.update(this.stage.camera, 0, 0, 0, 150, 0);
+    await warmAllPipelines(scene, () => this.stage.render(), (share) => onProgress(0.85 + share * 0.14), () => !this.stage.lost);
+    if (this.stage.lost) throw new GraphicsLostError();
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     // Everything has been drawn once, so the GPU holds every scan: the CPU copies can go.
     console.log(`[load] released ${(releaseCpuCopies(surfaces) / 1e6).toFixed(0)} MB of texture copies`);
@@ -173,26 +199,30 @@ export class WorldView {
     cam.updateMatrixWorld();
     // The view reaches further along the ground the flatter the camera looks.
     const reachM = (pose.distanceM * 0.75) / Math.sin(camera.pitch());
-    this.lighting.update(cam, pose.targetX, targetY, pose.targetZ, reachM);
-    this.works.update(world, frameSeconds);
     this.clockS += frameSeconds;
+    this.lighting.update(cam, pose.targetX, targetY, pose.targetZ, reachM, this.clockS);
+    this.works.update(world, frameSeconds);
     this.grass.update(cam.position, targetY, this.clockS, frameSeconds, cam.fov, this.stage.renderer.domElement.height);
     this.clearings.update(world);
     this.town.setViewer(cam.position.x, cam.position.y, cam.position.z);
     this.town.update(world, frameSeconds);
     this.contact?.update(world);
     this.town.setGhost(ghost ? ghost.kind : null, ghost?.x ?? 0, ghost?.z ?? 0, ghost?.yawRad ?? 0, ghost?.allowed ?? false);
-    this.people.update(world);
+    this.cull.set(cam, this.stage.renderer.domElement.height, this.stage.settings.quality !== 'minimal');
+    this.shades?.begin();
+    this.people.update(world, this.cull, this.shades);
     this.vines.update(world);
     this.crops.update(world);
     this.walls.update(world, frameSeconds);
     this.forest.update(world.stand, world.timeS);
     this.points.update(world, world.timeS);
     this.smoke.update(this.smokeSources, this.town.smokeSources(world, this.smokeSources), frameSeconds);
-    this.army.update(world);
-    this.workers.update(world);
-    this.animals.update(world, this.people.harnessed, this.people.harnessedCount);
+    this.army.update(world, this.cull, this.shades);
+    this.workers.update(world, this.cull, this.shades);
+    this.animals.update(world, this.people.harnessed, this.people.harnessedCount, this.cull, this.shades);
+    this.shades?.end();
     this.shotSmoke.update(frameSeconds);
+    this.groundEffects.update(world, this.cull, frameSeconds);
     this.markers.update(world, selected, selectedPlot, pose.yawRad, tiles);
     this.town.flagSpots(world, this.flagSpots);
     this.markers.updateFlags(this.flagSpots, performance.now() / 1000);
@@ -203,6 +233,11 @@ export class WorldView {
   /** A gun or a mortar fired from (x, z): its flash and smoke. */
   gunSmoke(x: number, z: number, mortar: boolean): void {
     this.shotSmoke.shot(x, z, mortar);
+  }
+
+  /** A ball or a bomb came down at (x, z): earth thrown up, dust, and the mark it leaves. */
+  shotFell(x: number, z: number): void {
+    this.groundEffects.shotFell(x, z);
   }
 
   musketSmoke(x: number, z: number): void {

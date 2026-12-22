@@ -1,11 +1,12 @@
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { dot, float, max, mix, mrt, output, pass, pow, screenUV, smoothstep, vec2, vec3, vec4, velocity } from 'three/tsl';
 import { HalfFloatType, NeutralToneMapping, type Node, PerspectiveCamera, RenderPipeline, Scene, SRGBColorSpace, WebGPURenderer } from 'three/webgpu';
 import { CAMERA } from '../config.ts';
-import { FrameGovernor, PassTimer } from './perf.ts';
+import { FrameGovernor, FrameWatch, PassTimer } from './perf.ts';
 import { installWebGpuCompat } from './webgpuCompat.ts';
 
 // Renderer and post chain (rules §2). One code path: WebGPURenderer falls back
@@ -53,6 +54,17 @@ const MIDDLE_GREY = 0.18;
 const SHADE_TINT = [0.97, 0.99, 1.08] as const;
 const LIGHT_TINT = [1.03, 1.0, 0.95] as const;
 
+/**
+ * Occlusion (high, WebGPU): the light that does not reach under eaves, between barrels and into the corner of a wall
+ * and the ground. Searched this far round a point (m), this many samples, at half the resolution (the temporal pass
+ * smooths it); full strength in shade, none on what the sun lights brightly (its light is not the sky's), and faded
+ * out where a pixel is wider than what it would show (m from the eye).
+ */
+const AO_RADIUS_M = 1.6;
+const AO_SAMPLES = 8;
+const AO_LIT = [0.35, 1.1] as const;
+const AO_FADE_M = [140, 320] as const;
+
 function grade(c: Node<'vec4'>): Node<'vec4'> {
   const rgb = max(c.rgb, vec3(0));
   const luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
@@ -74,7 +86,18 @@ export class Stage {
   readonly governor: FrameGovernor<GovernorStep>;
   private dynamicScale = 1;
   private resizePending = false;
+  /** The canvas size (CSS pixels) the drawing buffer was last made for. */
+  private sizedW = 0;
+  private sizedH = 0;
   private pipeline: RenderPipeline | null = null;
+  /** Occlusion in corners and under eaves: on the temporal path until the device proves too slow for it. `?ao` keeps it whatever the frame time (captures). */
+  private occlusion = true;
+  private readonly keepOcclusion = new URLSearchParams(location.search).has('ao');
+  private readonly watch = new FrameWatch();
+  /** True once the GPU's context or device is gone: nothing more is drawn (the page has to be loaded again). */
+  lost = false;
+  /** Called once when that happens, with the reason the browser gives. */
+  onLost: ((reason: string) => void) | null = null;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -115,6 +138,14 @@ export class Stage {
   }
 
   async init(): Promise<void> {
+    // three calls it for a lost WebGL context and a lost WebGPU device alike; its own handler stops the drawing.
+    const report = this.renderer.onDeviceLost.bind(this.renderer);
+    this.renderer.onDeviceLost = (info): void => {
+      report(info);
+      if (this.lost) return;
+      this.lost = true;
+      this.onLost?.(info.message || 'the graphics context was lost');
+    };
     await this.renderer.init();
     this.buildPipeline();
     this.resize();
@@ -146,7 +177,19 @@ export class Stage {
     if (temporal) {
       const depth = scenePass.getTextureNode('depth');
       const motion = scenePass.getTextureNode('velocity');
-      const aa = traa(colour, depth, motion, this.camera);
+      let shaded = colour as unknown as Node<'vec4'>;
+      if (this.occlusion) {
+        const shade = ao(depth, null as unknown as Node<'vec3'>, this.camera);
+        shade.resolutionScale = 0.5;
+        shade.useTemporalFiltering = true;
+        shade.radius.value = AO_RADIUS_M;
+        shade.samples.value = AO_SAMPLES;
+        const eyeM = scenePass.getViewZNode().negate();
+        const lit = smoothstep(AO_LIT[0], AO_LIT[1], dot(colour.rgb, vec3(0.2126, 0.7152, 0.0722)));
+        const open = max(lit, smoothstep(AO_FADE_M[0], AO_FADE_M[1], eyeM));
+        shaded = vec4(colour.rgb.mul(mix(shade.getTextureNode().r, float(1), open)), colour.a) as unknown as Node<'vec4'>;
+      }
+      const aa = traa(shaded, depth, motion, this.camera);
       // Sun on helmets and blades is the only thing bright enough to bloom.
       const lit = aa.add(bloom(aa, 0.04, 0.3, 0));
       pipeline.outputNode = grade(sharpen(lit, 0.3));
@@ -160,6 +203,16 @@ export class Stage {
     this.pipeline = pipeline;
   }
 
+  /** A frame of play took this long (s): once they are too slow on average, the occlusion goes for good (the governor's
+   * lower resolutions come sooner and are taken back; this is the last thing left to give up). */
+  watchFrames(frameSeconds: number): void {
+    if (!this.occlusion || this.keepOcclusion || !this.governor.enabled || this.settings.quality !== 'high' || this.backendName !== 'WebGPU') return;
+    if (!this.watch.add(frameSeconds * 1000)) return;
+    this.occlusion = false;
+    this.buildPipeline();
+    console.log('[graphics] occlusion dropped: the frames are too slow for it');
+  }
+
   /** Draws at this share of the resolution until set back to 1 (the benchmark's lower-resolution row); the governor is off meanwhile. */
   setScale(scale: number): void {
     this.dynamicScale = scale;
@@ -169,6 +222,8 @@ export class Stage {
   resize(): void {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
+    this.sizedW = w;
+    this.sizedH = h;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.settings.maxPixelRatio) * this.dynamicScale);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -187,7 +242,10 @@ export class Stage {
 
   render(): void {
     if (!this.pipeline) throw new Error('stage.render() before init()');
-    if (this.resizePending) {
+    // The canvas may change size without a resize event reaching us (an iPad turned round while the page slept).
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    if (this.resizePending || (w > 0 && h > 0 && (w !== this.sizedW || h !== this.sizedH))) {
       this.resizePending = false;
       this.resize();
     }
