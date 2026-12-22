@@ -534,6 +534,41 @@ def quarry(k, level):
     cart(k, 3.3, -2.8, 0.4, ASHLAR)
     for i in range(10):
         k.box(-4.0 + k.jitter(0.6), 1.0 + k.jitter(0.8), -0.1, 0.4, 0.35, 0.25, RUBBLE, turn=k.jitter(3), bevel=0.04)
+    if level >= 2:
+        # The treadwheel that turns the crane: men walk inside it, and it is seen over everything in the yard.
+        wx, wy, wz, r = 4.1, 0.6, 1.85, 1.7
+        n = 14
+        for side in (-0.45, 0.45):
+            for i in range(n):
+                a0, a1 = i * 2 * math.pi / n, (i + 1) * 2 * math.pi / n
+                k.beam((wx + side, wy + r * math.cos(a0), wz + r * math.sin(a0)), (wx + side, wy + r * math.cos(a1), wz + r * math.sin(a1)), 0.1, 0.2, BOARDS, bevel=0)
+            for i in range(3):
+                a = i * math.pi / 3 + 0.2
+                k.beam((wx + side, wy - r * math.cos(a), wz - r * math.sin(a)), (wx + side, wy + r * math.cos(a), wz + r * math.sin(a)), 0.12, 0.12, BEAM, bevel=0)
+        for i in range(n):
+            a = (i + 0.5) * 2 * math.pi / n
+            k.box(wx, wy + r * math.cos(a), wz + r * math.sin(a) - 0.04, 0.9, 0.5, 0.08, BOARDS_DARK, tilt=(a + math.pi / 2, 0))
+        k.beam((2.8, wy, wz), (wx + 0.7, wy, wz), 0.22, 0.22, BEAM)
+        for dy in (-0.7, 0.7):
+            k.beam((wx + 0.7, wy + dy, 0), (wx + 0.7, wy, wz), 0.16, 0.16, BEAM)
+    if level >= 3:
+        # A lime kiln at the foot of the face, burning what is no good for building, and a lifting house on top of it.
+        k.cylinder(-3.7, 0.2, 0, 1.25, 0.95, 3.6, 12, RUBBLE, bevel=0.0)
+        k.cylinder(-3.7, 0.2, 3.6, 1.08, 1.08, 0.22, 12, ASHLAR)
+        k.cylinder(-3.7, 0.2, 3.82, 0.6, 0.6, 0.1, 10, SOOT)
+        k.box(-3.7, -1.0, 0, 0.8, 0.35, 0.9, SOOT)
+        k.box(-3.7, -1.1, 0.1, 0.5, 0.2, 0.35, EMBER)
+        k.smoke.append((-3.7, 0.2, 4.1))
+        for dx in (-0.9, 0.9):
+            for dy in (-0.55, 0.55):
+                k.box(-0.8 + dx, 3.3 + dy, 3.2, 0.2, 0.2, 2.9, BEAM)
+        k.box(-0.8, 3.3, 4.5, 2.0, 1.3, 1.6, BOARDS_DARK)
+        m = k.mark()
+        roof(k, 2.0, 1.3, 6.1, 45, 0.3, 0.25, 0.14, SHINGLES)
+        k.move_since(m, at(-0.8, 3.3))
+        k.beam((-0.8, 3.3, 5.9), (-0.8, 0.9, 5.9), 0.2, 0.2, BEAM)
+        k.box(-0.8, 1.0, 3.0, 0.04, 0.04, 2.9, STRAW)
+        k.box(-0.8, 1.0, 2.5, 0.7, 0.55, 0.5, ASHLAR, bevel=0.03)
     return {}
 
 
@@ -581,14 +616,53 @@ def farm(k, level):
     return {}
 
 
+def net(k, x0, x1, y, top, low, sag=0.0, mesh=0.24):
+    """A net hung by its upper edge across x at depth y: thin cords both ways, its foot sagging in the middle."""
+    cord = "cloth#9a8a66"
+    columns = max(2, round((x1 - x0) / mesh))
+    rows = max(2, round((top - low) / mesh))
+
+    def at_(i, j):
+        t = i / columns
+        foot = low - sag * 4 * t * (1 - t)
+        return (x0 + (x1 - x0) * t, y, top + (foot - top) * j / rows)
+
+    for i in range(columns + 1):
+        k.beam(at_(i, 0), at_(i, rows), 0.035, 0.035, cord, bevel=0)
+    for j in range(rows + 1):
+        # A cord across in two halves follows the sag well enough.
+        k.beam(at_(0, j), at_(columns // 2, j), 0.035, 0.035, cord, bevel=0)
+        k.beam(at_(columns // 2, j), at_(columns, j), 0.035, 0.035, cord, bevel=0)
+
+
 def fisher(k, level):
     m = k.mark()
     footing(k, 4.4, 3.6, 0.3)
     block(k, 4.4, 3.6, 0.3, 2.0, BOARDS_DARK, framed=False)
     door(k, 0.8, -1.8, 0.3, w=0.9, h=1.8)
     window(k, -1.0, -1.8, 1.0, w=0.5, h=0.5)
-    roof(k, 4.4, 3.6, 2.3, 48, 0.5, 0.4, 0.3, THATCH, hip=0.8)
+    eave = 2.3
+    if level >= 3:
+        # The net loft: a boarded storey open to the front, the nets hung in it to be mended.
+        k.box(0, 0.2, eave, 4.4, 3.2, 1.9, BOARDS)
+        k.box(0, -1.42, eave + 0.3, 3.4, 0.06, 1.3, SOOT)
+        for x in (-2.1, -0.7, 0.7, 2.1):
+            k.box(x, -1.7, eave, 0.16, 0.16, 1.9, BEAM)
+        k.box(0, -1.75, eave + 0.75, 4.4, 0.1, 0.1, BEAM)
+        for i, x in enumerate((-1.4, 0.0, 1.4)):
+            net(k, x - 0.58, x + 0.58, -1.84, eave + 1.75, eave + 0.1, sag=0.25 + (i % 2) * 0.25)
+        eave += 1.9
+    roof(k, 4.4, 3.6, eave, 48, 0.5, 0.4, 0.3, THATCH, hip=0.8)
     k.move_since(m, at(-2.0, 2.0))
+    if level >= 2:
+        # A boathouse over the boat: posts and a shingled roof, its gable to the front.
+        m = k.mark()
+        for x in (-2.3, 0.0, 2.3):
+            for y in (-1.15, 1.15):
+                k.box(x, y, 0, 0.18, 0.18, 2.1, BEAM)
+        ridge = roof(k, 4.6, 2.3, 2.1, 42, 0.35, 0.25, 0.16, SHINGLES)
+        gables(k, 4.6, 2.3, 2.1, ridge, BOARDS_DARK, framed=False)
+        k.move_since(m, at(2.8, 0.2, 0, math.pi / 2 + 0.15))
     # Drying racks hung with the catch.
     for rack in range(1 + level):
         y = -0.4 - rack * 1.4
@@ -605,7 +679,7 @@ def fisher(k, level):
     k.move_since(m, at(2.8, 0.2, 0, 0.15))
     for x in (1.4, 3.8):
         k.box(x, -3.4, 0, 0.1, 0.1, 1.5, BEAM)
-    k.slab([(1.4, -3.4, 1.45), (3.8, -3.4, 1.45), (3.8, -3.4, 0.3), (1.4, -3.4, 0.3)], 0.02, "straw#c9b678")
+    net(k, 1.4, 3.8, -3.4, 1.45, 0.45, sag=0.3)
     # Wicker baskets of the day's catch: a few fish lying on top of each.
     for i in range(2 + level):
         bx = -3.6 + i * 0.6

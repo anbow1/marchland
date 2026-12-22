@@ -273,7 +273,10 @@ poziom 3: murek przed frontem.
 - garbarnia 3 — otwarta suszarnia skór na piętrze; koszary 3 — okrągła wieżyczka schodowa; płatnerz 3 — kuźnia z boku i lukarna;
 - dymarka 3 — drugi piec; kopalnia żelaza 3 — wieża szybowa; farma 3 — kamienny gołębnik; winiarnia 3 — piętro;
 - winnica: 2 — szopa z beczkami, 3 — piętro; łuczarz: 2 — gont i szopa na drewno, 3 — piętro; rzeźnik: 2 — markiza, 3 — piętro;
-- wiatrak: 2 — drewniana obudowa kozła, 3 — kamienna.
+- wiatrak: 2 — drewniana obudowa kozła, 3 — kamienna;
+- odlewnia: 2 — drugi komin i wywietrznik na kalenicy, 3 — wieża do wiercenia luf; myśliwy: 2 — wędzarnia, 3 — ambona na palach;
+- rybak: 2 — szopa na łódź, 3 — strych na sieci; kamieniołom: 2 — koło deptakowe przy żurawiu, 3 — wapiennik i domek wyciągu;
+- kuźnia 3 (`smithy3.py`): do modelu poziomu 2 (spoza zestawu) dobudowane piętro nad wiatą i podwójny komin drugiego paleniska.
 Zestaw działa też z paczką `bpy` z pip (5.3): `python tools/blender/build.py <katalog> <rodzaje>`, potem `far.py`.
 
 ### B2b. Epoki 2 i 3 z własnego zestawu (30.11, `tools/blender/era.py`)

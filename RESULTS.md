@@ -5,6 +5,13 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-22 · Kuźnia, odlewnia, myśliwy, rybak i kamieniołom: poziomy 2 i 3 inne z daleka
+
+- Kuźnia 3 była tym samym plikiem co 2 (model spoza zestawu): teraz ma piętro nad wiatą i podwójny komin (`tools/blender/smithy3.py`,
+  12 tys. trójkątów, w budżecie). Odlewnia: wywietrznik, potem wieża do wiercenia luf. Myśliwy: wędzarnia, potem ambona. Rybak: szopa
+  na łódź, potem strych na sieci. Kamieniołom: koło deptakowe, potem wapiennik i wyciąg na skale.
+- Sieci rybaka były jednolitą żółtą płachtą; są prawdziwą siatką ze sznurków. Dalekie wersje przeliczone (`far.py`).
+
 ## 2026-12-22 · Techniki z Żelaznej Kurtyny na trzech ustawieniach; modele budynków na poziomach 1–5
 
 **Mniej rysowania** (trójkąty na klatkę, bitwa, seed 5, 960×540, przed → po):
@@ -40,7 +47,7 @@ tu mimo to dłużej, ok. 27 → 32 s (nowe efekty i dalekie postacie); na prawdz
 **Budynki** (obejrzane wszystkie rodzaje na poziomach 1–5): 12 rodzajów wyglądało tak samo albo prawie tak samo na dwóch lub trzech poziomach.
 Nowe różnice w `buildings.py` (opis w BLENDER.md): stajnia, świniarnia, garbarnia, koszary, płatnerz, dymarka, kopalnia żelaza,
 farma, winiarnia, winnica, łuczarz, rzeźnik; do tego wiatrak (skrzydła nie sięgają już ziemi). Deski na poziomie 5 nie są już prawie czarne.
-Towary przed budynkiem omijają to, co stoi w modelu (`yardSpots.ts`). Bez zmian: kuźnia 2 = 3 (model spoza zestawu).
+Towary przed budynkiem omijają to, co stoi w modelu (`yardSpots.ts`).
 
 ## 2026-12-06 · Skille MengTo/Skills (game-development): ocena; ulepszenie czeka na zamek — widać to w panelu
 

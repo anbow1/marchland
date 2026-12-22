@@ -9,7 +9,7 @@
 | `soldiers/` | 19 | 19.6 MB | żołnierze, jeźdźcy, konie (JSON: szkielet z klipami albo części) |
 | `people/` | 9 | 14.5 MB | mieszczanie i rzemieślnicy (JSON ze szkieletem i klipami pracy) |
 | `props/` | 30 | 4.2 MB | działa, wozy, zwierzęta, towary, broń (JSON: bryła) |
-| `buildings/` | 293 | 31.0 MB | budynki na każdy poziom (glTF .glb, z wersją z daleka `_far`), mur, brama, `index.json` |
+| `buildings/` | 293 | 31.5 MB | budynki na każdy poziom (glTF .glb, z wersją z daleka `_far`), mur, brama, `index.json` |
 | `surfaces/` | 60 | 33.2 MB | tekstury powierzchni KTX2 (kolor, normalne, ORM) |
 | `sounds/` | 24 | 95 kB | odgłosy walki i pracy (mp3) |
 | `icons/` | 5 | 92 kB | ikony aplikacji (PWA) |
@@ -93,14 +93,14 @@ bryły poziomu 3: „przód”). Do tego `wall.glb` (odcinek muru) i `gate.glb` 
 | `cathedral` | 1: 3884 / 854 · 2: 3956 / 870 · 3: 4044 / 889 · 4: 492 (przód) · 5: 532 (przód) |
 | `chapel` | 1: 952 / 300 · 2: 1220 / 300 · 3: 1332 / 300 · 4: 492 (przód) · 5: 532 (przód) |
 | `farm` | 1: 3036 / 667 · 2: 3152 / 693 · 3: 3464 / 762 · 4: 864 (przód) · 5: 872 (przód) |
-| `fisher` | 1: 2612 / 574 · 2: 3432 / 755 · 3: 4252 / 935 · 4: 492 (przód) · 5: 532 (przód) |
+| `fisher` | 1: 2852 / 627 · 2: 4004 / 880 · 3: 5700 / 1254 · 4: 492 (przód) · 5: 532 (przód) |
 | `fletcher` | 1: 3484 / 766 · 2: 4332 / 953 · 3: 6516 / 1433 · 4: 648 (przód) · 5: 600 (przód) |
 | `forester` | 1: 1460 / 321 · 2: 1588 / 349 · 3: 2168 / 476 · 4: 492 (przód) · 5: 532 (przód) |
 | `fortress` | 1: 29999 |
-| `foundry` | 1: 1480 / 325 · 2: 1596 / 351 · 3: 1912 / 420 · 4: 648 (przód) · 5: 600 (przód) |
+| `foundry` | 1: 1480 / 325 · 2: 1924 / 423 · 3: 2824 / 621 · 4: 648 (przód) · 5: 600 (przód) |
 | `gunsmith` | 1: 1864 / 375 · 2: 2556 / 528 · 3: 3096 / 646 · 4: 648 (przód) · 5: 688 (przód) |
 | `house` | 1: 4936 / 1085 · 1b: 2504 / 550 · 2: 5368 / 1180 · 2b: 4156 / 914 · 3: 8124 / 1787 · 3b: 6840 / 1504 · 4: 492 (przód) · 5: 532 (przód) |
-| `hunter` | 1: 944 / 300 · 2: 1052 / 300 · 3: 1420 / 312 · 4: 492 (przód) · 5: 532 (przód) |
+| `hunter` | 1: 944 / 300 · 2: 1332 / 300 · 3: 2600 / 572 · 4: 492 (przód) · 5: 532 (przód) |
 | `ironMine` | 1: 2628 / 578 · 2: 2788 / 613 · 3: 3396 / 747 · 4: 644 (przód) · 5: 900 (przód) |
 | `keep` | 1: 21790 |
 | `keepkit` | 1: 3316 · 2: 2952 · 4: 1816 · 5: 3204 |
@@ -108,10 +108,10 @@ bryły poziomu 3: „przód”). Do tego `wall.glb` (odcinek muru) i `gate.glb` 
 | `market` | 1: 3964 / 872 · 2: 4408 / 969 · 3: 4872 / 1071 · 4: 492 (przód) · 5: 532 (przód) |
 | `pigFarm` | 1: 756 / 300 · 2: 888 / 300 · 3: 2520 / 554 · 4: 864 (przód) · 5: 872 (przód) |
 | `powderMill` | 1: 2492 / 501 · 2: 3348 / 689 · 3: 4164 / 869 · 4: 648 (przód) · 5: 688 (przód) |
-| `quarry` | 1: 1764 / 388 · 2: 1896 / 417 · 3: 2028 / 446 · 4: 644 (przód) · 5: 900 (przód) |
+| `quarry` | 1: 1764 / 388 · 2: 2604 / 572 · 3: 3288 / 723 · 4: 644 (przód) · 5: 900 (przód) |
 | `sawmill` | 1: 1536 / 300 · 2: 1720 / 338 · 3: 1792 / 354 · 4: 648 (przód) · 5: 688 (przód) |
 | `smelter` | 1: 2132 / 469 · 2: 2168 / 476 · 3: 2436 / 535 · 4: 648 (przód) · 5: 600 (przód) |
-| `smithy` | 1: 2566 / 564 · 2: 12000 / 2638 · 3: 12000 / 2638 |
+| `smithy` | 1: 2566 / 564 · 2: 12000 / 2638 · 3: 11999 / 2639 |
 | `stable` | 1: 952 / 300 · 2: 1068 / 300 · 3: 3664 / 806 · 4: 864 (przód) · 5: 872 (przód) |
 | `storehouse` | 1: 1596 / 351 · 2: 1884 / 414 · 3: 2412 / 530 · 4: 832 (przód) · 5: 900 (przód) |
 | `tannery` | 1: 1460 / 321 · 2: 1644 / 361 · 3: 1920 / 422 · 4: 648 (przód) · 5: 600 (przód) |

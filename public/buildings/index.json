@@ -229,21 +229,21 @@
  },
  "fisher:1": {
   "file": "fisher_1.glb",
-  "triangles": 2612,
+  "triangles": 2852,
   "far": "fisher_1_far.glb",
-  "farTriangles": 574
+  "farTriangles": 627
  },
  "fisher:2": {
   "file": "fisher_2.glb",
-  "triangles": 3432,
+  "triangles": 4004,
   "far": "fisher_2_far.glb",
-  "farTriangles": 755
+  "farTriangles": 880
  },
  "fisher:3": {
   "file": "fisher_3.glb",
-  "triangles": 4252,
+  "triangles": 5700,
   "far": "fisher_3_far.glb",
-  "farTriangles": 935
+  "farTriangles": 1254
  },
  "fisher:4": {
   "file": "fisher_4.glb",
@@ -323,15 +323,15 @@
  },
  "foundry:2": {
   "file": "foundry_2.glb",
-  "triangles": 1596,
+  "triangles": 1924,
   "far": "foundry_2_far.glb",
-  "farTriangles": 351
+  "farTriangles": 423
  },
  "foundry:3": {
   "file": "foundry_3.glb",
-  "triangles": 1912,
+  "triangles": 2824,
   "far": "foundry_3_far.glb",
-  "farTriangles": 420
+  "farTriangles": 621
  },
  "foundry:4": {
   "file": "foundry_4.glb",
@@ -425,15 +425,15 @@
  },
  "hunter:2": {
   "file": "hunter_2.glb",
-  "triangles": 1052,
+  "triangles": 1332,
   "far": "hunter_2_far.glb",
   "farTriangles": 300
  },
  "hunter:3": {
   "file": "hunter_3.glb",
-  "triangles": 1420,
+  "triangles": 2600,
   "far": "hunter_3_far.glb",
-  "farTriangles": 312
+  "farTriangles": 572
  },
  "hunter:4": {
   "file": "hunter_4.glb",
@@ -613,15 +613,15 @@
  },
  "quarry:2": {
   "file": "quarry_2.glb",
-  "triangles": 1896,
+  "triangles": 2604,
   "far": "quarry_2_far.glb",
-  "farTriangles": 417
+  "farTriangles": 572
  },
  "quarry:3": {
   "file": "quarry_3.glb",
-  "triangles": 2028,
+  "triangles": 3288,
   "far": "quarry_3_far.glb",
-  "farTriangles": 446
+  "farTriangles": 723
  },
  "quarry:4": {
   "file": "quarry_4.glb",
@@ -703,9 +703,9 @@
  },
  "smithy:3": {
   "file": "smithy_3.glb",
-  "triangles": 12000,
+  "triangles": 11999,
   "far": "smithy_3_far.glb",
-  "farTriangles": 2638
+  "farTriangles": 2639
  },
  "stable:1": {
   "file": "stable_1.glb",

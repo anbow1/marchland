@@ -329,8 +329,8 @@ def forester(k, level):
 
 
 def hunter(k, level):
-    """The hunter's lodge: antlers over the door, hides stretched on frames, a carcass hanging from a rack, a
-    smoking rack at level 2 and a kennel at level 3."""
+    """The hunter's lodge: antlers over the door, hides stretched on frames, a carcass hanging from a rack; a
+    smoking rack and a smokehouse at level 2, a kennel and a lookout on tall legs at level 3."""
     m = k.mark()
     footing(k, 5.0, 4.0, 0.3)
     block(k, 5.0, 4.0, 0.3, 2.3, BOARDS_DARK, False)
@@ -363,7 +363,38 @@ def hunter(k, level):
             k.box(-3.8 + dx, -0.6, 0, 0.08, 0.08, 1.6, BEAM)
         k.box(-3.8, -0.6, 1.5, 1.2, 0.08, 0.08, BEAM)
         k.smoke.append((-3.8, -0.6, 0.6))
+        # The smokehouse: a narrow boarded tower, the smoke going out under its cap.
+        k.box(2.3, 3.2, 0, 1.6, 1.6, 0.5, RUBBLE)
+        k.box(2.3, 3.2, 0.5, 1.45, 1.45, 3.0, BOARDS_DARK)
+        k.box(2.3, 2.45, 0.5, 0.7, 0.06, 1.5, BOARDS)
+        mm = k.mark()
+        roof(k, 1.45, 1.45, 3.5, 52, 0.25, 0.2, 0.12, SHINGLES)
+        k.move_since(mm, at(2.3, 3.2))
+        k.smoke.append((2.3, 3.2, 4.5))
     if level >= 3:
+        # The lookout: a boarded hide on four splayed legs, its ladder to the yard.
+        lx, ly = 4.2, 3.4
+        for dx in (-1, 1):
+            for dy in (-1, 1):
+                k.beam((lx + dx * 0.85, ly + dy * 0.85, 0), (lx + dx * 0.6, ly + dy * 0.6, 4.6), 0.18, 0.18, BARK)
+        for z in (1.6, 3.2):
+            for d in (-1, 1):
+                w = 0.85 - z * 0.054
+                k.beam((lx - w, ly + d * w, z), (lx + w, ly + d * w, z), 0.1, 0.1, BEAM)
+                k.beam((lx + d * w, ly - w, z), (lx + d * w, ly + w, z), 0.1, 0.1, BEAM)
+        k.box(lx, ly, 4.5, 1.6, 1.6, 0.12, BOARDS)
+        k.box(lx, ly, 4.6, 1.5, 1.5, 0.8, BOARDS_DARK)
+        for dx in (-0.68, 0.68):
+            for dy in (-0.68, 0.68):
+                k.box(lx + dx, ly + dy, 5.4, 0.12, 0.12, 0.9, BEAM)
+        mm = k.mark()
+        roof(k, 1.5, 1.5, 6.3, 45, 0.35, 0.3, 0.2, THATCH, hip=0.4)
+        k.move_since(mm, at(lx, ly))
+        for dx in (-0.2, 0.2):
+            k.beam((lx + dx, ly - 1.7, 0), (lx + dx, ly - 0.8, 4.6), 0.07, 0.07, BEAM)
+        for i in range(10):
+            t = (i + 0.7) / 10.5
+            k.box(lx, ly - 1.7 + 0.9 * t, 4.6 * t, 0.45, 0.06, 0.06, BEAM)
         k.box(3.4, 1.8, 0, 1.4, 1.2, 0.9, BOARDS)
         mm = k.mark()
         roof(k, 1.4, 1.2, 0.9, 35, 0.15, 0.15, 0.08, SHINGLES)
@@ -374,7 +405,7 @@ def hunter(k, level):
 
 def foundry(k, level):
     """The gun foundry: a stone casting house with a tall furnace stack, a shed over the casting pit, a crane,
-    and a new gun on show in the yard. Level 2 a second stack and moulds, level 3 a boring shed."""
+    and a new gun on show in the yard. Level 2 a second stack and louvres on the ridge, level 3 a boring tower."""
     sx, sy = 6.6, 4.8
     footing(k, sx, sy, 0.4)
     k.box(0, 0, 0.4, sx, sy, 3.4, RUBBLE)
@@ -387,6 +418,13 @@ def foundry(k, level):
     for x, y in stacks:
         chimney(k, x, y, 0.4, ridge + 3.0, w=1.2)
         k.smoke.append((x, y, ridge + 3.2))
+    if level >= 2:
+        # Louvres along the ridge let the heat of the pour out.
+        k.box(0, 0, ridge - 0.5, 2.6, 1.3, 1.3, BOARDS_DARK)
+        for i in range(3):
+            for y in (-0.68, 0.68):
+                k.box(0, y, ridge - 0.05 + i * 0.27, 2.3, 0.06, 0.13, SOOT)
+        roof(k, 2.6, 1.3, ridge + 0.8, 35, 0.25, 0.2, 0.12, SHINGLES)
     # The casting pit's shed and a jib crane.
     for x in (2.2, 4.4):
         for y in (-sy / 2 - 0.4, -sy / 2 - 2.4):
@@ -409,6 +447,25 @@ def foundry(k, level):
     if level >= 3:
         lean_to(k, -sx / 2, sx / 2, sy / 2 + 0.05, sy / 2 + 2.0, 2.2, 3.0, SHINGLES)
         k.box(0, sy / 2 + 1.0, 0, 3.0, 0.6, 0.9, BEAM)
+        # The boring tower at the back: guns were bored standing on end, let down onto the bit from its top.
+        tx, ty, th = 0.0, sy / 2 + 1.0, 9.4
+        for dx in (-1.15, 1.15):
+            for dy in (-1.0, 1.0):
+                k.box(tx + dx, ty + dy, 0, 0.26, 0.26, th, BEAM)
+        k.box(tx, ty, 3.2, 2.3, 2.0, 2.4, BOARDS_DARK)
+        for z in (5.6, 7.5, th - 0.2):
+            for dy in (-1.0, 1.0):
+                k.box(tx, ty + dy, z, 2.5, 0.18, 0.18, BEAM)
+            for dx in (-1.15, 1.15):
+                k.box(tx + dx, ty, z, 0.18, 2.2, 0.18, BEAM)
+        for dy in (-1.0, 1.0):
+            k.beam((tx - 1.15, ty + dy, 5.7), (tx + 1.15, ty + dy, 7.5), 0.14, 0.14, BEAM)
+        mm = k.mark()
+        roof(k, 2.5, 2.2, th, 45, 0.35, 0.3, 0.16, SHINGLES)
+        k.move_since(mm, at(tx, ty))
+        # The gun in its sling.
+        k.box(tx, ty, 8.2, 0.05, 0.05, 1.2, "straw#c9b678")
+        k.cylinder(tx, ty, 5.9, 0.2, 0.14, 2.3, 10, "steel#b89a50")
     return {}
 
 
