@@ -1,5 +1,5 @@
-import { abs, attribute, cos, Fn, int, ivec2, float, max, min, mix, normalLocal, sin, textureLoad, vec3, vec4 } from 'three/tsl';
-import { BufferAttribute, BufferGeometry, Color, DataTexture, InterleavedBuffer, InterleavedBufferAttribute, DynamicDrawUsage, FloatType, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, MeshStandardNodeMaterial, NearestFilter, type Node, RGBAFormat, type Scene } from 'three/webgpu';
+import { abs, attribute, cos, Fn, int, ivec2, float, max, min, mix, normalLocal, positionPrevious, sin, textureLoad, vec3, vec4 } from 'three/tsl';
+import { BufferAttribute, BufferGeometry, Color, DataTexture, InterleavedBuffer, InterleavedBufferAttribute, DynamicDrawUsage, FloatType, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, MeshStandardNodeMaterial, NearestFilter, type Node, type NodeBuilder, RGBAFormat, type Scene } from 'three/webgpu';
 import { ARMY, CAMPAIGN, MISSILE, TOWER, UNITS } from '../config.ts';
 import { arrowY } from '../sim/missiles.ts';
 import type { Soldier } from '../sim/regiment.ts';
@@ -86,6 +86,14 @@ export const SHADE_HORSE = [1.1, 2.5] as const;
 const SHADE_GUN = [1.7, 2.8] as const;
 
 /**
+ * Whether this build writes motion vectors (three r186's own check, missing from its types). A material that places
+ * its figures itself must then say where they were too: otherwise last frame's place is the model's own, at the map's
+ * middle, and the temporal anti-aliasing throws the figures' history away. (This frame's place stands for last frame's:
+ * the camera's motion is right, a man's own step of a few centimetres is left out.)
+ */
+const movesInVelocity = (builder: NodeBuilder): boolean => (builder as unknown as { needsPreviousData: () => boolean }).needsPreviousData();
+
+/**
  * The soldiers' material. three r186 applies an instance's matrix before `positionNode` runs, so a
  * limb could not be turned about its pivot in the model's own space; the meshes therefore keep
  * identity instance matrices and the shader does the whole placement itself: limb swing, the fall
@@ -111,7 +119,7 @@ function soldierMaterial(mounted: boolean): MeshStandardNodeMaterial {
     return vec3(fallen.x.mul(cy).add(fallen.z.mul(sy)), fallen.y, fallen.z.mul(cy).sub(fallen.x.mul(sy)));
   };
 
-  m.positionNode = Fn(() => {
+  m.positionNode = Fn((builder: NodeBuilder) => {
     const p = attribute('position', 'vec3') as Node<'vec3'>;
     // Each limb turns about its pivot: a line along X at height part.x and depth part.y.
     const angle = part.z.mul(sin(anim.x)).mul(anim.y).mul(WALK_SWING_RAD).add(part.w.mul(anim.z));
@@ -122,7 +130,9 @@ function soldierMaterial(mounted: boolean): MeshStandardNodeMaterial {
     const bob = abs(sin(anim.x)).mul(anim.y).mul(0.05);
     const swung = vec3(p.x, part.x.add(ry.mul(c)).add(rz.mul(s)).add(bob), part.y.sub(ry.mul(s)).add(rz.mul(c)));
     normalLocal.assign(pose(attribute('normal', 'vec3') as Node<'vec3'>));
-    return pose(swung).add(place.xyz);
+    const placed = pose(swung).add(place.xyz).toVar();
+    if (movesInVelocity(builder)) positionPrevious.assign(placed);
+    return placed;
   })();
   m.colorNode = mix(attribute('color', 'vec3') as Node<'vec3'>, teamColour(teams, side), surface.z);
   m.metalnessNode = surface.x;
@@ -417,7 +427,7 @@ export function skinnedMaterial(bones: DataTexture, mounted = false): MeshStanda
     const sy = sin(place.w);
     return vec3(fallen.x.mul(cy).add(fallen.z.mul(sy)), fallen.y, fallen.z.mul(cy).sub(fallen.x.mul(sy)));
   };
-  m.positionNode = Fn(() => {
+  m.positionNode = Fn((builder: NodeBuilder) => {
     const p = skinned(attribute('position', 'vec3') as Node<'vec3'>, 1);
     // The legs walk about the hips (part: pivot height, pivot depth, swing); a clip with a walk will take over.
     // A rider's arm and weapon strike about his shoulder (part.w: its share of the blow).
@@ -429,7 +439,9 @@ export function skinnedMaterial(bones: DataTexture, mounted = false): MeshStanda
     const bob = abs(sin(anim.x)).mul(anim.y).mul(0.05);
     const swung = vec3(p.x, part.x.add(ry.mul(c)).add(rz.mul(s)).add(bob), part.y.sub(ry.mul(s)).add(rz.mul(c)));
     normalLocal.assign(pose(skinned(attribute('normal', 'vec3') as Node<'vec3'>, 0).normalize()));
-    return pose(swung).add(place.xyz);
+    const placed = pose(swung).add(place.xyz).toVar();
+    if (movesInVelocity(builder)) positionPrevious.assign(placed);
+    return placed;
   })();
   m.colorNode = mix(attribute('color', 'vec3') as Node<'vec3'>, teamColour(teams, side), surface.z);
   m.metalnessNode = surface.x;
