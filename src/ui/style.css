@@ -98,18 +98,32 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .selectBox { position: absolute; border: 1px solid #fff6b8; background: #fff6b822; pointer-events: none !important; }
 .debug { position: absolute; top: 74px; right: 8px; margin: 0; padding: 6px 8px; background: #000a; color: #cfe8c0; font: 11px/1.4 ui-monospace, Consolas, monospace; pointer-events: none !important; }
 
+/* A quick battle: no goods, no people; the signal stands out. */
+#hud.battle .resStrip, #hud.battle .townOnly, .battle .resStrip, .battle .townOnly { display: none; }
+.option.begin { background: #5c7a35; border-color: #a9cf73; }
+.battleBox { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.battleBox .small { margin: 0; }
+.armyList { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 3px 14px; width: 100%; }
+.armyList .buy { display: flex; align-items: center; gap: 6px; }
+.armyList .buy.none { opacity: 0.6; }
+.armyList .buy .name { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.armyList .buy b { min-width: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.sheet .armyList .buy button { min-width: 34px; min-height: 32px; padding: 2px 8px; font-size: 16px; line-height: 1; }
+.armyList .buy button:disabled, .sheet button.primary:disabled { opacity: 0.35; cursor: default; }
+
 /* Start, pause and end screens. */
 #ui { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #0d0f0bcc; z-index: 10; }
-.sheet { display: flex; flex-direction: column; gap: 10px; align-items: center; max-width: 560px; margin: 16px; padding: 22px 28px; background: #1e2019; border: 1px solid #6a6346; border-radius: 4px; text-align: center; }
+.sheet { display: flex; flex-direction: column; gap: 10px; align-items: center; max-width: 640px; margin: 16px; padding: 22px 28px; background: #1e2019; border: 1px solid #6a6346; border-radius: 4px; text-align: center; }
 .sheet h1 { margin: 0; font: 600 38px/1.1 Georgia, "Times New Roman", serif; letter-spacing: 1px; color: #e9d9a2; }
 .sheet h1.won { color: #bfe08f; }
 .sheet h1.lost { color: #f0a090; }
 .sheet h2 { margin: 0; font: 600 24px/1.1 Georgia, serif; color: #e9d9a2; }
 .sub { margin: 0; color: #b9b29c; }
-.choiceRow { display: flex; gap: 6px; align-items: center; }
+.choiceRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; align-items: center; }
 .choiceRow span { width: 96px; text-align: right; color: #b9b29c; }
 .siteMapBox { display: flex; justify-content: center; margin: 2px 0 4px; }
 .siteMap { border-radius: 6px; box-shadow: 0 1px 4px #0008; }
+.sheet .choice { white-space: nowrap; }
 .choice, .sheet button { background: #33362a; border: 1px solid #5d5843; border-radius: 3px; padding: 6px 14px; }
 .choice.on { background: #6a5a2a; border-color: #c9ae5a; }
 .sheet button.primary { background: #5c7a35; border-color: #a9cf73; font-size: 17px; padding: 8px 34px; }

@@ -551,7 +551,7 @@ function targetScore(r: Regiment, enemy: Regiment): number {
   return score;
 }
 
-function bestTarget(world: World, r: Regiment, withinM: number): Regiment | null {
+export function bestTarget(world: World, r: Regiment, withinM: number): Regiment | null {
   let best: Regiment | null = null;
   let bestScore = Number.POSITIVE_INFINITY;
   for (const enemy of world.regiments) {

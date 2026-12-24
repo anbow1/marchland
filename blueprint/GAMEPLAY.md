@@ -243,6 +243,7 @@ jednostka nie wygrywa z każdą inną; każda ma kontrę tańszą od siebie.
 3. **Samouczek** — pierwsze 8 minut potyczki z podpowiedziami wyzwalanymi
    stanem gry („zboże leży pod polem — brakuje tragarzy”).
 4. **Kampania** pięciu misji z przenoszeniem wojska — propozycja do decyzji: `CAMPAIGN.md`.
+5. **Szybka bitwa** — dwie armie kupione za to samo złoto, ustawienie przed walką, bez miasta (`src/sim/battle.ts`).
 
 ## 9. Interfejs
 

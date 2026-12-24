@@ -293,7 +293,8 @@ function rally(world: World, r: Regiment): void {
 
 /** Sends the last men of a shattered regiment home for good: they are townspeople again. */
 function disband(world: World, r: Regiment): void {
-  returnHome(world, r.side, r.aliveMen * r.def.crew, r.centreX, r.centreZ);
+  // In a quick battle there is no town to go back to.
+  if (!world.battle) returnHome(world, r.side, r.aliveMen * r.def.crew, r.centreX, r.centreZ);
   for (const s of r.soldiers) {
     if (!s.alive) continue;
     s.alive = false;

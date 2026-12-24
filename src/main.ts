@@ -7,14 +7,15 @@ import { loadSettings, readSave, storeSettings, writeSave } from './ui/settings.
 import { T } from './ui/strings.ts';
 import { Game } from './app/game.ts';
 import { GraphicsLostError, WorldView } from './app/worldView.ts';
-import { SIM } from './config.ts';
+import { BATTLE, BATTLE_STYLES, type BattleSize, SIM } from './config.ts';
+import { armyFromText, armyOf, armyToText } from './sim/battle.ts';
 import { cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall } from './sim/commands.ts';
 import { doorX, doorZ, KEEP } from './sim/people.ts';
 import { planSite } from './sim/sitePlanner.ts';
 import { BUILDING_KINDS, type BuildingKind, COMPUTER, type Difficulty, PLAYER, UNIT_KINDS } from './sim/types.ts';
 import { spawnRegiment, stepWorld } from './sim/world.ts';
 import type { Quality } from './render/stage.ts';
-import { Menu } from './ui/menu.ts';
+import { type BattleChoice, Menu } from './ui/menu.ts';
 import { Sound } from './ui/sound.ts';
 import { startOffline } from './ui/offline.ts';
 import { clearLastErrors, errorsThisRun, fallBackToWebGL, lastErrors, reportGraphics, showLastErrors, watchGraphics } from './ui/gfxReport.ts';
@@ -184,19 +185,29 @@ async function run(): Promise<void> {
   }
   // The kind of game and the computer's character: from the menu, or kept in the address across a reload.
   const askedMode = params.get('mode');
-  let mode: GameMode = askedMode === 'defence' || askedMode === 'tutorial' || askedMode === 'campaign' ? askedMode : 'skirmish';
+  let mode: GameMode = askedMode === 'battle' || askedMode === 'defence' || askedMode === 'tutorial' || askedMode === 'campaign' ? askedMode : 'skirmish';
   // The campaign's mission (its map and keeps come in the address with it).
   let mission = Math.min(MISSIONS.length, Math.max(1, Number(params.get('mission') ?? 1) || 1));
   const askedCharacter = params.get('ai');
   let character: AiCharacter = askedCharacter === 'builder' || askedCharacter === 'raider' ? askedCharacter : 'balanced';
   // The age a skirmish begins in (1–3), kept in the address across a reload.
   let age = Math.min(3, Math.max(1, Number(params.get('age') ?? 1) || 1));
+  // The quick battle's size and armies, kept in the address too (a battle once more is a reload).
+  const askedSize = params.get('size');
+  const battleSize: BattleSize = askedSize === 'small' || askedSize === 'large' ? askedSize : 'medium';
+  const askedFoe = params.get('foe');
+  const askedArmy = armyFromText(params.get('army') ?? '', age, BATTLE.budget[battleSize]);
+  let battle: BattleChoice = {
+    size: battleSize,
+    army: askedArmy.length > 0 ? askedArmy : armyOf('balanced', age, BATTLE.budget[battleSize]),
+    foe: BATTLE_STYLES.find((s) => s === askedFoe) ?? 'any',
+  };
   const settings = loadSettings();
   sound.setVolume(settings.volume);
   const savedText = readSave();
   const saved = savedText ? saveHeader(savedText) : null;
   if (!autostart && !chosenAlready && !loadSave && !kept) {
-    const choice = await menu.start({ difficulty, quality, start: START, map: LAYOUT, mode, character, age, mission }, saved, loadProgress());
+    const choice = await menu.start({ difficulty, quality, start: START, map: LAYOUT, mode, character, age, mission, battle }, saved, loadProgress());
     difficulty = choice.difficulty;
     // The menu's choice wins over a `q` left in the address by an earlier start (it was ignored before, so
     // Minimal chosen on a tablet still loaded Low or High), and is kept for the next start.
@@ -210,6 +221,15 @@ async function run(): Promise<void> {
     age = choice.age;
     if (age > 1) params.set('age', String(age));
     else params.delete('age');
+    battle = choice.battle;
+    for (const key of ['size', 'army', 'foe']) params.delete(key);
+    if (mode === 'battle') {
+      params.set('mode', mode);
+      params.set('size', battle.size);
+      params.set('army', armyToText(battle.army));
+      params.set('foe', battle.foe);
+      params.set('d', difficulty);
+    } else if (params.get('mode') === 'battle') params.delete('mode');
     history.replaceState(null, '', `${location.pathname}?${params.toString()}`);
     sound.unlock();
     if (choice.mode === 'campaign' && !choice.load) {
@@ -264,7 +284,8 @@ async function run(): Promise<void> {
     difficulty,
     mode,
     character,
-    startAge: mode === 'skirmish' ? age : 1,
+    startAge: mode === 'skirmish' || mode === 'battle' ? age : 1,
+    battle: mode === 'battle' ? { player: battle.army, enemy: armyOf(battle.foe === 'any' ? (BATTLE_STYLES[Math.floor(Math.random() * BATTLE_STYLES.length)] ?? 'balanced') : battle.foe, age, Math.round(BATTLE.budget[battle.size] * BATTLE.foeBudget[difficulty])) } : undefined,
     // A mission starts from what the one before it carried out (none when it is played anew from the list).
     campaign: mode === 'campaign' ? { mission, carried: loadProgress().carryInto[mission]?.carried ?? [], gold: loadProgress().carryInto[mission]?.gold ?? 0 } : undefined,
     // Measurements want the full picture at a fixed scale, and no map sliding under a parked cursor.
@@ -347,6 +368,15 @@ async function run(): Promise<void> {
   game.onMenu = openMenu;
   game.onEnd = (winner) => {
     const c = game.world.campaign;
+    if (game.world.battle) {
+      const open = (go: boolean): void => {
+        params.delete('go');
+        if (go) params.set('go', '1');
+        location.search = params.toString();
+      };
+      menu.battleEnd(game.world, winner, { again: () => open(true), menu: () => open(false) });
+      return;
+    }
     if (!c) {
       menu.end(game.world, winner, () => location.reload());
       return;

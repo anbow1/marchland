@@ -69,7 +69,36 @@ interface Strings {
   /** The choice of where the keeps stand, and the names of the three places. */
   startLabel: string;
   modeLabel: string;
-  modes: Record<'skirmish' | 'defence' | 'tutorial' | 'campaign', string>;
+  modes: Record<'skirmish' | 'battle' | 'defence' | 'tutorial' | 'campaign', string>;
+  /** The quick battle: the menu's armies, the line at the top before and during it, its end. */
+  battle: {
+    about: string;
+    size: string;
+    sizes: Record<'small' | 'medium' | 'large', string>;
+    age: string;
+    army: string;
+    styles: Record<'balanced' | 'foot' | 'shot' | 'horse', string>;
+    foe: string;
+    foeAny: string;
+    goldLeft: string;
+    regiments: string;
+    clear: string;
+    empty: string;
+    more: string;
+    fewer: string;
+    deployTitle: string;
+    deployHint: string;
+    /** The panel's hint during a quick battle. */
+    hint: string;
+    begin: string;
+    beginTip: string;
+    ours: string;
+    theirs: string;
+    won: string;
+    lost: string;
+    again: string;
+    toMenu: string;
+  };
   /** The campaign: its five missions, the menu, the line at the top, the end of a mission. */
   missions: { title: string; briefing: string }[];
   campaignTitle: string;
@@ -486,7 +515,34 @@ const pl: Strings = {
   ageLabel: 'Epoka na start',
   startLabel: 'Zamek',
   modeLabel: 'Tryb',
-  modes: { skirmish: 'Potyczka', defence: 'Obrona', tutorial: 'Samouczek', campaign: 'Kampania' },
+  modes: { skirmish: 'Potyczka', battle: 'Szybka bitwa', defence: 'Obrona', tutorial: 'Samouczek', campaign: 'Kampania' },
+  battle: {
+    about: 'Bez miasta i budowania: dwie armie, ustawienie i walka. Trwa kilka minut.',
+    size: 'Wielkość',
+    sizes: { small: 'Mała', medium: 'Średnia', large: 'Duża' },
+    age: 'Epoka',
+    army: 'Twoja armia',
+    styles: { balanced: 'Mieszana', foot: 'Piechota', shot: 'Strzelcy', horse: 'Jazda' },
+    foe: 'Armia wroga',
+    foeAny: 'Losowa',
+    goldLeft: 'zostało złota',
+    regiments: 'oddziałów',
+    clear: 'Wyczyść',
+    empty: 'Dodaj choć jeden oddział.',
+    more: 'Dodaj',
+    fewer: 'Zabierz',
+    deployTitle: 'Ustaw wojska',
+    deployHint: 'Zaznacz oddziały i wskaż im miejsce po swojej stronie pola: staną tam od razu. Rozkaz ataku wykonają na znak.',
+    hint: 'Kliknij oddział, żeby wydać rozkaz. Spacja zatrzymuje walkę, rozkazy można dawać dalej.',
+    begin: 'Do boju!',
+    beginTip: 'Zaczyna bitwę. Zegar rusza, wróg też.',
+    ours: 'Twoi',
+    theirs: 'Wróg',
+    won: 'Pole jest twoje: żaden oddział wroga nie stoi już w szyku.',
+    lost: 'Wróg utrzymał pole: twoja armia rozbita.',
+    again: 'Jeszcze raz',
+    toMenu: 'Menu',
+  },
   missions: [
     {
       title: 'Trybut',
@@ -995,7 +1051,34 @@ const en: Strings = {
   ageLabel: 'Starting age',
   startLabel: 'Keep',
   modeLabel: 'Mode',
-  modes: { skirmish: 'Skirmish', defence: 'Defence', tutorial: 'Tutorial', campaign: 'Campaign' },
+  modes: { skirmish: 'Skirmish', battle: 'Quick battle', defence: 'Defence', tutorial: 'Tutorial', campaign: 'Campaign' },
+  battle: {
+    about: 'No town and no building: two armies, setting out and the fight. A few minutes long.',
+    size: 'Size',
+    sizes: { small: 'Small', medium: 'Medium', large: 'Large' },
+    age: 'Age',
+    army: 'Your army',
+    styles: { balanced: 'Mixed', foot: 'Foot', shot: 'Shooters', horse: 'Horse' },
+    foe: 'Enemy army',
+    foeAny: 'Any',
+    goldLeft: 'gold left',
+    regiments: 'regiments',
+    clear: 'Clear',
+    empty: 'Add at least one regiment.',
+    more: 'Add',
+    fewer: 'Take away',
+    deployTitle: 'Set out your army',
+    deployHint: 'Select regiments and point at a place on your side of the field: they stand there at once. An attack order waits for the signal.',
+    hint: 'Click a regiment to give orders. Space stops the fight; orders may still be given.',
+    begin: 'To battle!',
+    beginTip: 'Begins the battle. The clock starts, and so does the enemy.',
+    ours: 'Yours',
+    theirs: 'Enemy',
+    won: 'The field is yours: no enemy regiment stands in formation any more.',
+    lost: 'The enemy held the field: your army is broken.',
+    again: 'Again',
+    toMenu: 'Menu',
+  },
   missions: [
     {
       title: 'Tribute',

@@ -986,6 +986,67 @@ export const CAMPAIGN = {
   },
 } as const;
 
+/** Which kinds a side buys its army from, by the age (index 0 the middle ages), and the armies the computer (or a hurried player) fills by, in the order they are bought. */
+export type BattleStyle = 'balanced' | 'foot' | 'shot' | 'horse';
+export const BATTLE_STYLES: readonly BattleStyle[] = ['balanced', 'foot', 'shot', 'horse'];
+export type BattleSize = 'small' | 'medium' | 'large';
+
+/** The quick battle: two bought armies, no towns; won when nothing of the other side stands in formation (sim/battle.ts). */
+export const BATTLE = {
+  /**
+   * What horse, guns and shooters (a mounted one counts as both) cost here, as a share of their recruiting price. In a
+   * town's game horse and guns are dear for the horses and the iron behind them and for what they do on the march and
+   * against walls; in one straight fight for equal gold an army of horse lost every time at the full price, and one of
+   * shooters won every time.
+   */
+  priceShare: { cavalry: 0.62, engine: 0.7, shooter: 1.7 },
+  /** Gold an army may cost: about 6, 10 and 16 regiments. */
+  budget: { small: 500, medium: 900, large: 1500 } as Record<BattleSize, number>,
+  /** The computer's gold as a share of the player's. */
+  foeBudget: { easy: 0.8, normal: 1, hard: 1.25 } as Record<Difficulty, number>,
+  maxRegiments: 16,
+  /** The armies are drawn up this far each side of the middle (m), and the player may move his no nearer to it than `frontM`, no farther back than `backM`, no wider than `wideM` either way. */
+  lineM: 80,
+  frontM: 50,
+  backM: 170,
+  wideM: 150,
+  /** The computer goes from marching to fighting once a regiment of its is this near an enemy (m)… */
+  contactM: 110,
+  /** …and with guns in its army lets them play this long (s) before it marches. */
+  gunsPlayS: 45,
+  /** Its horse rides this far out past the end of the enemy's line before it turns on him (m). */
+  wingM: 40,
+  /** Marching up, its line halts this far short of the enemy's middle (m). */
+  marchToM: 60,
+  /** A side with nothing in formation for this long (s) has lost the field. */
+  routWinS: 10,
+  kinds: [
+    ['pikemen', 'swordsmen', 'landsknechts', 'archers', 'crossbowmen', 'lightCavalry', 'heavyCavalry', 'cannon', 'mortar'],
+    ['pikemen', 'swordsmen', 'landsknechts', 'musketeers', 'lightCavalry', 'cuirassiers', 'dragoons', 'falconets', 'culverins'],
+    ['lineInfantry', 'riflemen', 'musketeers', 'hussars', 'cuirassiers', 'dragoons', 'horseGuns', 'fieldGuns', 'mortar'],
+  ] as readonly (readonly UnitKind[])[],
+  styles: [
+    {
+      balanced: ['pikemen', 'swordsmen', 'archers', 'lightCavalry', 'landsknechts', 'crossbowmen', 'cannon', 'heavyCavalry'],
+      foot: ['swordsmen', 'pikemen', 'landsknechts', 'swordsmen', 'archers', 'landsknechts'],
+      shot: ['archers', 'crossbowmen', 'pikemen', 'archers', 'cannon', 'landsknechts', 'crossbowmen', 'pikemen'],
+      horse: ['heavyCavalry', 'lightCavalry', 'pikemen', 'lightCavalry', 'archers', 'heavyCavalry'],
+    },
+    {
+      balanced: ['musketeers', 'pikemen', 'cuirassiers', 'landsknechts', 'musketeers', 'falconets', 'dragoons'],
+      foot: ['musketeers', 'landsknechts', 'pikemen', 'swordsmen', 'musketeers', 'pikemen'],
+      shot: ['musketeers', 'pikemen', 'musketeers', 'falconets', 'musketeers', 'dragoons', 'pikemen', 'culverins'],
+      horse: ['cuirassiers', 'dragoons', 'lightCavalry', 'pikemen', 'musketeers', 'cuirassiers'],
+    },
+    {
+      balanced: ['lineInfantry', 'hussars', 'lineInfantry', 'riflemen', 'horseGuns', 'lineInfantry', 'cuirassiers'],
+      foot: ['lineInfantry', 'lineInfantry', 'riflemen', 'lineInfantry', 'musketeers'],
+      shot: ['riflemen', 'lineInfantry', 'horseGuns', 'lineInfantry', 'riflemen', 'fieldGuns'],
+      horse: ['hussars', 'cuirassiers', 'lineInfantry', 'hussars', 'dragoons', 'horseGuns'],
+    },
+  ] as readonly Record<BattleStyle, readonly UnitKind[]>[],
+};
+
 export const DEFENCE = {
   firstWaveS: 420,
   waveEveryS: 240,

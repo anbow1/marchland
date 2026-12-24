@@ -1,5 +1,5 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Color, CylinderGeometry, DoubleSide, Mesh, MeshBasicNodeMaterial, type MeshStandardNodeMaterial, PlaneGeometry, RingGeometry, type Scene } from 'three/webgpu';
+import { Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicNodeMaterial, type MeshStandardNodeMaterial, PlaneGeometry, RingGeometry, type Scene } from 'three/webgpu';
 import { POINTS } from '../config.ts';
 import type { Point } from '../sim/points.ts';
 import { LAYOUT } from '../sim/layout.ts';
@@ -44,6 +44,8 @@ const DRESSING_RIVER: Record<Point['kind'], { model: string; at: [number, number
 
 export class PointsView {
   private readonly banners: { mesh: Mesh; material: MeshBasicNodeMaterial }[] = [];
+  /** Masts, banners and rings: gone in a game without places to hold (a quick battle); the houses stay. */
+  private readonly marks = new Group();
   private readonly material: MeshStandardNodeMaterial;
 
   constructor(
@@ -58,18 +60,19 @@ export class PointsView {
       const mast = new Mesh(new CylinderGeometry(0.09, 0.12, MAST_M, 6), mastMaterial);
       mast.position.set(p.x, y + MAST_M / 2, p.z);
       mast.castShadow = true;
-      scene.add(mast);
+      this.marks.add(mast);
       const material = new MeshBasicNodeMaterial({ name: 'point banner', color: NEUTRAL.clone(), side: DoubleSide });
       const banner = new Mesh(new PlaneGeometry(2.6, 1.5), material);
       banner.position.set(p.x + 1.35, y + MAST_M - 0.9, p.z);
       banner.castShadow = true;
-      scene.add(banner);
+      this.marks.add(banner);
       this.banners.push({ mesh: banner, material });
       const ring = new Mesh(new RingGeometry(POINTS.radiusM - 0.6, POINTS.radiusM, 48).rotateX(-Math.PI / 2), new MeshBasicNodeMaterial({ name: 'point ring', color: 0xf2e6a0, transparent: true, opacity: 0.35, depthWrite: false }));
       ring.position.set(p.x, y + 0.15, p.z);
       ring.renderOrder = 2;
-      scene.add(ring);
+      this.marks.add(ring);
     }
+    scene.add(this.marks);
   }
 
   /** Loads the buildings that dress the places; a place without them is still its mast and ring. */
@@ -109,6 +112,7 @@ export class PointsView {
 
   /** Banners in the holder's colours; a place being taken flickers towards the taker's. */
   update(world: World, nowS: number): void {
+    this.marks.visible = world.points.length > 0;
     world.points.forEach((p, i) => {
       const banner = this.banners[i];
       if (!banner) return;

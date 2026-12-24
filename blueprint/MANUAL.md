@@ -19,13 +19,14 @@ urządzeniu (grafika) albo przez adres strony (mapa, zamek).
 |---|---|---|
 | **Poziom** | Łatwy · Normalny · Trudny | tempo pracy miasta komputera (×0,7 / ×1 / ×1,35) i wielkość jego fal ataku |
 | **Grafika** | Wysoka · Niska · Bardzo niska | patrz niżej; wybór z menu wygrywa z `q=` w adresie i jest zapamiętany |
-| **Tryb** | Potyczka · Obrona · Samouczek · Kampania | rodzaj gry (§1.1) |
+| **Tryb** | Potyczka · Szybka bitwa · Obrona · Samouczek · Kampania | rodzaj gry (§1.1) |
 | **Przeciwnik gra** | z umiarem · jak budowniczy · jak najeźdźca | charakter komputera: budowniczy atakuje później większymi falami (×1,5 ludzi, ×1,35 czasu), najeźdźca wcześniej mniejszymi i co 150 s wysyła oddział palić budynki na skraju miasta |
 | **Epoka na start** | Średniowiecze · Wczesna nowożytność · XIX wiek | potyczka od razu w późniejszej epoce: zamek 4 albo 5, gotowe koszary epoki i zapas na rusznikarnię, muszkiety i proch (§7.6); komputer też |
 | **Mapa** | Otwarte pole · Przeprawa · Bór · Dolina · Trzech panów | układ mapy (§1.2); *Twierdza* jest tylko w kampanii |
 | **Zamek** | 1. Róg · 2. Zachód · 3. Południe | miejsce zamku gracza; zamek komputera stoi zawsze naprzeciw (ten sam układ obrócony o pół koła); obok mała mapka z oboma zamkami, górami i skałami |
 
-Wiersze *Przeciwnik gra*, *Mapa* i *Zamek* znikają w kampanii; w ich miejscu jest **lista misji** (§10).
+Wiersze *Przeciwnik gra*, *Mapa* i *Zamek* znikają w kampanii; w ich miejscu jest **lista misji** (§10). W szybkiej
+bitwie zastępuje je wybór armii (§1.3).
 Pod spodem: **Graj**, **Wczytaj grę** (gdy jest zapis: z jego mapą i czasem gry), skrót **Sterowanie**
 i numer wersji.
 
@@ -36,6 +37,7 @@ i numer wersji.
 | gęstość pikseli | do 2 × | do 1,5 × | 1 × |
 | cienie | tak (mapa 2048) | tak (1024) | nie |
 | trawa przy kamerze | gęsta | rzadsza | nie |
+| kępy trawy i kwiaty na łące | do 260 m od kamery | do 200 m, rzadsze | do 170 m, najrzadsze |
 | wygładzanie | czasowe (TRAA, tylko WebGPU) | zwykłe | nie |
 | las i drobiazgi | pełne | ok. połowa | ok. połowa |
 | teren | pełne powierzchnie | pełne | lekki shader (słabe tablety) |
@@ -46,6 +48,7 @@ ruszy, gra sama przechodzi na WebGL2 i pokazuje okno z raportem grafiki do wysł
 ### 1.1 Tryby
 
 - **Potyczka** — miasto przeciw miastu komputera; wygrywa ten, kto zburzy zamek przeciwnika.
+- **Szybka bitwa** — bez miasta i budowania, kilka minut (§1.3).
 - **Obrona** — 30 minut przeciw falom (pierwsza po 7 min, potem co 4 min, coraz większe); komputer nie
   buduje. Pasek u góry: „Obrona: do końca mm:ss · fal N · następna za N s”.
 - **Samouczek** — 7 kroków od drwala do koszar; pasek u góry pokazuje bieżący krok i odhacza go sam.
@@ -73,9 +76,26 @@ Na każdej mapie są trzy **punkty do zajęcia** w środku: bogata kopalnia (rud
 wieś (złoto i zboże). Oddział postawiony przy punkcie na 20 s, bez wroga w promieniu 30 m, zajmuje go; punkt
 daje towary co minutę, dopóki nie zajmie go przeciwnik. Maszt nad punktem ma barwę właściciela.
 
-### 1.3 Adres strony (dla zaawansowanych)
+### 1.3 Szybka bitwa
 
-`?map=field|river|forest|valley|fortress`, `&start=0|1|2`, `&mode=campaign&mission=N`, `&q=high|low|minimal`,
+W menu wybierasz wielkość (mała 500, średnia 900, duża 1500 złota na armię), epokę, mapę (każdą poza Trzema
+panami), styl armii wroga i własną armię: gotową (mieszana, piechota, strzelcy, jazda) albo złożoną po oddziale
+przyciskami **+** i **−**. Najwyżej 16 oddziałów i 200 ludzi. Jazda i działa kosztują tu mniej niż w mieście,
+strzelcy więcej (w równej walce o tyle różni się ich wartość). Poziom trudności zmienia złoto wroga (×0,8 / ×1 / ×1,25).
+
+1. **Ustawianie.** Zegar stoi. Zaznacz oddział i wskaż miejsce po swojej stronie pola: staje tam od razu (przeciągnięcie
+   prawym przyciskiem ustawia linię i jej przód, jak zawsze). Szyk, szeregi i postawę też można już wybrać. Rozkaz ataku czeka
+   na znak.
+2. **„Do boju!”** (pasek u góry albo panel). Komputer daje najpierw pograć swoim działom, potem idzie linią w tempie
+   najwolniejszych, a jego jazda objeżdża skrzydło i uderza na strzelców i działa.
+3. **Koniec**, gdy po jednej stronie przez 10 s nic nie stoi w szyku. Na ekranie: czas, pokonani, straty; **Jeszcze raz**
+   (te same armie; styl losowy losuje się na nowo) albo **Menu**.
+
+Nie ma towarów, żołdu, głodu, punktów ani zamków. Generał, morale, zmęczenie i weterani działają jak zwykle.
+
+### 1.4 Adres strony (dla zaawansowanych)
+
+`?map=field|river|forest|valley|fortress`, `&start=0|1|2`, `&mode=campaign&mission=N`, `&mode=battle&size=small|medium|large&army=pikemen.2-archers.3&foe=any|balanced|foot|shot|horse&age=1|2|3`, `&q=high|low|minimal`,
 `&lang=pl|en`, `&gl` (wymusza WebGL2), `&seed=N` (te same losowania), `&autostart` (bez menu), `&debug`
 (okno `window.__debug` do pomiarów), `&scene=battle|town` (gotowa sytuacja do zrzutów).
 

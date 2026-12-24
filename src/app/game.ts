@@ -7,11 +7,12 @@ import type { GameEvent } from '../sim/events.ts';
 import { angleDelta, type Formation, frontageM, type Regiment, type Stance } from '../sim/regiment.ts';
 import { cellX, cellZ, gateCells, roadCells, wallCellAt } from '../sim/nav.ts';
 import { checkSite, mayLayRoadAt, nearestOwnBuildingM, reachOf, yawToKeep } from '../sim/placement.ts';
-import { cliffKind, DEPOSITS, forestCoverAt, heightAtM, isWater, rallyX, rallyZ, SIDES, townX, townZ } from '../sim/terrain.ts';
+import { cliffKind, DEPOSITS, forestCoverAt, facingToEnemy, heightAtM, isWater, rallyX, rallyZ, SIDES, townX, townZ } from '../sim/terrain.ts';
 import { type BuildingKind, type CommandResult, COMPUTER, type Difficulty, NOWHERE, PLAYER, RESOURCE_IDS, type ResourceId, type Side, type UnitKind } from '../sim/types.ts';
 import { type CampaignSetup, type CampaignState, canPayTribute, payTribute, playerArmy, settlement } from '../sim/campaign.ts';
 import { createWorld, findRegiment, type GameMode, stepWorld, type World } from '../sim/world.ts';
 import { workState } from '../sim/economy.ts';
+import { type BattleSetup, battleMen, type BattleState, cmdBeginBattle, deployMiddle } from '../sim/battle.ts';
 import { CpuTimer } from '../render/perf.ts';
 import { Hud } from '../ui/hud.ts';
 import type { Sound } from '../ui/sound.ts';
@@ -36,6 +37,8 @@ export interface GameOptions {
   character?: AiCharacter;
   /** The campaign's mission and what it starts from (mode 'campaign'). */
   campaign?: CampaignSetup;
+  /** The two armies (mode 'battle'). */
+  battle?: BattleSetup;
   /** The age a skirmish begins in (1–3). */
   startAge?: number;
   /** Lets the frame governor trade resolution for frame rate. Off for measurements. */
@@ -115,7 +118,7 @@ export class Game implements ControlTarget {
     private readonly sound: Sound,
     options: GameOptions,
   ) {
-    this.world = createWorld({ seed: options.seed, difficulty: options.difficulty, computerPlays: true, mode: options.mode ?? 'skirmish', character: options.character ?? 'balanced', campaign: options.campaign, startAge: options.startAge });
+    this.world = createWorld({ seed: options.seed, difficulty: options.difficulty, computerPlays: true, mode: options.mode ?? 'skirmish', character: options.character ?? 'balanced', campaign: options.campaign, battle: options.battle, startAge: options.startAge });
     if (this.world.mode === 'tutorial') {
       // Enough in the keep to follow every step without waiting on the economy.
       const stock = this.world.towns[PLAYER].stock;
@@ -126,6 +129,12 @@ export class Game implements ControlTarget {
     }
     // Start over the player's town, looking towards the enemy (north-east).
     this.camera = new RtsCamera(townX(PLAYER) + 18, townZ(PLAYER) - 18, Math.PI / 4);
+    if (this.world.battle) {
+      // Over the player's army, the enemy across the field ahead.
+      const [x, z] = deployMiddle(PLAYER);
+      this.place(x, z, 85, Math.PI - facingToEnemy(PLAYER));
+      this.camera.snap();
+    }
     this.hud = new Hud(hudRoot, {
       pickBuilding: (kind) => this.pickTool({ kind: 'build', building: kind, turns: 0 }),
       pickRoad: () => this.pickTool({ kind: 'road', fromX: 0, fromZ: 0, started: false }),
@@ -135,7 +144,7 @@ export class Game implements ControlTarget {
       cancelBuild: () => {
         this.pending = null;
         this.tool = null;
-        this.setHint(T.hintIdle);
+        this.setHint(this.idleHint());
         this.sound.play('click');
       },
       turnBuild: () => {
@@ -214,6 +223,10 @@ export class Game implements ControlTarget {
         const c = this.world.campaign;
         if (c) this.report(payTribute(this.world, c));
       },
+      beginBattle: () => {
+        this.report(cmdBeginBattle(this.world));
+        this.loop.paused = false;
+      },
       merge: (kind) => this.mergeSelected(kind),
       selectAll: () => this.selectAll(),
       selectRegiment: (id, additive) => this.selectRegiment(id, additive),
@@ -241,6 +254,7 @@ export class Game implements ControlTarget {
       this.gridOn = true;
     }
     this.hud.gridOn = this.gridOn;
+    this.setHint(this.idleHint());
     this.loop = new FixedLoop({ step: (dt) => this.step(dt), render: (frameSeconds) => this.render(frameSeconds) });
     view.stage.governor.enabled = options.governor;
     // Safari does not always send a resize when the tablet is turned or the page comes back.
@@ -310,6 +324,11 @@ export class Game implements ControlTarget {
 
   /** The tutorial's steps, each done when the town shows it; the defence's clock. Once a second. */
   private watchMode(): void {
+    // Before the clock check: while the armies are set out the clock stands.
+    if (this.world.battle) {
+      this.hud.setBanner(this.battleBanner(this.world, this.world.battle), true);
+      return;
+    }
     // Once a game second: the loop may take several steps in a frame, so not by the step count.
     const second = Math.floor(this.world.timeS);
     if (second === this.modeSecond) return;
@@ -348,6 +367,18 @@ export class Game implements ControlTarget {
         ? `<b>${T.tutorialTitle}</b> · ${T.tutorialDone}`
         : `<b>${T.tutorialTitle} ${this.tutorialStep + 1}/${steps.length}</b> · ${steps[this.tutorialStep]}`,
     );
+  }
+
+  /** What the panel's hint says with nothing in hand. */
+  private idleHint(): string {
+    return this.world.battle ? T.battle.hint : T.hintIdle;
+  }
+
+  /** The line at the top of a quick battle: the signal's button before it, the two armies during it. */
+  private battleBanner(world: World, b: BattleState): string {
+    if (b.phase === 'deploy') return `<b>${T.battle.deployTitle}</b> <button data-act="begin" title="${T.battle.beginTip}">⚔ ${T.battle.begin}</button>`;
+    const men = battleMen(world);
+    return `<span class="ok">${T.battle.ours} ${men[0]}/${b.startMen[0]}</span> · <span class="short">${T.battle.theirs} ${men[1]}/${b.startMen[1]}</span>`;
   }
 
   /** The line at the top in a mission: what it asks and how long is left; the tribute's button. */
@@ -565,6 +596,7 @@ export class Game implements ControlTarget {
   }
 
   private warnOfAttack(): void {
+    if (this.world.battle) return;
     if (this.world.timeS - this.lastWarningS < WARNING_GAP_S) return;
     for (const r of this.world.regiments) {
       if (r.side === PLAYER || r.aliveMen === 0) continue;
@@ -748,7 +780,7 @@ export class Game implements ControlTarget {
   private describeGround(x: number, z: number): string {
     for (const side of SIDES) {
       const whose = side === PLAYER ? T.hover.yours : T.hover.enemy;
-      if (Math.hypot(x - townX(side), z - townZ(side)) < TOWN.keepRadiusM) return `${T.keep} (${whose})`;
+      if (!this.world.battle && Math.hypot(x - townX(side), z - townZ(side)) < TOWN.keepRadiusM) return `${T.keep} (${whose})`;
       const plot = this.plotAt(x, z, side);
       const b = plot >= 0 ? this.world.towns[side].plots[plot] : null;
       if (b) return `${T.buildings[b.kind].name} · ${T.level} ${b.level} (${whose})`;
@@ -778,12 +810,13 @@ export class Game implements ControlTarget {
   }
 
   private pickTool(tool: Tool): void {
+    if (this.world.battle) return;
     this.sound.unlock();
     this.sound.play('click');
     // The same building picked again puts it down (a touch screen has no Esc or right button).
     if (tool.kind === 'build' && this.tool?.kind === 'build' && this.tool.building === tool.building) {
       this.tool = null;
-      this.setHint(T.hintIdle);
+      this.setHint(this.idleHint());
       return;
     }
     // The road (or wall) picked again: first lets go of a start point already set, then puts the tool down.
@@ -800,7 +833,7 @@ export class Game implements ControlTarget {
   private dropTool(): void {
     if (this.tool && (this.tool.kind === 'road' || this.tool.kind === 'wall') && this.tool.started) this.tool.started = false;
     else this.tool = null;
-    if (!this.tool) this.setHint(T.hintIdle);
+    if (!this.tool) this.setHint(this.idleHint());
   }
 
   /** The spot marked for the building in hand, if any (touch). */
@@ -1051,7 +1084,7 @@ export class Game implements ControlTarget {
 
   /** The plot of `side` at a ground point: its index, -1 for the keep, -2 for none. */
   private plotAt(x: number, z: number, side: Side): number {
-    if (Math.hypot(x - townX(side), z - townZ(side)) < TOWN.keepRadiusM) return -1;
+    if (!this.world.battle && Math.hypot(x - townX(side), z - townZ(side)) < TOWN.keepRadiusM) return -1;
     const plots = this.world.towns[side].plots;
     for (let plot = 0; plot < plots.length; plot++) {
       const b = plots[plot];
@@ -1075,7 +1108,7 @@ export class Game implements ControlTarget {
   /** Takes one regiment out of the selection (its card's ×, or Ctrl and a click on it). */
   private unselectRegiment(id: number): void {
     if (!this.selected.delete(id)) return;
-    if (this.selected.size === 0) this.setHint(T.hintIdle);
+    if (this.selected.size === 0) this.setHint(this.idleHint());
     this.sound.play('click');
   }
 
@@ -1083,7 +1116,7 @@ export class Game implements ControlTarget {
   private unselectAll(): void {
     this.selected.clear();
     this.selectedPlot = NOWHERE;
-    this.setHint(T.hintIdle);
+    this.setHint(this.idleHint());
     this.sound.play('click');
   }
 
@@ -1114,7 +1147,7 @@ export class Game implements ControlTarget {
     // A building, the keep (KEEP), or nothing (NOWHERE).
     this.selectedPlot = plot;
     if (plot !== NOWHERE) this.sound.play('click');
-    this.setHint(T.hintIdle);
+    this.setHint(this.idleHint());
   }
 
   boxSelect(x0: number, y0: number, x1: number, y1: number, additive: boolean, remove = false): void {
@@ -1132,7 +1165,7 @@ export class Game implements ControlTarget {
       else this.selected.add(r.id);
     }
     if (remove) {
-      if (this.selected.size === 0) this.setHint(T.hintIdle);
+      if (this.selected.size === 0) this.setHint(this.idleHint());
       return;
     }
     if (this.selected.size > 0) {
@@ -1480,7 +1513,7 @@ export class Game implements ControlTarget {
       else if (this.selected.size > 0 || this.selectedPlot !== NOWHERE) {
         this.selected.clear();
         this.selectedPlot = NOWHERE;
-        this.setHint(T.hintIdle);
+        this.setHint(this.idleHint());
       } else {
         this.onMenu?.();
       }

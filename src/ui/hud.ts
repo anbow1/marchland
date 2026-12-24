@@ -1,3 +1,4 @@
+import { battleMen, type BattleState } from '../sim/battle.ts';
 import { BUILDINGS, CHAPEL, FIELDS, FOOD, FORMATION, GATE, GREAT, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PAY, PEOPLE, REARM, ROADS, STOREHOUSE, TOWER, TRANSPORT, UNITS, WALLS, WELL, MARKET } from '../config.ts';
 import { resourceIcon } from './icons.ts';
 import { canRearm, canReinforce, missingMen, orderedGoodsFor, rearmCost, reinforceCost, lotPrice } from '../sim/commands.ts';
@@ -62,6 +63,8 @@ export interface HudActions {
   runMode(): boolean;
   /** The campaign: pay the tribute (mission 1); merge the selected regiments of a kind. */
   payTribute(): void;
+  /** The quick battle: the signal to begin. */
+  beginBattle(): void;
   merge(kind: UnitKind): void;
   selectAll(): void;
   selectRegiment(id: number, additive: boolean): void;
@@ -108,7 +111,7 @@ const GROUP_OF = new Map<BuildingKind, BuildGroup>(Object.entries(BUILD_GROUPS).
 const FOLD_KEY = 'marchland.panelFolded';
 const COMPACT_KEY = 'marchland.compactBar';
 
-const UNIT_GLYPH: Record<UnitKind, string> = { militia: '⛨', pikemen: '↟', archers: '➶', swordsmen: '⚔', landsknechts: '⇞', crossbowmen: '⌖', lightCavalry: '♞', heavyCavalry: '♛', cannon: '⇶', mortar: '☄', musketeers: '⁍', cuirassiers: '♜', dragoons: '♘', lineInfantry: '⦿', riflemen: '⊕', hussars: '♝', falconets: '⇢', culverins: '⇉', horseGuns: '⇝', fieldGuns: '⇛' };
+export const UNIT_GLYPH: Record<UnitKind, string> = { militia: '⛨', pikemen: '↟', archers: '➶', swordsmen: '⚔', landsknechts: '⇞', crossbowmen: '⌖', lightCavalry: '♞', heavyCavalry: '♛', cannon: '⇶', mortar: '☄', musketeers: '⁍', cuirassiers: '♜', dragoons: '♘', lineInfantry: '⦿', riflemen: '⊕', hussars: '♝', falconets: '⇢', culverins: '⇉', horseGuns: '⇝', fieldGuns: '⇛' };
 
 const MAX_CARDS = 48;
 const PANEL_REFRESH_S = 0.25;
@@ -261,8 +264,8 @@ export class Hud {
         // Not kept: this game only.
       }
     });
-    this.peopleChip = el('span', 'chip', right);
-    this.foodChip = el('span', 'chip', right);
+    this.peopleChip = el('span', 'chip townOnly', right);
+    this.foodChip = el('span', 'chip townOnly', right);
     this.armyChip = el('span', 'chip', right);
     this.clock = el('span', 'chip', right);
     this.pauseButton = el('button', 'speed', right) as HTMLButtonElement;
@@ -302,6 +305,9 @@ export class Hud {
       if (act?.dataset['act'] === 'tribute') {
         e.stopPropagation();
         this.actions.payTribute();
+      } else if (act?.dataset['act'] === 'begin') {
+        e.stopPropagation();
+        this.actions.beginBattle();
       } else if (act?.dataset['act'] === 'closeBanner') {
         // Closed until it says something else.
         e.stopPropagation();
@@ -509,6 +515,9 @@ export class Hud {
         this.actions.selectPlot(Number(plot));
         break;
       }
+      case 'begin':
+        this.actions.beginBattle();
+        break;
       case 'halt':
         this.actions.halt();
         break;
@@ -980,7 +989,7 @@ export class Hud {
     // One regiment chosen: what it may be re-armed as.
     if (selected.size === 1) {
       const only = world.regiments.find((r) => selected.has(r.id) && r.aliveMen > 0);
-      if (only) html += this.generalHtml(world, only) + this.reinforceHtml(world, only) + this.rearmHtml(world, only);
+      if (only) html += this.generalHtml(world, only) + (world.battle ? '' : this.reinforceHtml(world, only) + this.rearmHtml(world, only));
     }
     return html;
   }
@@ -1022,8 +1031,21 @@ export class Hud {
     return `${html}</div>`;
   }
 
+  /** A quick battle, nothing selected: before it what to do and the signal, in it the two armies. */
+  private battleHtml(world: World, b: BattleState): string {
+    const all = `<button class="option" data-act="all" data-tip="${T.selectAll}"><span class="name">${T.selectAll}</span></button>`;
+    if (b.phase === 'deploy') return `<div class="status"><b>${T.battle.deployTitle}</b>. ${T.battle.deployHint}</div><div class="row">${all}<button class="option begin" data-act="begin" data-tip="${T.battle.beginTip}"><span class="name">⚔ ${T.battle.begin}</span></button></div>`;
+    const men = battleMen(world);
+    const line = (side: 0 | 1, name: string): string => {
+      const share = Math.round((men[side] / Math.max(1, b.startMen[side])) * 100);
+      return `<div class="unit wide"><span class="name">${name}</span><span class="small">${men[side]}/${b.startMen[side]} ${T.men}</span><span class="bar"><i style="width:${share}%" class="${share > 55 ? 'ok' : share > 25 ? 'warn' : 'bad'}"></i></span></div>`;
+    };
+    return `<div class="row">${all}</div><div class="row wrap">${line(0, T.battle.ours)}${line(1, T.battle.theirs)}</div>`;
+  }
+
   /** Nothing selected: the building list, or (on its tab, once there is a barracks) the recruiting list. */
   private idleHtml(world: World, town: Town, tool: string): string {
+    if (world.battle) return this.battleHtml(world, world.battle);
     // Two parts: on the left what kind of thing (the tab, and for building its group), on the right the choice.
     const tabs = `<div class="col tabs"><button class="tab${this.tab === 'build' ? ' on' : ''}" data-act="tab" data-arg="build">${T.build}</button><button class="tab${this.tab === 'army' ? ' on' : ''}" data-act="tab" data-arg="army">${T.recruit}</button><button class="tab${this.tab === 'prod' ? ' on' : ''}" data-act="tab" data-arg="prod">${T.production}</button><button class="tab${this.tab === 'list' ? ' on' : ''}" data-act="tab" data-arg="list">${T.buildingsTab}</button></div>`;
     const choices = this.tab === 'build' ? this.buildHtml(town, tool) : this.tab === 'army' ? this.recruitHtml(world, town) : this.tab === 'prod' ? this.productionHtml(town) : this.listHtml(town);
@@ -1153,6 +1175,8 @@ export class Hud {
       if (chosen && this.panelBox?.classList.contains('folded')) this.setFolded(false);
       this.lastPick = pick;
     }
+    // A quick battle has no goods, no people and nothing to build.
+    this.root.classList.toggle('battle', !!world.battle);
     const town = world.towns[PLAYER];
     for (const id of RESOURCE_IDS) {
       const value = town.stock[id];

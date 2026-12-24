@@ -15,6 +15,10 @@ import type { Settings } from './settings.ts';
 import { TEAM_CSS } from '../render/palette.ts';
 import { MISSIONS } from '../sim/campaign.ts';
 import type { CampaignProgress } from './campaignStore.ts';
+import { BATTLE, BATTLE_STYLES, type BattleSize, type BattleStyle } from '../config.ts';
+import { armyOf, armyPrice, battlePrice, fitsArmy, kindsOfAge } from '../sim/battle.ts';
+import type { UnitKind } from '../sim/types.ts';
+import { UNIT_GLYPH } from './hud.ts';
 
 // The screens over the game: start, loading, pause, and the end.
 
@@ -32,6 +36,55 @@ export interface StartChoice {
   load?: boolean;
   /** The campaign's mission chosen (mode 'campaign'). */
   mission?: number;
+  /** The quick battle's armies (mode 'battle'). */
+  battle: BattleChoice;
+}
+
+export interface BattleChoice {
+  size: BattleSize;
+  army: UnitKind[];
+  foe: BattleStyle | 'any';
+}
+
+/** The quick battle's part of the menu: size, age and map, the player's army bought regiment by regiment, the enemy's style. */
+function battleHtml(choice: StartChoice): string {
+  const b = choice.battle;
+  const budget = BATTLE.budget[b.size];
+  const kinds = kindsOfAge(choice.age);
+  const maps = SKIRMISH_LAYOUTS.filter((l) => l !== 'triangle');
+  const t = T.battle;
+  let list = '';
+  for (const kind of kinds) {
+    const n = b.army.filter((k) => k === kind).length;
+    list += `<div class="buy${n === 0 ? ' none' : ''}" title="${T.units[kind].about} ${T.counters[kind]}"><span class="glyph">${UNIT_GLYPH[kind]}</span><span class="name">${T.units[kind].name}</span><span class="small">${battlePrice(kind)}</span><button data-name="btake" data-value="${kind}" aria-label="${t.fewer}: ${T.units[kind].name}"${n === 0 ? ' disabled' : ''}>−</button><b>${n}</b><button data-name="badd" data-value="${kind}" aria-label="${t.more}: ${T.units[kind].name}"${fitsArmy(b.army, kind, budget) ? '' : ' disabled'}>+</button></div>`;
+  }
+  return (
+    `<p class="small">${t.about}</p>` +
+    choiceRow(t.size, 'bsize', (['small', 'medium', 'large'] as const).map((s) => [s, t.sizes[s]] as const), b.size) +
+    choiceRow(t.age, 'bage', T.eras.map((name, i) => [String(i + 1), name] as const), String(choice.age)) +
+    choiceRow(T.mapLabel, 'bmap', maps.map((l) => [l, T.layouts[l]] as const), choice.map) +
+    choiceRow(t.foe, 'bfoe', [['any', t.foeAny] as const, ...BATTLE_STYLES.map((s) => [s, t.styles[s]] as const)], b.foe) +
+    choiceRow(t.army, 'bstyle', [...BATTLE_STYLES.map((s) => [s, t.styles[s]] as const), ['', t.clear] as const], '-') +
+    `<div class="armyList">${list}</div><p class="small">${b.army.length === 0 ? t.empty : `${b.army.length} ${t.regiments} · ${budget - armyPrice(b.army)} ${t.goldLeft}`}</p>`
+  );
+}
+
+/** A press in the quick battle's part; the choice changed in place. */
+function battlePress(choice: StartChoice, name: string, value: string): void {
+  const b = choice.battle;
+  if (name === 'bsize') b.size = value as BattleSize;
+  if (name === 'bage') choice.age = Number(value);
+  if (name === 'bmap') choice.map = value as Layout;
+  if (name === 'bfoe') b.foe = value as BattleStyle | 'any';
+  const budget = BATTLE.budget[b.size];
+  // Another size or age: a ready army for it.
+  if (name === 'bsize' || name === 'bage') b.army = armyOf('balanced', choice.age, budget);
+  if (name === 'bstyle') b.army = value === '' ? [] : armyOf(value as BattleStyle, choice.age, budget);
+  if (name === 'badd' && fitsArmy(b.army, value as UnitKind, budget)) b.army = [...b.army, value as UnitKind];
+  if (name === 'btake') {
+    const i = b.army.lastIndexOf(value as UnitKind);
+    if (i >= 0) b.army = b.army.filter((_, k) => k !== i);
+  }
 }
 
 /** The campaign's five missions: each with its stars, locked until the one before is won; the chosen one's briefing. */
@@ -137,7 +190,8 @@ export class Menu {
 
   /** The title screen; resolves with the player's choices when they press Play. */
   start(defaults: StartChoice, saved: SaveHeader | null = null, progress: CampaignProgress | null = null): Promise<StartChoice> {
-    const choice = { ...defaults };
+    const choice = { ...defaults, battle: { ...defaults.battle } };
+    if (choice.mode === 'battle' && choice.map === 'triangle') choice.map = 'field';
     const playable = MISSIONS.filter((m) => m.ready && m.n <= (progress?.unlocked ?? 1));
     choice.mission ??= (playable[playable.length - 1] ?? MISSIONS[0])?.n ?? 1;
     const campaign = choice.mode === 'campaign';
@@ -145,14 +199,15 @@ export class Menu {
       `<h1>${T.title}</h1><p class="sub">${T.subtitle}</p><p class="offlineState" id="offline-state">${offlineText()}</p>` +
         choiceRow(T.difficultyLabel, 'difficulty', [['easy', T.difficulty.easy], ['normal', T.difficulty.normal], ['hard', T.difficulty.hard]], choice.difficulty) +
         choiceRow(T.quality, 'quality', [['high', T.qualityHigh], ['low', T.qualityLow], ['minimal', T.qualityMinimal]], choice.quality) +
-        choiceRow(T.modeLabel, 'mode', (['skirmish', 'defence', 'tutorial', 'campaign'] as const).map((m) => [m, T.modes[m]] as const), choice.mode) +
-        `<div class="skirmishOnly"${campaign ? ' style="display:none"' : ''}>` +
+        choiceRow(T.modeLabel, 'mode', (['skirmish', 'battle', 'defence', 'tutorial', 'campaign'] as const).map((m) => [m, T.modes[m]] as const), choice.mode) +
+        `<div class="skirmishOnly"${campaign || choice.mode === 'battle' ? ' style="display:none"' : ''}>` +
         choiceRow(T.characterLabel, 'character', (['balanced', 'builder', 'raider'] as const).map((c) => [c, T.characters[c]] as const), choice.character) +
         choiceRow(T.ageLabel, 'age', T.eras.map((name, i) => [String(i + 1), name] as const), String(choice.age)) +
         choiceRow(T.mapLabel, 'map', SKIRMISH_LAYOUTS.map((l) => [l, T.layouts[l]] as const), choice.map) +
         choiceRow(T.startLabel, 'start', T.startSites.map((name, i) => [String(i), `${i + 1}. ${name}`] as const), String(choice.start)) +
         `<div class="siteMapBox">${siteMap(choice.start, choice.map)}</div></div>` +
         `<div class="campaignBox"${campaign ? '' : ' style="display:none"'}>${progress ? campaignHtml(progress, choice.mission) : ''}</div>` +
+        `<div class="battleBox"${choice.mode === 'battle' ? '' : ' style="display:none"'}>${battleHtml(choice)}</div>` +
         `<button class="primary" data-go="1">${T.play}</button>` +
         (saved ? `<button data-load="1">${T.loadGame} <span class="small">(${T.layouts[saved.layout as Layout] ?? saved.layout}, ${Math.floor(saved.timeS / 60)} min)</span></button>` : '') +
         `${helpHtml()}<p class="small">${T.version} ${BUILD}</p>`,
@@ -169,9 +224,25 @@ export class Menu {
         if (name === 'character') choice.character = target.dataset['value'] as AiCharacter;
         if (name === 'age') choice.age = Number(target.dataset['value']);
         if (name === 'mode') {
-          const on = choice.mode === 'campaign';
-          (sheet.querySelector('.skirmishOnly') as HTMLElement).style.display = on ? 'none' : '';
-          (sheet.querySelector('.campaignBox') as HTMLElement).style.display = on ? '' : 'none';
+          if (choice.mode === 'battle' && choice.map === 'triangle') choice.map = 'field';
+          const shown = { '.skirmishOnly': choice.mode !== 'campaign' && choice.mode !== 'battle', '.campaignBox': choice.mode === 'campaign', '.battleBox': choice.mode === 'battle' };
+          for (const [box, on] of Object.entries(shown)) (sheet.querySelector(box) as HTMLElement).style.display = on ? '' : 'none';
+        }
+        const fighting = (): void => {
+          (sheet.querySelector('.battleBox') as HTMLElement).innerHTML = battleHtml(choice);
+          (sheet.querySelector('[data-go]') as HTMLButtonElement).disabled = choice.mode === 'battle' && choice.battle.army.length === 0;
+        };
+        if (name && ['bsize', 'bage', 'bmap', 'bfoe', 'bstyle', 'badd', 'btake'].includes(name)) {
+          battlePress(choice, name, target.dataset['value'] ?? '');
+          fighting();
+          return;
+        }
+        // The age and the map are shared with the other modes' rows: shown there as chosen here.
+        if (name === 'mode' || name === 'age' || name === 'map') {
+          if (name === 'age') battlePress(choice, 'bage', String(choice.age));
+          for (const [row, value] of [['age', String(choice.age)], ['map', choice.map]] as const) for (const other of sheet.querySelectorAll<HTMLElement>(`[data-name="${row}"]`)) other.classList.toggle('on', other.dataset['value'] === value);
+          (sheet.querySelector('.siteMapBox') as HTMLElement).innerHTML = siteMap(choice.start, choice.map);
+          fighting();
         }
         if (name === 'mission' && progress) {
           choice.mission = Number(target.dataset['value']);
@@ -258,6 +329,22 @@ export class Menu {
       if (what === 'next') actions.next?.();
       if (what === 'retry') actions.retry();
       if (what === 'list') actions.list();
+    });
+  }
+
+  /** The end of a quick battle: once more with the same armies, or back to the menu. */
+  battleEnd(world: World, winner: Side, actions: { again: () => void; menu: () => void }): void {
+    const won = winner === PLAYER;
+    const sheet = this.show(
+      `<h1 class="${won ? 'won' : 'lost'}">${won ? T.victory : T.defeat}</h1><p class="sub">${won ? T.battle.won : T.battle.lost}</p>` +
+        `<table><tr><td>${T.time}</td><td>${Math.floor(world.timeS / 60)}:${String(Math.floor(world.timeS % 60)).padStart(2, '0')}</td></tr>` +
+        `<tr><td>${T.kills}</td><td>${world.kills[0]} / ${world.battle?.startMen[1] ?? 0}</td></tr><tr><td>${T.losses}</td><td>${world.kills[1]} / ${world.battle?.startMen[0] ?? 0}</td></tr></table>` +
+        `<button class="primary" data-do="again">${T.battle.again}</button><button data-do="menu">${T.battle.toMenu}</button>`,
+    );
+    sheet.addEventListener('click', (e) => {
+      const what = (e.target as HTMLElement).dataset['do'];
+      if (what === 'again') actions.again();
+      if (what === 'menu') actions.menu();
     });
   }
 

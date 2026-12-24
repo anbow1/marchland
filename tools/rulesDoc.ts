@@ -1,6 +1,6 @@
 // blueprint/RULES.md: every rule of the game in one place (Polish), the numbers read from src/config.ts so the
 // document cannot drift from the game. Written by tools/docs.ts (npm run docs).
-import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GENERAL, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
+import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, BATTLE, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GENERAL, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
 import { type ResourceId, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 import { GOOD_PL, UNIT_PL } from './docs.ts';
 
@@ -32,6 +32,10 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
   ${KEEP_LEVELS.map((l) => `${l.shotIntervalS}`).join(' / ')} s (poziom zamku ${KEEP_LEVELS.map((_, i) => i + 1).join(' / ')}), za ${TOWN.keepArrowDamage} obrażeń.
 - **Obrona:** ${sec(DEFENCE.lengthS)} przeciw falom; pierwsza po ${sec(DEFENCE.firstWaveS)}, kolejne co
   ${sec(DEFENCE.waveEveryS)}; fale rosną. Przetrwanie do końca to wygrana, upadek zamku — przegrana.
+- **Szybka bitwa:** dwie armie bez miast, kupione za ${BATTLE.budget.small} / ${BATTLE.budget.medium} / ${BATTLE.budget.large} złota (wróg ma ×${BATTLE.foeBudget.easy} / ×${BATTLE.foeBudget.normal} / ×${BATTLE.foeBudget.hard} według
+  trudności), najwyżej ${BATTLE.maxRegiments} oddziałów i ${CAMPAIGN.maxSoldiersPerSide} ludzi. Cena to udział ceny werbunku: jazda ×${BATTLE.priceShare.cavalry}, działa ×${BATTLE.priceShare.engine}, strzelcy
+  ×${BATTLE.priceShare.shooter} (konni strzelcy liczą się podwójnie). Przed znakiem oddziały stają od razu tam, gdzie je wyślesz: od ${BATTLE.frontM} do
+  ${BATTLE.backM} m od środka pola, do ${BATTLE.wideM} m w bok. Przegrywa strona, w której przez ${BATTLE.routWinS} s nic nie stoi w szyku.
 - **Samouczek:** kroki od drwala do koszar; bez przeciwnika.
 - **Kampania:** sześć misji z własnymi celami (§14).
 

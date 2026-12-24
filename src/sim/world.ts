@@ -1,8 +1,9 @@
 import { SIDE_COUNT } from './layout.ts';
 import { doorOfX, doorOfZ } from './placement.ts';
-import { AI, type AiCharacter, AI_TUNING, ARMS_GOODS, ARMY, BUILDINGS, CAMPAIGN, ERAS, MAP, PAY, PEOPLE, SIM, START_AGE, TOWER, TOWN, UNITS } from '../config.ts';
+import { AI, type AiCharacter, AI_TUNING, ARMS_GOODS, ARMY, BATTLE, BUILDINGS, CAMPAIGN, ERAS, MAP, PAY, PEOPLE, SIM, START_AGE, TOWER, TOWN, UNITS } from '../config.ts';
 import { Rng } from '../core/rng.ts';
 import { type AiState, createAiState, createDefence, type DefenceState, stepAi, stepDefence } from './ai.ts';
+import { armyOf, type BattleSetup, type BattleState, setupBattle, stepBattle, stepDeployment } from './battle.ts';
 import { campaignRegiment, type CampaignSetup, type CampaignState, setupCampaign, stepCampaign } from './campaign.ts';
 import { stepGenerals, stepMelee, stepMorale } from './combat.ts';
 import { createTown, keepRules, stepEconomy, towerPlaces, type Town } from './economy.ts';
@@ -80,6 +81,8 @@ export interface World {
   defence: DefenceState | null;
   /** The campaign's mission (sim/campaign.ts); null in other games. */
   campaign: CampaignState | null;
+  /** The quick battle (sim/battle.ts); null (or absent, an older save) in other games. */
+  battle?: BattleState | null;
 }
 
 /** A gate: its side, its wall cells, where its middle is and its line (as nav.wallDir). */
@@ -101,11 +104,13 @@ export interface WorldOptions {
   mode?: GameMode;
   /** The campaign's mission and what it starts from (mode 'campaign'). */
   campaign?: CampaignSetup;
+  /** The two armies (mode 'battle'). */
+  battle?: BattleSetup;
   /** The age a skirmish begins in: 1 the middle ages (the default), 2 or 3 a later one (START_AGE). */
   startAge?: number;
 }
 
-export type GameMode = 'skirmish' | 'defence' | 'tutorial' | 'campaign';
+export type GameMode = 'skirmish' | 'defence' | 'tutorial' | 'campaign' | 'battle';
 
 export function createWorld(options: WorldOptions): World {
   const tuning = AI_TUNING[options.difficulty];
@@ -140,7 +145,7 @@ export function createWorld(options: WorldOptions): World {
   };
   // Begun in a later age: every keep at the age's level, its walls whole, and more in store (START_AGE).
   const age = Math.min(ERAS.length, Math.max(1, Math.round(options.startAge ?? 1)));
-  if (age > 1 && world.mode !== 'campaign') {
+  if (age > 1 && world.mode !== 'campaign' && world.mode !== 'battle') {
     world.startAge = age;
     for (const town of world.towns) {
       town.keepLevel = (ERAS[age - 1] as (typeof ERAS)[number]).keepLevel;
@@ -161,6 +166,12 @@ export function createWorld(options: WorldOptions): World {
         }
       }
     }
+  }
+  if (world.mode === 'battle') {
+    // No keeps, no people, nothing built: only the two armies.
+    world.startAge = age;
+    world.battle = setupBattle(world, options.battle ?? { player: armyOf('balanced', age, BATTLE.budget.medium), enemy: armyOf('balanced', age, BATTLE.budget.medium) });
+    return world;
   }
   // The player's arms workshops wait for an order; the computer's work as long as there is room.
   for (const good of ARMS_GOODS) world.towns[PLAYER].orders[good] = 0;
@@ -341,12 +352,8 @@ function payArmy(world: World): void {
   }
 }
 
-export function stepWorld(world: World, dtSeconds: number): void {
-  if (world.winner !== -1) return;
-  world.timeS += dtSeconds;
-  for (const ai of world.ais) stepAi(world, ai, dtSeconds);
-  if (world.defence) stepDefence(world, world.defence, dtSeconds);
-  if (world.campaign) stepCampaign(world, world.campaign, dtSeconds);
+/** The towns' step: people, the economy's stores and clocks, trained regiments taking the field. */
+function stepTowns(world: World, dtSeconds: number): void {
   stepPeople(world, dtSeconds);
   for (const town of world.towns) {
     const wasStarving = town.starving;
@@ -370,10 +377,24 @@ export function stepWorld(world: World, dtSeconds: number): void {
       else if (plot === -2) world.events.push('transportRaised', townX(town.side), townZ(town.side), town.side);
     }
   }
+}
+
+export function stepWorld(world: World, dtSeconds: number): void {
+  if (world.winner !== -1) return;
+  if (world.battle?.phase === 'deploy') {
+    stepDeployment(world);
+    return;
+  }
+  world.timeS += dtSeconds;
+  for (const ai of world.ais) stepAi(world, ai, dtSeconds);
+  if (world.defence) stepDefence(world, world.defence, dtSeconds);
+  if (world.campaign) stepCampaign(world, world.campaign, dtSeconds);
+  if (world.battle) stepBattle(world, world.battle, dtSeconds);
+  else stepTowns(world, dtSeconds);
   stepRearming(world, dtSeconds);
   stepGarrisoning(world);
   // Once a second is enough to turn back a guard that has run too far.
-  if (world.stepCount % 60 === 0) {
+  if (world.stepCount % 60 === 0 && !world.battle) {
     leashHomeGuards(world);
     stepStand(world.stand, world.timeS);
     stepPoints(world, 1);

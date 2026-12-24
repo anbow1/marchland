@@ -5,6 +5,25 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-24 · Jaśniejszy obraz, łąka, i tryb „Szybka bitwa”
+
+**Obraz (wszystkie trzy ustawienia)**
+
+- **Jaśniej i czyściej:** ekspozycja 13,65 EV, mocniejsze światło nieba, rzadsza mgiełka, nasycenie 1,2 i kontrast 1,08. Mediana
+  jasności (0–255): pole na Wysokiej 59 → 82, miasto 60 → 82; Niska 58 → 80 i 61 → 84; Bardzo niska 55 → 80 i 57 → 82.
+- **Drogi bez schodków** (`groundWorks.ts`): rozmyta warstwa dróg i strzępiony brzeg zamiast kwadratów siatki 2 m.
+- **Krzaki zamiast zielonych głazów** (`landView.ts` → `forestView.ts`), samotne drzewa na polach, **kępy traw i kwiaty** (`meadowView.ts`).
+- **Koszt** (miasto z niska, przed → po): Wysoka 333 → 349 wywołań, 1,96 → 1,95 mln trójkątów; Bardzo niska 111 → 108 i 0,31 → 0,30 mln.
+  Czasu klatki na prawdziwym iPadzie i karcie graficznej tu nie zmierzę.
+
+**Szybka bitwa** (`src/sim/battle.ts`, MANUAL §1.3)
+
+- Dwie armie za to samo złoto, trzy wielkości, trzy epoki, cztery mapy; ustawianie na zatrzymanym zegarze, potem „Do boju!”.
+- Komputer: działa grają pierwsze, piechota idzie równą linią, jazda objeżdża skrzydło i bije strzelców.
+- **Równowaga** (mała bitwa, każdy styl z każdym po obu stronach, wygrane z 6): epoka 1 mieszana 4, piechota 3, strzelcy 3, jazda 2;
+  epoka 3 mieszana 5, jazda 4, strzelcy 2, piechota 1. Przy cenie strzelców ×1,4 wygrywali 6 z 6, stąd ×1,7. To jedno ziarno na
+  parę, więc tylko z grubsza. Mediana długości 2,5–5 min.
+
 ## 2026-12-22 · Rozwiązania budynków przeniesione z Medieval village
 
 - **Okna z boku i z tyłu domów** (`houseWindows.ts`): modele miały je tylko od frontu, więc ulica widziana od tyłu była rzędem
