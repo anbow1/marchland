@@ -217,8 +217,11 @@ export const WALLS = {
   stonePerCell: 3,
   /** Blows a cell takes before it falls. */
   hp: 260,
-  /** Share of a soldier's blow (and of an engine's stone) that a wall takes. */
-  meleeFactor: 0.6,
+  /** Share of an engine's stone or ball that a wall takes. */
+  shotFactor: 0.6,
+  /** Share of a soldier's blow that a wall takes: swords and pike butts do little to stone, so a wall wants ladders,
+   * a ram (SIEGE) or guns; four men still hack through a stretch in a minute or so. */
+  meleeFactor: 0.2,
   /** A stone damages wall cells this far from where it lands, besides any it hits. */
   siegeRadiusM: 2.5,
   /** Only a shot this heavy (a gun's ball, a mortar's stone) breaks wall where it lands. */
@@ -237,6 +240,61 @@ export const GATE = {
   /** The leaves swing open while one of the side's own men is this close. */
   openRadiusM: 12,
 } as const;
+
+/**
+ * A siege on foot (sim/siege.ts): ladders and a ram that a regiment of foot makes on the spot and carries to an enemy
+ * wall, and men posted along their own side's wall.
+ */
+export const SIEGE = {
+  /** Wood taken from the town's stock, the seconds the regiment stands making it, and its pace with it, as a share. */
+  gear: {
+    ladders: { cost: { wood: 15 }, makeS: 12, paceFactor: 0.85 },
+    ram: { cost: { wood: 40 }, makeS: 25, paceFactor: 0.6 },
+  },
+  /** With ladders they run the last stretch to the wall (m). */
+  rushM: 45,
+  /** Ladders go up on this many 2 m stretches side by side, as wide as a gate, so a column gets over; it takes this long. */
+  ladderCells: 5,
+  raiseS: 5,
+  /** Pace over a laddered stretch, as a share of the walk (the 2 m take about 4 s), and how fast a man climbs (m/s). */
+  climbFactor: 0.3,
+  liftMs: 1.3,
+  /** Height of the wall's top, and of the planks behind the merlons where men posted on the wall stand (m). */
+  topM: 2.5,
+  walkM: 1.75,
+  /** A ladder stands this many seconds of one man's pushing (every foe within reach of its foot or top who is not fighting pushes). */
+  ladderHoldS: 30,
+  ladderPushM: 2.6,
+  /** Ladders nobody of their side is near (m) for this long (s) are taken down. */
+  ladderIdleM: 45,
+  ladderIdleS: 60,
+  /** A man on a ladder that is thrown down is hurt this much. */
+  fallDamage: 20,
+  /** The ram: a blow every so often (s), what it takes off each of three stretches of wall or off a gate, and off a building
+   * or the keep; it needs this many men; its roof turns this share of the shots that would have hit. */
+  ramEveryS: 2.5,
+  ramWall: 26,
+  ramGate: 45,
+  ramBuilding: 30,
+  ramMinMen: 5,
+  ramCover: 0.4,
+  /** Regiments that storm the same wall keep this far apart along it (m). */
+  stormGapM: 12,
+  /** The regiment halts this far from the wall's line: with the ram, with ladders, to hack at it by hand (m). */
+  standM: { ram: 3.6, ladders: 2.6, hands: 1.7 },
+  /** Men on the wall: reach added to their shooting (m), and the share of the shots that still hit them behind the merlons. */
+  rangeBonusM: 10,
+  coverHitFactor: 0.4,
+  /** The computer: how near the wall (m) an army stops to make ladders and a ram, and how far to the side it looks for a gate for the ram. */
+  campM: 70,
+  gateSearchM: 45,
+  /** The ram sets out first; the ladders, the shooters and the rest follow when it is this near the wall (m). */
+  ramAheadM: 42,
+  /** Its other foot waits this far from the wall while the ladders go up (m). */
+  followM: 18,
+} as const;
+
+export type SiegeGear = keyof typeof SIEGE.gear;
 
 /** A watchtower's garrison: archers or crossbowmen of one kind, shooting from the top. */
 export const TOWER = {
@@ -1179,6 +1237,10 @@ export const AI = {
   regimentsPerGun: 2,
   wallForwardM: 104,
   wallHalfM: 34,
+  /** Regiments of an army that make ladders and the ram before a closed wall and go in together; the others follow. */
+  stormers: 4,
+  /** Its shooters go up on its wall when an enemy is this near it (m), and come down when none is within half as far again. */
+  manWallAtM: 130,
   shieldsUnderFireS: 4,
   /** How often the computer looks for a place in the middle to take. */
   pointsLookS: 20,

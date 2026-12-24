@@ -206,7 +206,7 @@ falkonety, kolubryny; w epoce 3 piechota liniowa, strzelcy, huzarzy, działa kon
 | **Kapitan** | *zrobione:* w każdym oddziale (bez machin) kapitan stoi za szeregami; jego śmierć to −12 morale; bez niego atak −1, górne morale −10, morale wraca o połowę wolniej; nowy przychodzi z uzupełnieniem. (Kapitan całej armii — później.) |
 | **Uzupełnienia** | *zrobione:* oddział do 40 m od koszar (milicja: od zamku), 5 s poza walką; płaci złoto i broń za każdego brakującego, ludzie odchodzą z pracy, idą do koszar i po krótkim szkoleniu dołączają od tyłu; komputer też uzupełnia |
 | **Żołd** | *zrobione:* 0,2 zł na człowieka na minutę, z zamku co sekundę; zaległość ponad minutę żołdu = wojsko nieopłacone (−15 górnego morale) aż do spłaty. Fale trybu Obrona bez żołdu |
-| **Oblężenie** | *zrobione inaczej:* kamienny mur rysowany jak droga i brama (w luce muru albo osobno); mur i bramę rozbija piechota (wolno) i działa (szybko, wyłom); wieże obsadzają strzelcy, także z bronią palną |
+| **Oblężenie** | *zrobione inaczej:* kamienny mur rysowany jak droga i brama (w luce muru albo osobno); mur i bramę rozbijają działa i taran (szybko, wyłom) oraz piechota gołymi rękami (bardzo wolno); piechota robi na miejscu drabiny i taran za drewno i przechodzi mur górą; strzelcy i piechota stają na własnym murze (dalszy zasięg, osłona, zrzucanie drabin); komputer szturmuje i broni się tak samo; wieże obsadzają strzelcy, także z bronią palną |
 
 Aktywna pauza (spacja): gra stoi, rozkazy można wydawać i układać w kolejkę
 (Shift). To jest główny sposób grania bitew na telefonie.

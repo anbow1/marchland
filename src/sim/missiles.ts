@@ -1,10 +1,10 @@
 import { damageWall, wallCellAt } from './nav.ts';
 import { keepRules } from './economy.ts';
 import { woodStands } from './trees.ts';
-import { ELEVATION, FORMATION, GUNS, MISSILE, MORALE, TOWER, TOWN, type UnitDef, UNITS, VETERANS, WALLS } from '../config.ts';
+import { ELEVATION, FORMATION, GUNS, MISSILE, MORALE, SIEGE, TOWER, TOWN, type UnitDef, UNITS, VETERANS, WALLS } from '../config.ts';
 import { damageBuilding, wound } from './combat.ts';
 import { buildingStands, buildingX, buildingZ } from './movement.ts';
-import { angleDelta, filesOf, isArcher, isEngaged, type Regiment, slotRank, type Soldier, veteranRank } from './regiment.ts';
+import { angleDelta, filesOf, isArcher, isEngaged, isOnWall, type Regiment, slotRank, type Soldier, veteranRank } from './regiment.ts';
 import { heightAtM, isForest, townX, townZ } from './terrain.ts';
 import type { Side } from './types.ts';
 import { findRegiment, type World } from './world.ts';
@@ -164,7 +164,7 @@ function breakWalls(world: World, a: Arrow, x: number, z: number): void {
       if (dx * dx + dz * dz > r * r) continue;
       const cell = wallCellAt(world.nav, x + dx, z + dz);
       if (cell < 0 || world.nav.wallSide[cell] === a.side) continue;
-      if (damageWall(world.nav, cell, a.siegeDamage * WALLS.meleeFactor)) world.events.push('wallBroken', x + dx, z + dz, a.side);
+      if (damageWall(world.nav, cell, a.siegeDamage * WALLS.shotFactor)) world.events.push('wallBroken', x + dx, z + dz, a.side);
     }
   }
 }
@@ -188,7 +188,8 @@ function rollThrough(world: World, a: Arrow, x: number, z: number): void {
     if (along < -r.radiusM - 1 || along > a.rollM + r.radiusM + 1 || Math.abs(cx * dz - cz * dx) > r.radiusM + 1) continue;
     let hurt = false;
     for (const s of r.soldiers) {
-      if (!s.alive) continue;
+      // The ball runs along the ground: a man up on the wall is over it.
+      if (!s.alive || (s.liftM ?? 0) > 1) continue;
       const px = s.x - x;
       const pz = s.z - z;
       const t = px * dx + pz * dz;
@@ -254,7 +255,9 @@ function land(world: World, a: Arrow): void {
   // Seasoned shooters hit more often.
   const shooter = findRegiment(world, a.shooterId);
   const skill = shooter ? 1 + VETERANS.missileHitPerRank * veteranRank(shooter) : 1;
-  const chance = MISSILE.hitChance * loose * skill * (isForest(x, z) && woodStands(world.stand, x, z) ? MISSILE.forestHitFactor : 1) * (1 - block);
+  // Behind the merlons, or under the ram's roof.
+  const cover = isOnWall(r) && (victim.liftM ?? 0) > 1 ? SIEGE.coverHitFactor : r.gear === 'ram' && r.order === 'storm' ? 1 - SIEGE.ramCover : 1;
+  const chance = MISSILE.hitChance * loose * skill * cover * (isForest(x, z) && woodStands(world.stand, x, z) ? MISSILE.forestHitFactor : 1) * (1 - block);
   if (world.rng.next() >= chance) return;
   r.sinceShotS = 0;
   r.morale -= MORALE.arrowHitShock;
@@ -265,7 +268,7 @@ function land(world: World, a: Arrow): void {
 /** How far a regiment's shooters reach at a point: further down onto lower ground (ELEVATION). */
 export function reachM(r: Regiment, x: number, z: number): number {
   const rise = heightAtM(r.centreX, r.centreZ) - heightAtM(x, z);
-  return r.def.missileRangeM * (1 + ELEVATION.rangeBonus * Math.min(1, Math.max(0, rise / ELEVATION.fullRiseM)));
+  return (r.def.missileRangeM + (isOnWall(r) ? SIEGE.rangeBonusM : 0)) * (1 + ELEVATION.rangeBonus * Math.min(1, Math.max(0, rise / ELEVATION.fullRiseM)));
 }
 
 /** Nearest enemy regiment whose centre is within range of this one; -1 if none. */
@@ -328,8 +331,8 @@ function shootAtRegiment(world: World, r: Regiment, target: Regiment): void {
     const spread = MISSILE.spreadAtRangeM * (r.def.missileSpreadFactor ?? 1) * (1 / 3 + (2 / 3) * Math.min(1, distanceM / r.def.missileRangeM));
     const tx = victim.x + victim.vx * flightS + world.rng.gauss() * spread;
     const tz = victim.z + victim.vz * flightS + world.rng.gauss() * spread;
-    const y0 = heightAtM(s.x, s.z) + MISSILE.chestHeightM;
-    const ty = heightAtM(tx, tz) + MISSILE.chestHeightM;
+    const y0 = heightAtM(s.x, s.z) + MISSILE.chestHeightM + (s.liftM ?? 0);
+    const ty = heightAtM(tx, tz) + MISSILE.chestHeightM + (victim.liftM ?? 0);
     if (launch(world, r.side, shot, s.x, y0, s.z, tx, ty, tz, r.side, AT_SOLDIERS)) {
       s.sinceAttackS = 0;
       s.headingRad = Math.atan2(tx - s.x, tz - s.z);
@@ -404,7 +407,9 @@ function stepArchers(world: World, r: Regiment, dtSeconds: number): void {
   if ((r.volleyWaitS ?? 0) > 0) r.volleyWaitS = (r.volleyWaitS as number) - dtSeconds;
   if (r.fireSearchS <= 0) {
     r.fireSearchS = 0.5;
-    const ordered = r.order === 'attackRegiment' ? findRegiment(world, r.targetRegimentId) : null;
+    // On the wall they shoot at the mark they were given while it is in reach, without coming down after it.
+    const marked = r.order === 'attackRegiment' || (r.order === 'man' && r.targetRegimentId >= 0) ? findRegiment(world, r.targetRegimentId) : null;
+    const ordered = marked && r.order === 'man' && hypot2(marked.centreX - r.centreX, marked.centreZ - r.centreZ) > reachM(r, marked.centreX, marked.centreZ) ? null : marked;
     // At will they choose their own mark; held, they shoot only at what they are sent against.
     r.fireTargetId = ordered && ordered.aliveMen > 0 ? ordered.id : r.order === 'attackBuilding' || !r.fireAtWill ? -1 : nearestInRange(world, r);
   }

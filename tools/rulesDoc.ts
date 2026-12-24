@@ -1,6 +1,6 @@
 // blueprint/RULES.md: every rule of the game in one place (Polish), the numbers read from src/config.ts so the
 // document cannot drift from the game. Written by tools/docs.ts (npm run docs).
-import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, BATTLE, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GENERAL, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
+import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, BATTLE, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GENERAL, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, SIEGE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
 import { type ResourceId, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 import { GOOD_PL, UNIT_PL } from './docs.ts';
 
@@ -200,13 +200,23 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na ${AI.pikeWallAtM}
 ## 12. Mury, bramy, wieże, oblężenie
 
 - **Mur:** ${WALLS.stonePerCell} kamienia na każde 2 m; komórka muru wytrzymuje ${WALLS.hp} (w twierdzy misji 5 ×${CAMPAIGN.fortress.wallHpFactor}). Zatrzymuje
-  wszystkich; wróg bije w niego wręcz (${pct(WALLS.meleeFactor)} obrażeń ciosu) albo z machin. Pocisk o sile oblężniczej co najmniej
+  wszystkich; wróg bije w niego wręcz (${pct(WALLS.meleeFactor)} obrażeń ciosu) albo z machin (${pct(WALLS.shotFactor)}). Pocisk o sile oblężniczej co najmniej
   ${WALLS.breakingShotMin} rozbija mur w promieniu ${WALLS.siegeRadiusM} m od upadku. Rozbita komórka to gruz, przez który się przechodzi (wyłom).
   Taki ciężki pocisk (kula działa, kamień moździerza) zadaje zamkowi ${GUNS.keepFactor} × swoje obrażenia oblężnicze; komputer w szturmie
   kieruje działa na zamek, a do oddziałów strzela tylko z bliska (${AI.gunGuardM} m).
 - **Brama:** ${GATE.cells * 2} m, ${GATE.cost.wood} drewna i ${GATE.cost.stone} kamienia, wytrzymałość ${GATE.hp}; własna strona przechodzi (skrzydła otwierają się,
   gdy ktoś swój jest do ${GATE.openRadiusM} m), dla wroga to mur. Stawia się ją w luce własnego muru albo jako osobną budowlę
   w polu (wtedy dochodzi ${GATE.cells * WALLS.stonePerCell} kamienia za jej odcinek muru); R obraca ją o 90°.
+- **Drabiny:** oddział piechoty robi je ${SIEGE.gear.ladders.makeS} s za ${SIEGE.gear.ladders.cost.wood} drewna i idzie z nimi ×${SIEGE.gear.ladders.paceFactor} tempa (ostatnie ${SIEGE.rushM} m biegiem). Stawia je ${SIEGE.raiseS} s na
+  ${SIEGE.ladderCells * 2} m muru, nie na bramie. Przejdzie po nich każda piechota tej strony (×${SIEGE.climbFactor} tempa), jazda i machiny nie. Jedna drabina
+  wytrzymuje ${SIEGE.ladderHoldS} s pchania przez jednego człowieka; pcha każdy wróg do ${SIEGE.ladderPushM} m, który z nikim nie walczy. Kto spada, traci do ${SIEGE.fallDamage}
+  zdrowia. Kilka oddziałów wysłanych w jedno miejsce staje pod murem obok siebie, co ${SIEGE.stormGapM} m; te bez drabin wchodzą po cudzych. Bez swoich w promieniu ${SIEGE.ladderIdleM} m drabiny znikają po ${SIEGE.ladderIdleS} s.
+- **Taran:** ${SIEGE.gear.ram.makeS} s i ${SIEGE.gear.ram.cost.wood} drewna, ×${SIEGE.gear.ram.paceFactor} tempa, co najmniej ${SIEGE.ramMinMen} ludzi. Uderza co ${SIEGE.ramEveryS} s: bramie zabiera ${SIEGE.ramGate}, trzem odcinkom
+  muru po ${SIEGE.ramWall}, budynkowi ${SIEGE.ramBuilding}. Daszek zatrzymuje ${pct(SIEGE.ramCover)} trafień.
+- **Obsada muru:** piechota i strzelcy, dwóch na 2 m muru (nie na bramie). Strzelcy sięgają ${SIEGE.rangeBonusM} m dalej, trafia ich ${pct(SIEGE.coverHitFactor)} strzał, które
+  trafiłyby na ziemi, a z dołu od zewnątrz nikt ich nie dosięgnie.
+- **Komputer pod zamkniętym murem** staje ${SIEGE.campM} m przed nim, robi taran i drabiny (do ${AI.stormers} oddziałów piechoty) i dopiero z gotowymi rusza:
+  taran pierwszy, reszta, gdy taran ma ${SIEGE.ramAheadM} m do muru. Na własny mur wprowadza do dwóch oddziałów strzelców, gdy wróg jest do ${AI.manWallAtM} m.
 - **Wieża:** do ${TOWER.maxGarrison} strzelców jednego rodzaju (każdy oddział strzelający, nie działa), +${TOWER.garrisonPerLevel} na każdy poziom
   wieży powyżej pierwszego; strzelają z góry ${TOWER.rangeBonusM} m dalej (+${TOWER.rangePerLevelM} m na poziom). Nowi strzelcy innego rodzaju zmieniają
   załogę, która wychodzi przed drzwi. Gdy wieża padnie, załoga ginie razem z nią.

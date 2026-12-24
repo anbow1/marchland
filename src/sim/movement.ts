@@ -1,8 +1,8 @@
 import { cellX, cellZ, findRoute, NAV_CELLS_PER_SIDE, freeCellBeside, nearBuilt, blockedBetween, wallCellAt, wallStops } from './nav.ts';
 import { reachM } from './missiles.ts';
 import { woodStands } from './trees.ts';
-import { ARMY, COMBAT, FATIGUE, FORMATION, MAP, TOWN } from '../config.ts';
-import { angleDelta, filesOf, frontageM, isArcher, isEngaged, type Regiment, slotX, slotZ, type Soldier, updateCentre } from './regiment.ts';
+import { ARMY, COMBAT, FATIGUE, FORMATION, MAP, SIEGE, TOWN } from '../config.ts';
+import { angleDelta, canStrike, climbs, filesOf, frontageM, isArcher, isEngaged, isOnWall, postOf, type Regiment, slotX, slotZ, type Soldier, updateCentre } from './regiment.ts';
 import { clampToMap, isForest, isWater, lakeRadiusAt, lakeX, lakeZ, offCliff, offRiver, RIVER_CROSSINGS, SIDES, townX, townZ } from './terrain.ts';
 import type { Side } from './types.ts';
 import { findRegiment, type World } from './world.ts';
@@ -63,6 +63,8 @@ export class SpatialGrid {
             // Each pair once.
             if (j <= i) continue;
             const b = this.items[j] as Soldier;
+            // One up on the wall, the other below: neither shoves the other.
+            if (Math.abs((a.liftM ?? 0) - (b.liftM ?? 0)) > 1) continue;
             const minD = a.regiment.def.bodyRadiusM + b.regiment.def.bodyRadiusM;
             const dx = b.x - a.x;
             const dz = b.z - a.z;
@@ -88,9 +90,17 @@ export class SpatialGrid {
 }
 
 function terrainSpeedFactor(world: World, r: Regiment, x: number, z: number): number {
+  if (onLadder(world, r, x, z)) return SIEGE.climbFactor;
   // The wood slows men only where it still stands: a felled stretch is open ground.
   if (!isForest(x, z) || !woodStands(world.stand, x, z)) return 1;
   return r.def.cavalry ? ARMY.forestHorseSpeedFactor : ARMY.forestFootSpeedFactor;
+}
+
+/** On a stretch of enemy wall that ladders of its side stand against. */
+function onLadder(world: World, r: Regiment, x: number, z: number): boolean {
+  if (!world.ladders || world.ladders.length === 0 || !climbs(r)) return false;
+  const cell = wallCellAt(world.nav, x, z);
+  return cell >= 0 && world.nav.wallLadder[cell] === r.side + 1;
 }
 
 export function runSpeedMs(r: Regiment): number {
@@ -174,7 +184,8 @@ const LIMBER_SLACK_M = 2;
  * there for men who could not follow, for the rest of the game.
  */
 function regroup(world: World, r: Regiment, dtSeconds: number): void {
-  const strayed = r.lagM > ARMY.regroupLagM || (r.lagM > ARMY.regroupWalledLagM && blockedBetween(world.nav, r.side, r.centreX, r.centreZ, r.anchorX, r.anchorZ));
+  if (isOnWall(r)) return;
+  const strayed = r.lagM > ARMY.regroupLagM || (r.lagM > ARMY.regroupWalledLagM && blockedBetween(world.nav, r.side, r.centreX, r.centreZ, r.anchorX, r.anchorZ, climbs(r)));
   r.strayS = strayed && !isEngaged(r) ? (r.strayS ?? 0) + dtSeconds : 0;
   if (r.strayS < ARMY.regroupAfterS) return;
   r.strayS = 0;
@@ -252,6 +263,16 @@ function stepAnchor(world: World, r: Regiment, dtSeconds: number): void {
       faceGoal = true;
       stopDistanceM = reachM(r, goalX, goalZ) * 0.8;
     }
+  } else if (r.order === 'storm') {
+    // To its place before the wall (destX, destZ); the work there is siege.ts's.
+    if (!wallStandsAt(world, r)) {
+      holdHere(r);
+      goalX = r.destX;
+      goalZ = r.destZ;
+      goalFacing = r.destFacingRad;
+    } else if (r.gear === 'ladders' && hypot2(goalX - r.anchorX, goalZ - r.anchorZ) < SIEGE.rushM) {
+      run = true;
+    }
   } else if (r.order === 'hold' && isEngaged(r)) {
     // Fighting without orders: turn to face whoever attacked first.
     const threat = findRegiment(world, r.threatRegimentId);
@@ -322,6 +343,8 @@ function stepAnchor(world: World, r: Regiment, dtSeconds: number): void {
     let speed = (run ? runSpeedMs(r) : r.def.walkSpeedMs) * terrainSpeedFactor(world, r, r.anchorX, r.anchorZ);
     // Behind a shield wall the ranks shuffle forward.
     if (r.stance === 'shields') speed *= FORMATION.shieldSpeedFactor;
+    // Ladders on the shoulders, or a ram to push.
+    if (r.gear) speed *= SIEGE.gear[r.gear].paceFactor;
     // (Not a gun: its crew walks round it, a few metres off their places, and hauling it at a third of its pace left the
     // computer's guns half way when the assault was over.)
     if (r.lagM > ARMY.cohesionLagM && !r.def.engine) speed *= ARMY.cohesionSlowFactor;
@@ -371,8 +394,8 @@ function columnLengthM(r: Regiment): number {
 }
 
 /** True when a band `halfW` either side of the straight way crosses water, rock or a wall that stops the side. */
-function wideBlocked(nav: World['nav'], side: number, x0: number, z0: number, x1: number, z1: number, halfW: number): boolean {
-  if (blockedBetween(nav, side, x0, z0, x1, z1)) return true;
+function wideBlocked(nav: World['nav'], side: number, x0: number, z0: number, x1: number, z1: number, halfW: number, foot: boolean): boolean {
+  if (blockedBetween(nav, side, x0, z0, x1, z1, foot)) return true;
   const d = hypot2(x1 - x0, z1 - z0);
   if (halfW < 0.5 || d < 1e-6) return false;
   const px = -(z1 - z0) / d;
@@ -380,7 +403,7 @@ function wideBlocked(nav: World['nav'], side: number, x0: number, z0: number, x1
   for (const k of halfW > 4 ? [1, -1, 0.5, -0.5] : [1, -1]) {
     const ox = px * halfW * k;
     const oz = pz * halfW * k;
-    if (blockedBetween(nav, side, x0 + ox, z0 + oz, x1 + ox, z1 + oz)) return true;
+    if (blockedBetween(nav, side, x0 + ox, z0 + oz, x1 + ox, z1 + oz, foot)) return true;
   }
   return false;
 }
@@ -411,11 +434,12 @@ function passages(world: World): readonly Passage[] {
   passageList.length = 0;
   const crossingR = Math.hypot(MAP.crossingHalfM, MAP.riverHalfWidthM) + 3;
   for (const [x, z] of RIVER_CROSSINGS) passageList.push({ x, z, radiusM: crossingR });
-  // Gates: their cells gathered into gateways, each with its middle and reach.
+  // Gates, and walls with ladders against them: their cells gathered into gateways, each with its middle and reach.
   const seen = new Set<number>();
+  const way = (i: number): boolean => nav.wallGate[i] === 1 || nav.wallLadder[i] !== 0;
   const n = NAV_CELLS_PER_SIDE;
   for (let i = 0; i < nav.wallGate.length; i++) {
-    if (nav.wallGate[i] !== 1 || seen.has(i)) continue;
+    if (!way(i) || seen.has(i)) continue;
     const cells = [i];
     seen.add(i);
     for (let k = 0; k < cells.length; k++) {
@@ -428,7 +452,7 @@ function passages(world: World): readonly Passage[] {
           const z = cz + dz;
           if (x < 0 || z < 0 || x >= n || z >= n) continue;
           const j = z * n + x;
-          if (nav.wallGate[j] === 1 && !seen.has(j)) {
+          if (way(j) && !seen.has(j)) {
             seen.add(j);
             cells.push(j);
           }
@@ -508,10 +532,11 @@ function followRoute(world: World, r: Regiment, goalX: number, goalZ: number, dt
   r.routeCheckS -= dtSeconds;
   const moved = hypot2(goalX - r.routeGoalX, goalZ - r.routeGoalZ) > ARMY.routeGoalSlackM;
   const changed = r.routeVersion !== nav.version;
+  const foot = climbs(r);
   // How wide a way it needs: a column's, or while it is deployed its whole front (a line does not fit through a gate).
   const halfW = isEngaged(r) ? 0 : marchHalfWidthM(r, r.marchFiles > 0);
   if (r.routeCheckS <= 0 || moved || changed) {
-    if (!wideBlocked(nav, r.side, r.anchorX, r.anchorZ, goalX, goalZ, halfW)) {
+    if (!wideBlocked(nav, r.side, r.anchorX, r.anchorZ, goalX, goalZ, halfW, foot)) {
       r.route.length = 0;
       r.routeCheckS = ARMY.routeCheckS;
       r.routeGoalX = goalX;
@@ -520,7 +545,7 @@ function followRoute(world: World, r: Regiment, goalX: number, goalZ: number, dt
     } else if (r.route.length === 0 || moved || changed) {
       // The search shares the step's budget with the townspeople: without any left, try again next step.
       if (nav.budget <= 0) return null;
-      const n = findRoute(nav, r.side, r.anchorX, r.anchorZ, goalX, goalZ, routeScratch);
+      const n = findRoute(nav, r.side, r.anchorX, r.anchorZ, goalX, goalZ, routeScratch, foot);
       r.route.length = 0;
       // Every way point but the last (the goal itself, reached by the ordinary approach).
       for (let k = 0; k < n - 1; k++) r.route.push(routeScratch[k * 2] as number, routeScratch[k * 2 + 1] as number);
@@ -548,7 +573,7 @@ function followRoute(world: World, r: Regiment, goalX: number, goalZ: number, dt
     const nx = r.routeAt + 1 < points ? (r.route[(r.routeAt + 1) * 2] as number) : goalX;
     const nz = r.routeAt + 1 < points ? (r.route[(r.routeAt + 1) * 2 + 1] as number) : goalZ;
     const colW = marchHalfWidthM(r, true);
-    if (!wideBlocked(nav, r.side, r.anchorX, r.anchorZ, nx, nz, colW) && !wideBlocked(nav, r.side, x, z, nx, nz, colW) && hypot2(x - r.anchorX, z - r.anchorZ) < 6) {
+    if (!wideBlocked(nav, r.side, r.anchorX, r.anchorZ, nx, nz, colW, foot) && !wideBlocked(nav, r.side, x, z, nx, nz, colW, foot) && hypot2(x - r.anchorX, z - r.anchorZ) < 6) {
       r.routeAt++;
       continue;
     }
@@ -576,7 +601,7 @@ function findTarget(world: World, s: Soldier, radiusM: number, placeX: number, p
   const own = s.regiment;
   // Keep the man he is already fighting while he stays close: no flickering between two enemies.
   const current = s.target;
-  if (current && current.alive && (current.x - s.x) ** 2 + (current.z - s.z) ** 2 < (radiusM * 1.2) ** 2) return current;
+  if (current && current.alive && canStrike(s, current) && (current.x - s.x) ** 2 + (current.z - s.z) ** 2 < (radiusM * 1.2) ** 2) return current;
   let best: Soldier | null = null;
   let bestD2 = radiusM * radiusM;
   for (const other of world.regiments) {
@@ -587,7 +612,7 @@ function findTarget(world: World, s: Soldier, radiusM: number, placeX: number, p
       if (!e.alive) continue;
       const d2 = (e.x - s.x) ** 2 + (e.z - s.z) ** 2;
       if (d2 >= bestD2) continue;
-      if ((e.x - placeX) ** 2 + (e.z - placeZ) ** 2 > ARMY.leashM * ARMY.leashM) continue;
+      if ((e.x - placeX) ** 2 + (e.z - placeZ) ** 2 > ARMY.leashM * ARMY.leashM || !canStrike(s, e)) continue;
       best = e;
       bestD2 = d2;
     }
@@ -677,8 +702,10 @@ function stepSoldier(world: World, s: Soldier, dtSeconds: number): number {
     stopM = TOWN.refugeRadiusM;
     maxSpeed = def.runSpeedMs * 1.1;
   } else {
-    const placeX = slotX(r, s.slot);
-    const placeZ = slotZ(r, s.slot);
+    // On the wall he keeps his post and strikes at what comes to it.
+    const post = postOf(r, s.slot);
+    const placeX = post < 0 ? slotX(r, s.slot) : (r.posts?.at[post * 2] as number);
+    const placeZ = post < 0 ? slotZ(r, s.slot) : (r.posts?.at[post * 2 + 1] as number);
     lagM = hypot2(placeX - s.x, placeZ - s.z);
     s.searchS -= dtSeconds;
     // An engine's crew serves the engine: it never goes looking for a fight.
@@ -687,13 +714,13 @@ function stepSoldier(world: World, s: Soldier, dtSeconds: number): number {
       // Archers with something to shoot at only defend themselves at arm's length.
       const shooting = isArcher(r) && r.fireTargetId >= 0 && !isEngaged(r);
       // Men told to march somewhere fight only whoever is in their way.
-      const selfDefence = shooting || r.order === 'move';
+      const selfDefence = shooting || r.order === 'move' || r.order === 'storm' || post >= 0;
       const radius = selfDefence ? ARMY.selfDefenceRadiusM : r.order === 'attackRegiment' || isEngaged(r) ? ARMY.engageRadiusAttackingM : ARMY.engageRadiusM;
       s.target = findTarget(world, s, radius, placeX, placeZ);
     }
     if (s.target && !s.target.alive) s.target = null;
     const catchUp = Math.max(r.speedMs, def.walkSpeedMs) * ARMY.catchUpFactor;
-    if (s.target) {
+    if (s.target && post < 0) {
       goalX = s.target.x;
       goalZ = s.target.z;
       stopM = (def.reachM + s.target.regiment.def.bodyRadiusM) * 0.85;
@@ -704,6 +731,11 @@ function stepSoldier(world: World, s: Soldier, dtSeconds: number): number {
       goalZ = buildingZ(world, r.targetSide, r.targetPlot);
       stopM = buildingRadiusM(r.targetPlot) + def.reachM * 0.5;
       maxSpeed = def.walkSpeedMs * 1.5;
+    } else if (r.order === 'storm' && !r.gear && r.speedMs < 0.1 && wallStandsAt(world, r)) {
+      // Nothing to climb or ram with: they hack at the stones.
+      goalX = r.bombardX;
+      goalZ = r.bombardZ;
+      maxSpeed = def.walkSpeedMs;
     } else {
       goalX = placeX;
       goalZ = placeZ;
@@ -751,12 +783,19 @@ function stepSoldier(world: World, s: Soldier, dtSeconds: number): number {
   s.wallCell = -1;
   const wall = wallCellAt(world.nav, s.x, s.z);
   // His own side's gates let him through.
-  if (wall >= 0 && wallStops(world.nav, wall, r.side)) {
+  if (wall >= 0 && !isOnWall(r) && wallStops(world.nav, wall, r.side, climbs(r))) {
     s.x -= s.vx * dtSeconds;
     s.z -= s.vz * dtSeconds;
     s.vx = 0;
     s.vz = 0;
     if (world.nav.wallSide[wall] !== r.side) s.wallCell = wall;
+  }
+  // Up a ladder, up to his post, and down again on the other side.
+  const lift = liftWanted(world, s, wall);
+  if (lift > 0 || (s.liftM ?? 0) > 0) {
+    const was = s.liftM ?? 0;
+    const step = SIEGE.liftMs * dtSeconds;
+    s.liftM = was + Math.min(step, Math.max(-step * 2, lift - was));
   }
   const speedNow = hypot2(s.vx, s.vz);
   s.strideM += speedNow * dtSeconds;
@@ -768,6 +807,17 @@ function stepSoldier(world: World, s: Soldier, dtSeconds: number): number {
   const maxTurn = 6 * dtSeconds;
   s.headingRad += Math.min(maxTurn, Math.max(-maxTurn, turn));
   return lagM;
+}
+
+/** How high a man means to stand: on his stretch of wall while it stands, on the top of a wall he climbs over, or on the ground. */
+function liftWanted(world: World, s: Soldier, wall: number): number {
+  const r = s.regiment;
+  const post = postOf(r, s.slot);
+  if (post >= 0 && r.posts) {
+    const near = hypot2((r.posts.at[post * 2] as number) - s.x, (r.posts.at[post * 2 + 1] as number) - s.z) < 1;
+    return near && (world.nav.wallHp[r.posts.cells[post >> 1] as number] as number) > 0 ? SIEGE.walkM : 0;
+  }
+  return wall >= 0 && world.nav.wallLadder[wall] === r.side + 1 && climbs(r) ? SIEGE.topM : 0;
 }
 
 export function stepSoldiers(world: World, dtSeconds: number): void {
@@ -795,7 +845,7 @@ export function stepSoldiers(world: World, dtSeconds: number): void {
       avoidWater(s);
       // Pushed into a wall by the press of his comrades: out to the nearest open cell.
       const wall = wallCellAt(world.nav, s.x, s.z);
-      if (wall >= 0 && wallStops(world.nav, wall, r.side)) {
+      if (wall >= 0 && !isOnWall(r) && wallStops(world.nav, wall, r.side, climbs(r))) {
         const free = freeCellBeside(world.nav, wall, r.centreX, r.centreZ);
         if (free >= 0) {
           s.x = cellX(free);

@@ -375,6 +375,31 @@ interface Strings {
   pointLost: string;
   nobodys: string;
   taking: string;
+  /** A siege on foot: what a regiment carries, men on the wall. */
+  siege: {
+    label: string;
+    ladders: string;
+    laddersTip: string;
+    ram: string;
+    ramTip: string;
+    drop: string;
+    dropTip: string;
+    making: string;
+    withLadders: string;
+    withRam: string;
+    raising: string;
+    ramming: string;
+    onWall: string;
+    ready: string;
+    laddersUp: string;
+    enemyLadders: string;
+    laddersDown: string;
+    goingUp: string;
+    noPost: string;
+    ownWall: string;
+    enemyWall: string;
+    gate: string;
+  };
   hover: { stone: string; ore: string; forest: string; lake: string; mountain: string; crag: string; enemy: string; yours: string };
 }
 
@@ -911,6 +936,30 @@ const pl: Strings = {
   pointLost: 'Wróg zajął:',
   nobodys: 'niczyja',
   taking: 'zajmuje',
+  siege: {
+    label: 'Na mury',
+    ladders: 'Drabiny',
+    laddersTip: 'Oddział staje i robi drabiny. Potem prawy klik na mur wroga: stawia je i przechodzi górą. Po tych samych drabinach przejdzie każda twoja piechota.',
+    ram: 'Taran',
+    ramTip: 'Oddział staje i robi taran pod daszkiem. Potem prawy klik na bramę albo mur wroga: wyważa je. Idzie wolno, daszek zatrzymuje część strzał.',
+    drop: 'Porzuć',
+    dropTip: 'Zostawia drabiny albo taran i idzie dalej zwykłym krokiem.',
+    making: 'robi',
+    withLadders: 'niesie drabiny',
+    withRam: 'pcha taran',
+    raising: 'stawia drabiny',
+    ramming: 'bije taranem',
+    onWall: 'na murze',
+    ready: 'Gotowe: wskaż mur wroga prawym klikiem',
+    laddersUp: 'Drabiny stoją, wojsko idzie na mur',
+    enemyLadders: 'Wróg stawia drabiny!',
+    laddersDown: 'Drabiny zrzucone',
+    goingUp: 'Wchodzą na mur',
+    noPost: 'Na tym murze nie ma już wolnego miejsca',
+    ownWall: 'Mur (twój). Prawy klik z zaznaczoną piechotą: wchodzi na mur; strzelcy strzelają stamtąd dalej i są osłonięci',
+    enemyWall: 'Mur (wroga). Prawy klik: działa go burzą, piechota szturmuje drabinami albo taranem',
+    gate: 'Brama',
+  },
   hover: { stone: 'Wychodnia kamienia — postaw obok kamieniołom', ore: 'Ruda żelaza — postaw obok kopalnię', forest: 'Las — drwal przy jego skraju', lake: 'Jezioro — rybak na brzegu', mountain: 'Góry — nie do przejścia', crag: 'Skały — trzeba je obejść', enemy: 'wroga', yours: 'twój' },
 };
 
@@ -1447,6 +1496,30 @@ const en: Strings = {
   pointLost: 'The enemy took:',
   nobodys: 'no one\'s',
   taking: 'taking',
+  siege: {
+    label: 'For walls',
+    ladders: 'Ladders',
+    laddersTip: 'The regiment halts and makes ladders. Then right-click the enemy\'s wall: it raises them and goes over. Any foot of yours may follow up the same ladders.',
+    ram: 'Ram',
+    ramTip: 'The regiment halts and makes a ram under a roof. Then right-click the enemy\'s gate or wall: it breaks it in. Slow on the march; the roof stops part of the arrows.',
+    drop: 'Leave it',
+    dropTip: 'Leaves the ladders or the ram behind and goes on at its own pace.',
+    making: 'making',
+    withLadders: 'carrying ladders',
+    withRam: 'pushing a ram',
+    raising: 'raising ladders',
+    ramming: 'ramming',
+    onWall: 'on the wall',
+    ready: 'Ready: right-click the enemy\'s wall',
+    laddersUp: 'The ladders are up, the men are going over',
+    enemyLadders: 'The enemy is raising ladders!',
+    laddersDown: 'Ladders thrown down',
+    goingUp: 'They are going up on the wall',
+    noPost: 'No room left on this wall',
+    ownWall: 'Wall (yours). Right-click with foot selected: up on the wall; shooters reach further from there and are covered',
+    enemyWall: 'Wall (enemy). Right-click: guns batter it, foot storms it with ladders or a ram',
+    gate: 'Gate',
+  },
   hover: { stone: 'Stone outcrop — put a quarry beside it', ore: 'Iron ore — put a mine beside it', forest: 'Forest — a woodcutter at its edge', lake: 'Lake — a fisher on the bank', mountain: 'Mountains — impassable', crag: 'Crags — go round them', enemy: 'enemy', yours: 'yours' },
 };
 

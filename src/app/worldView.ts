@@ -22,6 +22,7 @@ import { buildLand } from '../render/landView.ts';
 import { type GroundTiles, Markers } from '../render/markers.ts';
 import { PeopleView } from '../render/peopleView.ts';
 import { MAX_FIRES, SmokeView } from '../render/smokeView.ts';
+import { SiegeView } from '../render/siegeView.ts';
 import { WallView } from '../render/wallView.ts';
 import { VinesView } from '../render/vinesView.ts';
 import { CropsView } from '../render/cropsView.ts';
@@ -82,6 +83,7 @@ export class WorldView {
   private crops!: CropsView;
   private smoke!: SmokeView;
   private walls!: WallView;
+  private siege!: SiegeView;
   private forest!: Forest;
   private points!: PointsView;
   private readonly smokeSources = new Float32Array(220 * 3);
@@ -161,6 +163,7 @@ export class WorldView {
     this.points = new PointsView(scene, surfaces, createPoints());
     await this.points.load(import.meta.env.BASE_URL);
     this.walls = new WallView(scene, surfaces);
+    this.siege = new SiegeView(scene, surfaces);
     await this.walls.loadModel(import.meta.env.BASE_URL);
     this.workers = new WorkersView(scene);
     await this.workers.load(import.meta.env.BASE_URL);
@@ -228,6 +231,7 @@ export class WorldView {
     this.vines.update(world);
     this.crops.update(world);
     this.walls.update(world, frameSeconds);
+    this.siege.update(world);
     this.forest.update(world.stand, world.timeS);
     this.points.update(world, world.timeS);
     this.smoke.update(this.smokeSources, this.town.smokeSources(world, this.smokeSources), frameSeconds, this.fires, this.town.burning(world, this.fires));

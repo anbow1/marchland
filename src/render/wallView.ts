@@ -1,7 +1,8 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Color, DynamicDrawUsage, InstancedMesh, type Material, Matrix4, Mesh, Quaternion, type Scene, Vector3 } from 'three/webgpu';
-import { GATE, ROADS, WALLS } from '../config.ts';
-import { cellX, cellZ, NAV_CELLS_PER_SIDE, type Nav } from '../sim/nav.ts';
+import { GATE, WALLS } from '../config.ts';
+import { cellX, cellZ, WALL_STRETCH, WALL_YAW, wallLine, type WallLine } from '../sim/nav.ts';
+import { isOnWall } from '../sim/regiment.ts';
 import { heightAtM } from '../sim/terrain.ts';
 import type { Gate, World } from '../sim/world.ts';
 import { surfacePaint } from './buildingParts.ts';
@@ -19,74 +20,11 @@ import { surfaceMaterial, type SurfaceLibrary } from './surfaces.ts';
 // own men or people come near it; a gate with no model draws as plain wall.
 
 const MAX_CELLS = 3000;
+/** With an enemy before it a gate opens only for a man this near its middle. */
+const SHUT_M = 2.2;
 const BODY = 0x8f8a80;
 const CAP = 0x979087;
-/** Yaw and length factor of a cell's segment, by its line (nav.ts: 0 along X, 1 along Z, 2 and 3 diagonals). */
-const YAW = [0, Math.PI / 2, -Math.PI / 4, Math.PI / 4];
-const STRETCH = [1, 1, Math.SQRT2, Math.SQRT2];
-
-/** Where a wall cell's stretch stands and which way it runs: on the line it was drawn on, not the cell's octant. */
-const LINE = { x: 0, z: 0, yaw: 0, stretch: 1 };
-
-/**
- * A line drawn at any angle is laid as a staircase of cells, each knowing only its line to the nearest 45°; turned
- * that way the stretches stood apart, step after step. The line's own way is found from the cells about it (of the
- * same octant, three cells round, standing or fallen): the stretch is turned along it, set onto it, and long enough
- * to reach the next cell's (a cell a step along the line's main axis).
- */
-function lineThrough(nav: Nav, cell: number): void {
-  const n = NAV_CELLS_PER_SIDE;
-  const cx = cell % n;
-  const cz = (cell / n) | 0;
-  const dir = nav.wallDir[cell] as number;
-  let count = 0;
-  let mx = 0;
-  let mz = 0;
-  let sxx = 0;
-  let szz = 0;
-  let sxz = 0;
-  for (let dz = -3; dz <= 3; dz++) {
-    for (let dx = -3; dx <= 3; dx++) {
-      const x = cx + dx;
-      const z = cz + dz;
-      if (x < 0 || z < 0 || x >= n || z >= n) continue;
-      const j = z * n + x;
-      if ((nav.wallHp[j] === 0 && nav.wallRubble?.[j] !== 1) || nav.wallDir[j] !== dir) continue;
-      count++;
-      mx += dx;
-      mz += dz;
-      sxx += dx * dx;
-      szz += dz * dz;
-      sxz += dx * dz;
-    }
-  }
-  const x0 = cellX(cell);
-  const z0 = cellZ(cell);
-  if (count < 3) {
-    LINE.x = x0;
-    LINE.z = z0;
-    LINE.yaw = YAW[dir] as number;
-    LINE.stretch = STRETCH[dir] as number;
-    return;
-  }
-  mx /= count;
-  mz /= count;
-  const cxx = sxx / count - mx * mx;
-  const czz = szz / count - mz * mz;
-  const cxz = sxz / count - mx * mz;
-  // The main axis of the cells' scatter.
-  const angle = 0.5 * Math.atan2(2 * cxz, cxx - czz);
-  const ux = Math.cos(angle);
-  const uz = Math.sin(angle);
-  // Onto the line through the cells' middle.
-  const along = -mx * ux - mz * uz;
-  LINE.x = x0 + (mx + ux * along) * ROADS.cellM;
-  LINE.z = z0 + (mz + uz * along) * ROADS.cellM;
-  // The stretch runs along +X before it is turned: a yaw of −a turns +X onto (cos a, sin a).
-  LINE.yaw = -angle;
-  // A little over, so the joints between stretches never show daylight.
-  LINE.stretch = 1.06 / Math.max(Math.abs(ux), Math.abs(uz));
-}
+const LINE: WallLine = { x: 0, z: 0, yaw: 0, stretch: 1 };
 
 function segment(paints: Map<number, Paint>): MeshBuilder {
   const b = new MeshBuilder(0, paints);
@@ -196,7 +134,7 @@ export class WallView {
           const x = cellX(cell);
           const z = cellZ(cell);
           this.p.set(x, heightAtM(x, z), z);
-          this.q.setFromAxisAngle(this.up, (YAW[nav.wallDir[cell] as number] as number) + (jitter(cell, 1) - 0.5) * 0.9);
+          this.q.setFromAxisAngle(this.up, (WALL_YAW[nav.wallDir[cell] as number] as number) + (jitter(cell, 1) - 0.5) * 0.9);
           const size = 1.0 + jitter(cell, 2) * 0.45;
           this.s.set(size, 1.0 + jitter(cell, 3) * 0.7, size);
           this.rubble.setMatrixAt(heaps++, this.m.compose(this.p, this.q, this.s));
@@ -205,7 +143,7 @@ export class WallView {
       }
       // A gate's cells are drawn by the gate (as wall when there is no gate model).
       if (nav.wallGate[cell] === 1 && this.gateModel) continue;
-      lineThrough(nav, cell);
+      wallLine(nav, cell, LINE);
       const x = LINE.x;
       const z = LINE.z;
       this.p.set(x, heightAtM(x, z), z);
@@ -236,9 +174,9 @@ export class WallView {
       body.castShadow = true;
       body.receiveShadow = true;
       body.position.set(g.x, heightAtM(g.x, g.z), g.z);
-      body.rotation.y = YAW[g.dir] as number;
+      body.rotation.y = WALL_YAW[g.dir] as number;
       // The model spans three cells: a wider gate (GATE.cells) stretches it, the leaves with it.
-      body.scale.set(((STRETCH[g.dir] as number) * g.cells.length) / 3, 1, 1);
+      body.scale.set(((WALL_STRETCH[g.dir] as number) * g.cells.length) / 3, 1, 1);
       const leaves = model.parts.map((part) => {
         const leaf = new Mesh(part.geometry, this.gateMaterial);
         leaf.position.copy(part.pivot);
@@ -263,11 +201,13 @@ export class WallView {
     });
   }
 
-  /** True while one of the gate's own side's men or people is near it. */
+  /** True while one of the gate's own side's men or people is near it; with an enemy before it, only for a man in the arch itself. */
   private ownNear(world: World, g: Gate): boolean {
-    const r2 = GATE.openRadiusM * GATE.openRadiusM;
+    const wary = GATE.openRadiusM * 3;
+    const beset = world.regiments.some((r) => r.side !== g.side && r.aliveMen > 0 && (r.centreX - g.x) ** 2 + (r.centreZ - g.z) ** 2 < (wary + r.radiusM) ** 2);
+    const r2 = (beset ? SHUT_M : GATE.openRadiusM) ** 2;
     for (const r of world.regiments) {
-      if (r.side !== g.side || r.aliveMen === 0) continue;
+      if (r.side !== g.side || r.aliveMen === 0 || isOnWall(r)) continue;
       const reach = GATE.openRadiusM + r.radiusM;
       if ((r.centreX - g.x) ** 2 + (r.centreZ - g.z) ** 2 > reach * reach) continue;
       for (const s of r.soldiers) if (s.alive && (s.x - g.x) ** 2 + (s.z - g.z) ** 2 < r2) return true;

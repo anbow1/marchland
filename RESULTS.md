@@ -5,6 +5,21 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-24 · Oblężenie: drabiny, taran, ludzie na murze
+
+- **Drabiny i taran** (`src/sim/siege.ts`, MANUAL §6.8): piechota robi je na miejscu za drewno i prawym klikiem szturmuje mur.
+  W teście oddział jest za murem 7 s po postawieniu drabin, a taran wyważa bramę w 29 s (ręcznie 155 s).
+- **Ludzie na murze:** prawy klik we własny mur. Łucznicy ostrzeliwani przez minutę: 0 strat na murze, 21 na ziemi.
+- **Mur jest twardszy na ciosy:** ręcznie 20% zamiast 60% obrażeń. Działa bez zmian.
+- **Komputer** szturmuje tak samo: staje poza zasięgiem strzał, robi taran i drabiny, rusza ze wszystkimi naraz, a swoich strzelców
+  stawia na murze. Pierwsza wersja podchodziła po jednym oddziale i ginęła (obrońca misji 1 tracił 3–28% ludzi); teraz obrońca
+  wygrywa 4 z 4, tracąc 32–68%.
+- **Widok** (`siegeView.ts`): drabiny, taran pod daszkiem z bijącą kłodą i pomosty za blankami, na wszystkich trzech ustawieniach.
+- **Stary błąd modelu bramy:** 1182 z 1880 ścian patrzyło do środka, więc blanki bramy były z tyłu puste. Odwrócone narzędziem
+  `tools/outward.ts`. Brama zostaje też zamknięta, gdy stoi przed nią wróg, a nie otwiera się na widok własnej załogi.
+- **Testy:** 198 z 198 (8 pominiętych, bo są dla innych map), a mapy z rzeką, twierdzą, doliną i trzema miastami osobno: wszystkie przeszły.
+- **Do obejrzenia:** `?scene=siege`.
+
 ## 2026-12-24 · Jaśniejszy obraz, łąka, i tryb „Szybka bitwa”
 
 **Obraz (wszystkie trzy ustawienia)**

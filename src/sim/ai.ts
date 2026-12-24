@@ -1,14 +1,15 @@
-import { AI, AI_CHARACTERS, BUILDINGS, MARKET, type AiCharacter, AI_TUNING, DEFENCE, GATE, KEEP_LEVELS, POINTS, REARM, ROADS, UNITS } from '../config.ts';
+import { AI, AI_CHARACTERS, BUILDINGS, MARKET, type AiCharacter, AI_TUNING, DEFENCE, GATE, KEEP_LEVELS, POINTS, REARM, ROADS, SIEGE, UNITS } from '../config.ts';
 import { squareAt } from './streets.ts';
 import { layTrack, pruneTracks, streetLaid, streetPlan, trackCells, trackFor } from './streetNet.ts';
-import { battleLineSpots, cmdAttackBuilding, cmdAttackRegiment, cmdBuild, cmdBuildStreet, streetCost, cmdTrade, cmdBuildGate, cmdBuildWall, cmdGarrison, cmdMove, cmdMoveGroup, cmdRearm, cmdRecruit, cmdReinforce, cmdStance, cmdUpgrade, cmdUpgradeKeep, cmdUpgradeTransport, lotPrice, missingMen, rearmCost, reinforceCost } from './commands.ts';
+import { battleLineSpots, cmdAttackBuilding, cmdAttackRegiment, cmdBombard, cmdBuild, cmdBuildStreet, streetCost, cmdTrade, cmdBuildGate, cmdBuildWall, cmdGarrison, cmdHalt, cmdMove, cmdMoveGroup, cmdRearm, cmdRecruit, cmdReinforce, cmdStance, cmdUpgrade, cmdUpgradeKeep, cmdUpgradeTransport, lotPrice, missingMen, rearmCost, reinforceCost } from './commands.ts';
 import { barracksLevel, bestLevel, canAffordBuilding, canRecruit, eraOf, peopleFor, towerPlaces, trainingLevel, type Town } from './economy.ts';
 import { freePeople } from './people.ts';
 import { planSite } from './sitePlanner.ts';
-import { isArcher, isEngaged, type Regiment } from './regiment.ts';
+import { climbs, isArcher, isEngaged, isOnWall, type Regiment } from './regiment.ts';
 import { facingToEnemy, frameX, frameZ, rallyX, rallyZ, SIDE_X, SIDE_Z, nearestFoeKeep, townX, townZ } from './terrain.ts';
 import { SIDE_COUNT } from './layout.ts';
-import { wallCells } from './nav.ts';
+import { cellX, cellZ, findRoute, wallCellAt, wallCells } from './nav.ts';
+import { cmdDropGear, cmdMakeGear, cmdManWall, cmdStorm, mayCarry, wallBefore } from './siege.ts';
 import { type BuildingKind, COMPUTER, PLAYER, RESOURCE_IDS, type Side, type UnitKind, type ResourceId } from './types.ts';
 import { findRegiment, menAlive, spawnRegiment, type World } from './world.ts';
 import { hypot2 } from '../core/hypot.ts';
@@ -566,11 +567,156 @@ export function bestTarget(world: World, r: Regiment, withinM: number): Regiment
   return best;
 }
 
+const WAY = new Float32Array(2 * 16);
+
+/** True when a regiment has no way to the far side of the wall cell but over it or through it: the wall is closed there. */
+function shutBehind(world: World, r: Regiment, cell: number, keepX: number, keepZ: number): boolean {
+  const x = cellX(cell);
+  const z = cellZ(cell);
+  const d = hypot2(keepX - x, keepZ - z) || 1;
+  const before = Math.min(14, hypot2(r.centreX - x, r.centreZ - z));
+  const back = hypot2(r.centreX - x, r.centreZ - z) || 1;
+  const sx = x + ((r.centreX - x) / back) * before;
+  const sz = z + ((r.centreZ - z) / back) * before;
+  const past = Math.min(14, d);
+  return findRoute(world.nav, r.side, sx, sz, x + ((keepX - x) / d) * past, z + ((keepZ - z) / d) * past, WAY, climbs(r)) === 0;
+}
+
+/**
+ * An army before a closed wall storms it all at once: it halts out of bowshot, up to AI.stormers regiments of foot make
+ * a ram and ladders (from the town's wood; a host without a town cuts its own), and only when every one of them is ready
+ * do they go in, to be at the wall together, the other foot behind them and the shooters firing at whoever holds the wall; the guns batter
+ * it meanwhile. Answers with those left to fight as on open ground (all of them with no such wall).
+ */
+function stormWalls(world: World, army: readonly Regiment[], foe: Side): readonly Regiment[] {
+  const kx = townX(foe);
+  const kz = townZ(foe);
+  const rest: Regiment[] = [];
+  const before: Regiment[] = [];
+  const cellOf = new Map<Regiment, number>();
+  // Asked for each wall cell once a think: regiments of an army mostly meet the same few.
+  const shut = new Map<string, boolean>();
+  for (const r of army) {
+    const cell = wallBefore(world, r, kx, kz);
+    const away = cell < 0 ? 0 : hypot2(cellX(cell) - r.centreX, cellZ(cell) - r.centreZ);
+    const key = `${cell} ${climbs(r)}`;
+    if (cell >= 0 && away < SIEGE.campM * 2 && !shut.has(key)) shut.set(key, shutBehind(world, r, cell, kx, kz));
+    if (cell >= 0 && away < SIEGE.campM * 2 && shut.get(key)) {
+      before.push(r);
+      cellOf.set(r, cell);
+      continue;
+    }
+    // No wall ahead, or a way round it: what it carries is only in the way.
+    if (r.order === 'storm' && cell >= 0) continue;
+    if (r.gear && cell < 0) cmdDropGear(world, r.id);
+    if (!r.gearMaking) rest.push(r);
+  }
+  if (before.length === 0) return rest;
+  const wallM = (r: Regiment): number => hypot2(cellX(cellOf.get(r) as number) - r.centreX, cellZ(cellOf.get(r) as number) - r.centreZ);
+  const side = (before[0] as Regiment).side;
+  const free = !world.ais.some((a) => a.side === side);
+  const carriers = before.filter((r) => r.gear || r.gearMaking);
+  const raised = world.ladders?.some((l) => l.side === side) === true;
+  // Who can still be given ladders or the ram, steady foot before shooters.
+  const spare = before.filter((r) => mayCarry(r) && !r.gear && !r.gearMaking && r.order !== 'storm' && !r.waiting && !isEngaged(r)).sort((a, b) => Number(isArcher(a)) - Number(isArcher(b)) || wallM(a) - wallM(b));
+  const foot = before.filter((r) => mayCarry(r) && !isArcher(r)).length;
+  const want = Math.max(1, Math.min(AI.stormers, foot));
+  let going = raised || carriers.some((r) => r.order === 'storm');
+  if (!going) {
+    let ram = carriers.some((r) => r.gear === 'ram' || r.gearMaking === 'ram');
+    let near = 0;
+    for (const r of spare) {
+      if (carriers.length >= want) break;
+      if (foot > 0 && isArcher(r)) break;
+      if (wallM(r) > SIEGE.campM * 1.4) continue;
+      near++;
+      // Two with ladders to each ram; no wood for a ram: ladders are cheaper.
+      const gear = ram || (want > 1 && carriers.length === 0) ? 'ladders' : 'ram';
+      const made = cmdMakeGear(world, r.id, gear, free) === 'ok' || (gear === 'ram' && cmdMakeGear(world, r.id, 'ladders', free) === 'ok');
+      if (!made) continue;
+      carriers.push(r);
+      ram ||= gear === 'ram';
+    }
+    // Everything made (or nothing more to be had): in they go, all of them.
+    const coming = spare.some((r) => !carriers.includes(r) && !isArcher(r) && wallM(r) > SIEGE.campM * 1.4);
+    going = carriers.length > 0 && carriers.every((r) => r.gear) && (carriers.length >= want || !coming);
+    // Nobody to storm it and nobody coming who could: at it as they are.
+    if (carriers.length === 0 && near === 0 && !coming) return [...rest, ...before.filter((r) => !r.def.engine || r.order !== 'bombard')];
+    if (carriers.length === 0 && near > 0) return [...rest, ...before];
+  }
+  // The ram is slow: it sets out first, and the rest when it is near, so that all are at the wall together.
+  const ram = before.find((r) => r.gear === 'ram');
+  const all = going && (raised || !ram || wallM(ram) < SIEGE.ramAheadM || before.some((r) => r.gear === 'ladders' && r.order === 'storm'));
+  let behind = 0;
+  for (const r of before) {
+    const cell = cellOf.get(r) as number;
+    if (r.gearMaking || r.waiting) continue;
+    if (r.def.engine) {
+      if (r.order !== 'bombard') cmdBombard(world, r.id, cellX(cell), cellZ(cell));
+      continue;
+    }
+    // Whoever comes out to meet them is fought first.
+    const near = bestTarget(world, r, 30);
+    if (near && !isOnWall(near) && !wallBetween(world, r, near) && r.order !== 'storm') {
+      rest.push(r);
+      continue;
+    }
+    if (!(r === ram ? going : all)) {
+      // In camp: come up to it, and wait there.
+      if (r.order !== 'hold' && wallM(r) < SIEGE.campM * 1.15) cmdHalt(world, r.id);
+      else if (r.order === 'hold' && wallM(r) > SIEGE.campM * 1.4) cmdAttackBuilding(world, r.id, foe, -1);
+      continue;
+    }
+    if (r.gear) {
+      if (r.order === 'storm') continue;
+      const gate = r.gear === 'ram' ? gateNear(world, foe, r, cellX(cell), cellZ(cell)) : null;
+      cmdStorm(world, r.id, gate?.x ?? cellX(cell), gate?.z ?? cellZ(cell));
+      continue;
+    }
+    if (isArcher(r)) {
+      const target = bestTarget(world, r, r.def.missileRangeM + SIEGE.campM);
+      if (target && r.targetRegimentId !== target.id) cmdAttackRegiment(world, r.id, target.id);
+      continue;
+    }
+    // The other foot (and horse) stand close behind, side by side, until there is a way in.
+    const slot = (behind++ % 2 === 0 ? 1 : -1) * Math.ceil(behind / 2) * 9;
+    if (r.order !== 'hold' && r.order !== 'attackBuilding' && r.order !== 'attackRegiment') continue;
+    const m = wallM(r);
+    if (m < SIEGE.followM + 8) {
+      if (r.order !== 'hold') cmdHalt(world, r.id);
+      continue;
+    }
+    const dx = (r.centreX - cellX(cell)) / m;
+    const dz = (r.centreZ - cellZ(cell)) / m;
+    cmdMove(world, r.id, cellX(cell) + dx * SIEGE.followM - dz * slot, cellZ(cell) + dz * SIEGE.followM + dx * slot, Math.atan2(-dx, -dz), false);
+  }
+  return rest;
+}
+
+/** True with a wall of the other side between two regiments that the first cannot climb or walk round in a few steps. */
+function wallBetween(world: World, r: Regiment, foe: Regiment): boolean {
+  return wallBefore(world, r, foe.centreX, foe.centreZ) >= 0;
+}
+
+/** The nearest standing gate of `foe` within SIEGE.gateSearchM of a point. */
+function gateNear(world: World, foe: Side, r: Regiment, x: number, z: number): { x: number; z: number } | null {
+  let best: { x: number; z: number } | null = null;
+  let bestD: number = SIEGE.gateSearchM;
+  for (const g of world.gates) {
+    const d = hypot2(g.x - x, g.z - z);
+    if (g.side !== foe || g.side === r.side || d >= bestD || wallCellAt(world.nav, g.x, g.z) < 0) continue;
+    best = g;
+    bestD = d;
+  }
+  return best;
+}
+
 /**
  * Each regiment of `army` attacks the best enemy regiment within `withinM`; with none, and `razeKeep`, it
  * storms the keep of `foe` (by default the enemy keep nearest the army).
  */
 export function fight(world: World, army: readonly Regiment[], withinM: number, razeKeep: boolean, foe: Side = nearestFoeKeep((army[0] as Regiment).side, (army[0] as Regiment).centreX, (army[0] as Regiment).centreZ)): void {
+  if (razeKeep) army = stormWalls(world, army, foe);
   for (const r of army) {
     const current = r.order === 'attackRegiment' ? findRegiment(world, r.targetRegimentId) : null;
     // Stay on a target that still stands and fights.
@@ -763,6 +909,28 @@ function manTowers(world: World, ai: AiState, home: readonly Regiment[]): void {
   }
 }
 
+/** Shooters at home go up on the side's wall when an enemy comes towards it, a regiment a think, two at most, and come down once he is gone. */
+function manWall(world: World, ai: AiState, home: readonly Regiment[]): void {
+  if (!ai.walled) return;
+  const [x, z] = frontWallMiddle(ai.side);
+  const up = home.filter((r) => r.order === 'man');
+  if (up.length > 0 && !enemyWithin(world, ai.side, x, z, AI.manWallAtM * 1.5)) {
+    cmdMoveGroup(world, up.map((r) => r.id), rallyX(ai.side), rallyZ(ai.side), facingToEnemy(ai.side), false);
+    return;
+  }
+  if (up.length >= 2 || !enemyWithin(world, ai.side, x, z, AI.manWallAtM)) return;
+  const [ax, az] = wallAxis(ai.side);
+  for (const r of home) {
+    if (r.def.missileRangeM <= 0 || r.def.cavalry || r.def.engine || r.def.defenceOnly || r.garrisonPlot >= 0 || r.order === 'man' || isEngaged(r)) continue;
+    // The nearest of a few stretches either side of the gate.
+    for (const k of [14, -14, 22, -22, 8, -8]) {
+      const cell = wallCellAt(world.nav, x + ax * k, z + az * k);
+      if (cell >= 0 && world.nav.wallSide[cell] === ai.side && cmdManWall(world, r.id, x + ax * k, z + az * k) === 'ok') return;
+    }
+    return;
+  }
+}
+
 /** True when an enemy regiment of horse is within `radiusM` of a point. */
 function horseWithin(world: World, side: Side, x: number, z: number, radiusM: number): boolean {
   for (const r of world.regiments) {
@@ -866,19 +1034,22 @@ function command(world: World, ai: AiState): void {
 
   // At home: defend the town, otherwise wait in line at the rally point.
   const threatened = enemyWithin(world, side, townX(side), townZ(side), AI.defendRadiusM);
+  manWall(world, ai, home);
+  // Those on the wall stay on it while the rest go out to meet the enemy.
+  const free = home.filter((r) => r.order !== 'man');
   if (threatened && home.length > 0) {
     ai.homeDefending = true;
-    fight(world, home, AI.defendRadiusM + 60, false);
+    if (free.length > 0) fight(world, free, AI.defendRadiusM + 60, false);
   } else if (ai.homeDefending) {
     ai.homeDefending = false;
-    if (home.length > 0) cmdMoveGroup(world, home.map((r) => r.id), rallyX(side), rallyZ(side), facingToEnemy(side), false);
+    if (free.length > 0) cmdMoveGroup(world, free.map((r) => r.id), rallyX(side), rallyZ(side), facingToEnemy(side), false);
   } else {
-    rearmGuards(world, ai, home);
-    modernise(world, ai, home);
-    reinforceHome(world, ai, home);
-    manTowers(world, ai, home);
-    seizePoints(world, ai, home);
-    raid(world, ai, home);
+    rearmGuards(world, ai, free);
+    modernise(world, ai, free);
+    reinforceHome(world, ai, free);
+    manTowers(world, ai, free);
+    seizePoints(world, ai, free);
+    raid(world, ai, free);
   }
 
   if (ai.mode === 'gather') {

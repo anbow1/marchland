@@ -62,6 +62,8 @@ export interface Nav {
   wallDir: Uint8Array;
   /** 1 where the wall is a gate: open to its own side's people and soldiers. */
   wallGate: Uint8Array;
+  /** Ladders against a wall: the side that raised them, plus one (0 = none); its foot get over there (sim/siege.ts). */
+  wallLadder: Uint8Array;
   /** Goes up whenever roads or buildings change: paths and the view's ground refresh on it. */
   version: number;
   /** Cells the path finder may still look at this step. */
@@ -69,7 +71,7 @@ export interface Nav {
 }
 
 export function createNav(): Nav {
-  return { road: new Uint8Array(CELLS), built: new Uint8Array(CELLS), wallHp: new Uint16Array(CELLS), wallSide: new Uint8Array(CELLS), wallRubble: new Uint8Array(CELLS), wallDir: new Uint8Array(CELLS), wallGate: new Uint8Array(CELLS), version: 0, budget: ROADS.cellsPerStep };
+  return { road: new Uint8Array(CELLS), built: new Uint8Array(CELLS), wallHp: new Uint16Array(CELLS), wallSide: new Uint8Array(CELLS), wallRubble: new Uint8Array(CELLS), wallDir: new Uint8Array(CELLS), wallGate: new Uint8Array(CELLS), wallLadder: new Uint8Array(CELLS), version: 0, budget: ROADS.cellsPerStep };
 }
 
 export const NAV_CELLS_PER_SIDE = N;
@@ -237,22 +239,24 @@ function nearestOpen(nav: Nav, cell: number): number {
 
 /** Whose way is being found: -1 townspeople (any gate is theirs), else a regiment's side (only its own gates open). */
 let passSide = -1;
+/** The one whose way is being found is on foot: ladders of his side let him over a wall. */
+let passClimbs = false;
 
 function passable(nav: Nav, i: number): boolean {
   if (nav.built[i] !== 0 || WATER[i] !== 0) return false;
   if (passSide < 0) return nav.wallHp[i] === 0 || nav.wallGate[i] === 1;
-  return !wallStops(nav, i, passSide);
+  return !wallStops(nav, i, passSide, passClimbs);
 }
 
 /** True when a straight line between two points crosses water, sheer rock or a wall that stops soldiers of `side` (checked every metre). */
-export function blockedBetween(nav: Nav, side: number, x0: number, z0: number, x1: number, z1: number): boolean {
+export function blockedBetween(nav: Nav, side: number, x0: number, z0: number, x1: number, z1: number, climbs = false): boolean {
   const steps = Math.ceil(hypot2(x1 - x0, z1 - z0));
   for (let k = 1; k < steps; k++) {
     const x = x0 + ((x1 - x0) * k) / steps;
     const z = z0 + ((z1 - z0) * k) / steps;
     if (Math.abs(x) >= MAP.halfM || Math.abs(z) >= MAP.halfM) continue;
     const i = cellOf(z) * N + cellOf(x);
-    if (WATER[i] === 1 || (nav.wallHp[i] > 0 && wallStops(nav, i, side))) return true;
+    if (WATER[i] === 1 || (nav.wallHp[i] > 0 && wallStops(nav, i, side, climbs))) return true;
   }
   return false;
 }
@@ -261,18 +265,139 @@ export function blockedBetween(nav: Nav, side: number, x0: number, z0: number, x
  * A regiment's way round walls, water and rock: as findPath, but through its own side's gates only, and round buildings and
  * water. Returns the number of way points (0 when there is none within the search's reach).
  */
-export function findRoute(nav: Nav, side: number, sx: number, sz: number, tx: number, tz: number, out: Float32Array): number {
+export function findRoute(nav: Nav, side: number, sx: number, sz: number, tx: number, tz: number, out: Float32Array, climbs = false): number {
   passSide = side;
+  passClimbs = climbs;
   try {
     return findPath(nav, sx, sz, tx, tz, out);
   } finally {
     passSide = -1;
+    passClimbs = false;
   }
 }
 
-/** True where a wall stops a soldier of `side`: any standing wall but his own side's gates. */
-export function wallStops(nav: Nav, cell: number, side: number): boolean {
-  return nav.wallHp[cell] > 0 && !(nav.wallGate[cell] === 1 && nav.wallSide[cell] === side);
+/** True where a wall stops a soldier of `side`: any standing wall but his own side's gates and, for foot (`climbs`), the ladders of his side. */
+export function wallStops(nav: Nav, cell: number, side: number, climbs = false): boolean {
+  if (nav.wallHp[cell] === 0 || (nav.wallGate[cell] === 1 && nav.wallSide[cell] === side)) return false;
+  return !(climbs && nav.wallLadder[cell] === side + 1);
+}
+
+/** Where a wall cell's stretch stands and which way it runs: on the line it was drawn on, not the cell's octant. */
+export interface WallLine {
+  x: number;
+  z: number;
+  /** The stretch runs along (cos yaw, −sin yaw); its two faces look along ±(sin yaw, cos yaw). */
+  yaw: number;
+  /** Length over the cell's 2 m. */
+  stretch: number;
+}
+
+/** Yaw and length factor of a cell's segment, by its line (0 along X, 1 along Z, 2 and 3 diagonals). */
+export const WALL_YAW = [0, Math.PI / 2, -Math.PI / 4, Math.PI / 4] as const;
+export const WALL_STRETCH = [1, 1, Math.SQRT2, Math.SQRT2] as const;
+
+/**
+ * A line drawn at any angle is laid as a staircase of cells, each knowing only its line to the nearest 45°; turned
+ * that way the stretches stood apart, step after step. The line's own way is found from the cells about it (of the
+ * same octant, three cells round, standing or fallen): the stretch is turned along it, set onto it, and long enough
+ * to reach the next cell's (a cell a step along the line's main axis).
+ */
+export function wallLine(nav: Nav, cell: number, out: WallLine): WallLine {
+  const cx = cell % N;
+  const cz = (cell / N) | 0;
+  const dir = nav.wallDir[cell] as number;
+  let count = 0;
+  let mx = 0;
+  let mz = 0;
+  let sxx = 0;
+  let szz = 0;
+  let sxz = 0;
+  for (let dz = -3; dz <= 3; dz++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      const x = cx + dx;
+      const z = cz + dz;
+      if (x < 0 || z < 0 || x >= N || z >= N) continue;
+      const j = z * N + x;
+      if ((nav.wallHp[j] === 0 && nav.wallRubble?.[j] !== 1) || nav.wallDir[j] !== dir) continue;
+      count++;
+      mx += dx;
+      mz += dz;
+      sxx += dx * dx;
+      szz += dz * dz;
+      sxz += dx * dz;
+    }
+  }
+  const x0 = cellX(cell);
+  const z0 = cellZ(cell);
+  if (count < 3) {
+    out.x = x0;
+    out.z = z0;
+    out.yaw = WALL_YAW[dir] as number;
+    out.stretch = WALL_STRETCH[dir] as number;
+    return out;
+  }
+  mx /= count;
+  mz /= count;
+  const cxx = sxx / count - mx * mx;
+  const czz = szz / count - mz * mz;
+  const cxz = sxz / count - mx * mz;
+  // The main axis of the cells' scatter.
+  const angle = 0.5 * Math.atan2(2 * cxz, cxx - czz);
+  const ux = Math.cos(angle);
+  const uz = Math.sin(angle);
+  // Onto the line through the cells' middle.
+  const along = -mx * ux - mz * uz;
+  out.x = x0 + (mx + ux * along) * ROADS.cellM;
+  out.z = z0 + (mz + uz * along) * ROADS.cellM;
+  // The stretch runs along +X before it is turned: a yaw of −a turns +X onto (cos a, sin a).
+  out.yaw = -angle;
+  // A little over, so the joints between stretches never show daylight.
+  out.stretch = 1.06 / Math.max(Math.abs(ux), Math.abs(uz));
+  return out;
+}
+
+/**
+ * The wall cells of the same side joined to `cell` (itself first, then outward both ways along the wall), standing
+ * ones only, at most `max` that `take` accepts; the others are passed over, not stopped at.
+ */
+export function wallRun(nav: Nav, cell: number, max: number, take: (cell: number) => boolean): number[] {
+  const side = nav.wallSide[cell];
+  const seen = new Set<number>([cell]);
+  const queue = [cell];
+  const out: number[] = [];
+  for (let k = 0; k < queue.length && k < 200 && out.length < max; k++) {
+    const c = queue[k] as number;
+    if (take(c)) out.push(c);
+    const cx = c % N;
+    const cz = (c / N) | 0;
+    for (let i = 0; i < 8; i++) {
+      const x = cx + (DX[i] as number);
+      const z = cz + (DZ[i] as number);
+      if (x < 0 || z < 0 || x >= N || z >= N) continue;
+      const j = z * N + x;
+      if (seen.has(j) || nav.wallHp[j] === 0 || nav.wallSide[j] !== side) continue;
+      seen.add(j);
+      queue.push(j);
+    }
+  }
+  return out;
+}
+
+/** True where a regiment may stand: on the map, dry, and neither wall nor building. */
+export function isOpenGround(nav: Nav, x: number, z: number): boolean {
+  if (Math.abs(x) >= MAP.halfM - 2 || Math.abs(z) >= MAP.halfM - 2) return false;
+  const i = cellOf(z) * N + cellOf(x);
+  return nav.built[i] === 0 && WATER[i] === 0 && nav.wallHp[i] === 0;
+}
+
+/** The first cell of a wall that stops `side` on the straight way between two points; -1 with none. */
+export function firstWall(nav: Nav, side: number, x0: number, z0: number, x1: number, z1: number, climbs = false): number {
+  const steps = Math.ceil(hypot2(x1 - x0, z1 - z0));
+  for (let k = 0; k <= steps; k++) {
+    const i = wallCellAt(nav, x0 + ((x1 - x0) * k) / Math.max(1, steps), z0 + ((z1 - z0) * k) / Math.max(1, steps));
+    if (i >= 0 && wallStops(nav, i, side, climbs)) return i;
+  }
+  return -1;
 }
 
 /**
@@ -348,6 +473,7 @@ export function layWall(nav: Nav, cells: readonly number[], side: number, x0: nu
     nav.wallGate[i] = 0;
     nav.road[i] = 0;
     nav.wallRubble[i] = 0;
+    nav.wallLadder[i] = 0;
   }
   if (cells.length > 0) nav.version += 1;
 }
@@ -360,6 +486,7 @@ export function damageWall(nav: Nav, cell: number, amount: number): boolean {
   nav.wallHp[cell] = left;
   if (left > 0) return false;
   nav.wallRubble[cell] = 1;
+  nav.wallLadder[cell] = 0;
   nav.version += 1;
   return true;
 }
@@ -402,7 +529,7 @@ function costOf(nav: Nav, i: number): number {
       const x = cx + dx;
       if (x < 0 || x >= N) continue;
       const j = z * N + x;
-      if (nav.wallHp[j] === 0 || !wallStops(nav, j, passSide)) continue;
+      if (nav.wallHp[j] === 0 || !wallStops(nav, j, passSide, passClimbs)) continue;
       const d = Math.max(Math.abs(dx), Math.abs(dz));
       if (d < near) near = d;
     }

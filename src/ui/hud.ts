@@ -1,10 +1,11 @@
 import { battleMen, type BattleState } from '../sim/battle.ts';
-import { BUILDINGS, CHAPEL, FIELDS, FOOD, FORMATION, GATE, GREAT, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PAY, PEOPLE, REARM, ROADS, STOREHOUSE, TOWER, TRANSPORT, UNITS, WALLS, WELL, MARKET } from '../config.ts';
+import { canMakeGear, mayCarry } from '../sim/siege.ts';
+import { BUILDINGS, CHAPEL, FIELDS, FOOD, FORMATION, GATE, GREAT, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PAY, PEOPLE, REARM, ROADS, SIEGE, type SiegeGear, STOREHOUSE, TOWER, TRANSPORT, UNITS, WALLS, WELL, MARKET } from '../config.ts';
 import { resourceIcon } from './icons.ts';
 import { canRearm, canReinforce, missingMen, orderedGoodsFor, rearmCost, reinforceCost, lotPrice } from '../sim/commands.ts';
 import { trainingLevel, type Building, buildingCost, canAffordBuilding, eraOf, rebuildCost, canAffordUnit, emptyStock, flowRates, keepNeededToUpgrade, keepRules, lackingInput, peopleFor, rationsIn, type Town, towerPlaces, bestLevel, workState } from '../sim/economy.ts';
 import { freePeople } from '../sim/people.ts';
-import { hasCaptain, isEngaged, type Regiment, veteranRank } from '../sim/regiment.ts';
+import { hasCaptain, isEngaged, isOnWall, type Regiment, veteranRank } from '../sim/regiment.ts';
 import { type BuildingKind, BUILDING_KINDS, KEEP, NOWHERE, PLAYER, type ResourceId, RESOURCE_IDS, type UnitKind, UNIT_KINDS, WORKLESS } from '../sim/types.ts';
 import { menAlive, type World } from '../sim/world.ts';
 import { TEAM_CSS } from '../render/palette.ts';
@@ -65,6 +66,8 @@ export interface HudActions {
   payTribute(): void;
   /** The quick battle: the signal to begin. */
   beginBattle(): void;
+  /** Ladders or a ram for the chosen foot; null leaves behind what they carry. */
+  gear(gear: SiegeGear | null): void;
   merge(kind: UnitKind): void;
   selectAll(): void;
   selectRegiment(id: number, additive: boolean): void;
@@ -515,6 +518,9 @@ export class Hud {
         this.actions.selectPlot(Number(plot));
         break;
       }
+      case 'gear':
+        this.actions.gear(arg === 'ladders' || arg === 'ram' ? arg : null);
+        break;
       case 'begin':
         this.actions.beginBattle();
         break;
@@ -916,11 +922,16 @@ export class Hud {
     if (world.towns[r.side].recruitQueue.some((o) => o.reinforceId === r.id)) return T.reinforcingState;
     if (r.rearmTo !== null) return `${T.rearmingState} → ${T.units[r.rearmTo].name} (${Math.ceil(r.rearmLeftS)} s)`;
     if (isEngaged(r)) return T.state.fighting;
+    // A siege on foot.
+    if (r.gearMaking) return `${T.siege.making}: ${T.siege[r.gearMaking].toLowerCase()} (${Math.ceil(r.gearLeftS ?? 0)} s)`;
+    if (isOnWall(r)) return T.siege.onWall;
+    if (r.order === 'storm' && (r.wallWorkS ?? 0) > 0) return r.gear === 'ram' ? T.siege.ramming : T.siege.raising;
+    if (r.gear) return r.gear === 'ram' ? T.siege.withRam : T.siege.withLadders;
     // A gun: its team being put to or taken off, and how long yet.
     if ((r.limberLeftS ?? 0) > 0) return `${r.limbered ? T.unlimberingState : T.limberingState} (${Math.ceil(r.limberLeftS ?? 0)} s)`;
     if (r.order === 'move') return r.run ? T.runningState : T.state.move;
     if (r.order === 'attackRegiment') return T.state.attack;
-    if (r.order === 'attackBuilding' || r.order === 'bombard') return T.state.siege;
+    if (r.order === 'attackBuilding' || r.order === 'bombard' || r.order === 'storm') return T.state.siege;
     return T.state.hold;
   }
 
@@ -970,6 +981,25 @@ export class Hud {
     return `${html}</div>`;
   }
 
+  /** Ladders and a ram for the chosen regiments of foot: the price is each regiment's. */
+  private gearHtml(world: World, selected: ReadonlySet<number>): string {
+    const foot = world.regiments.filter((r) => selected.has(r.id) && r.side === PLAYER && r.aliveMen > 0 && mayCarry(r));
+    if (foot.length === 0) return '';
+    const town = world.towns[PLAYER];
+    let html = `<div class="row wrap"><span class="label">${T.siege.label}</span>`;
+    for (const gear of ['ladders', 'ram'] as const) {
+      const want = foot.filter((r) => r.gear !== gear && !r.gearMaking);
+      if (want.length === 0) continue;
+      const able = want.map((r) => canMakeGear(world, r.id, gear));
+      const ok = able.includes('ok');
+      const cost = SIEGE.gear[gear].cost.wood;
+      const why = ok ? '' : ` ${T.results[able[0] as keyof typeof T.results]}`;
+      html += `<button class="option${ok ? '' : ' off'}" data-act="gear" data-arg="${gear}" data-tip="${T.siege[gear === 'ram' ? 'ramTip' : 'laddersTip']}${why}"><span class="name">${T.siege[gear]}</span><span class="costs"><span class="cost${town.stock.wood < cost ? ' short' : ''}"><i class="ico">${resourceIcon('wood')}</i>${cost}</span></span></button>`;
+    }
+    if (foot.some((r) => r.gear || r.gearMaking)) html += `<button class="option" data-act="gear" data-arg="" data-tip="${T.siege.dropTip}"><span class="name">${T.siege.drop}</span></button>`;
+    return `${html}</div>`;
+  }
+
   private armyHtml(world: World, selected: ReadonlySet<number>): string {
     let html = `<div class="row"><button class="option" data-act="halt" data-tip="${T.halt}"><span class="name">${T.halt}</span></button><button class="option" data-act="all" data-tip="${T.selectAll}"><span class="name">${T.selectAll}</span></button><button class="option" data-act="none" data-tip="${T.unselectAllTip}"><span class="name">${T.unselectAll}</span></button></div><div class="row wrap">`;
     for (const r of world.regiments) {
@@ -986,6 +1016,7 @@ export class Hud {
     const pairs = [...kinds].filter(([, n]) => n > 1);
     if (pairs.length > 0) html += `<div class="row wrap"><span class="label">${T.mergeLabel}</span>${pairs.map(([kind]) => `<button class="option" data-act="merge" data-arg="${kind}" data-tip="${T.mergeTip}"><span class="glyph">${UNIT_GLYPH[kind]}</span><span class="name">${T.units[kind].name}</span></button>`).join('')}</div>`;
     html += this.formationHtml(world, selected);
+    if (!world.battle) html += this.gearHtml(world, selected);
     // One regiment chosen: what it may be re-armed as.
     if (selected.size === 1) {
       const only = world.regiments.find((r) => selected.has(r.id) && r.aliveMen > 0);

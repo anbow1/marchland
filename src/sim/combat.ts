@@ -1,7 +1,7 @@
 import { ARMY, CAPTAIN, COMBAT, GENERAL, ELEVATION, FATIGUE, FOOD, FORMATION, MORALE, PAY, TOWN, VETERANS, WALLS } from '../config.ts';
 import { cathedralMorale, chapelMorale } from './economy.ts';
 import { buildingRadiusM, buildingStands, buildingX, buildingZ } from './movement.ts';
-import { assignSlots, captainOf, facingToward, forwardX, forwardZ, hasCaptain, isArcher, isEngaged, type Regiment, type Soldier, veteranRank } from './regiment.ts';
+import { assignSlots, canStrike, captainOf, facingToward, forwardX, forwardZ, hasCaptain, isArcher, isEngaged, type Regiment, type Soldier, veteranRank } from './regiment.ts';
 import { damageWall, stampBuilding } from './nav.ts';
 import { returnHome } from './people.ts';
 import { heightAtM, nearestFoeKeep, townX, townZ } from './terrain.ts';
@@ -224,11 +224,11 @@ export function stepMelee(world: World): void {
       const t = s.target;
       if (t && t.alive) {
         const reach = r.def.reachM + t.regiment.def.bodyRadiusM;
-        if ((t.x - s.x) ** 2 + (t.z - s.z) ** 2 <= reach * reach) strike(world, s, t);
+        if (canStrike(s, t) && (t.x - s.x) ** 2 + (t.z - s.z) ** 2 <= reach * reach) strike(world, s, t);
         continue;
       }
       // Up against the enemy's wall: batter it.
-      if (s.wallCell >= 0) {
+      if (s.wallCell >= 0 && r.gear !== 'ram') {
         s.sinceAttackS = 0;
         s.attackCooldownS = r.def.attackIntervalS * world.rng.range(0.85, 1.15);
         if (damageWall(world.nav, s.wallCell, r.def.damage * WALLS.meleeFactor)) world.events.push('wallBroken', s.x, s.z, r.side);

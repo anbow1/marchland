@@ -180,13 +180,23 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na 55 m, i podnosi t
 ## 12. Mury, bramy, wieże, oblężenie
 
 - **Mur:** 3 kamienia na każde 2 m; komórka muru wytrzymuje 260 (w twierdzy misji 5 ×2). Zatrzymuje
-  wszystkich; wróg bije w niego wręcz (60 % obrażeń ciosu) albo z machin. Pocisk o sile oblężniczej co najmniej
+  wszystkich; wróg bije w niego wręcz (20 % obrażeń ciosu) albo z machin (60 %). Pocisk o sile oblężniczej co najmniej
   10 rozbija mur w promieniu 2.5 m od upadku. Rozbita komórka to gruz, przez który się przechodzi (wyłom).
   Taki ciężki pocisk (kula działa, kamień moździerza) zadaje zamkowi 3 × swoje obrażenia oblężnicze; komputer w szturmie
   kieruje działa na zamek, a do oddziałów strzela tylko z bliska (40 m).
 - **Brama:** 10 m, 20 drewna i 12 kamienia, wytrzymałość 400; własna strona przechodzi (skrzydła otwierają się,
   gdy ktoś swój jest do 12 m), dla wroga to mur. Stawia się ją w luce własnego muru albo jako osobną budowlę
   w polu (wtedy dochodzi 15 kamienia za jej odcinek muru); R obraca ją o 90°.
+- **Drabiny:** oddział piechoty robi je 12 s za 15 drewna i idzie z nimi ×0.85 tempa (ostatnie 45 m biegiem). Stawia je 5 s na
+  10 m muru, nie na bramie. Przejdzie po nich każda piechota tej strony (×0.3 tempa), jazda i machiny nie. Jedna drabina
+  wytrzymuje 30 s pchania przez jednego człowieka; pcha każdy wróg do 2.6 m, który z nikim nie walczy. Kto spada, traci do 20
+  zdrowia. Kilka oddziałów wysłanych w jedno miejsce staje pod murem obok siebie, co 12 m; te bez drabin wchodzą po cudzych. Bez swoich w promieniu 45 m drabiny znikają po 60 s.
+- **Taran:** 25 s i 40 drewna, ×0.6 tempa, co najmniej 5 ludzi. Uderza co 2.5 s: bramie zabiera 45, trzem odcinkom
+  muru po 26, budynkowi 30. Daszek zatrzymuje 40 % trafień.
+- **Obsada muru:** piechota i strzelcy, dwóch na 2 m muru (nie na bramie). Strzelcy sięgają 10 m dalej, trafia ich 40 % strzał, które
+  trafiłyby na ziemi, a z dołu od zewnątrz nikt ich nie dosięgnie.
+- **Komputer pod zamkniętym murem** staje 70 m przed nim, robi taran i drabiny (do 4 oddziałów piechoty) i dopiero z gotowymi rusza:
+  taran pierwszy, reszta, gdy taran ma 42 m do muru. Na własny mur wprowadza do dwóch oddziałów strzelców, gdy wróg jest do 130 m.
 - **Wieża:** do 4 strzelców jednego rodzaju (każdy oddział strzelający, nie działa), +1 na każdy poziom
   wieży powyżej pierwszego; strzelają z góry 12 m dalej (+4 m na poziom). Nowi strzelcy innego rodzaju zmieniają
   załogę, która wychodzi przed drzwi. Gdy wieża padnie, załoga ginie razem z nią.

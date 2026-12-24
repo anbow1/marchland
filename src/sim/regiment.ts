@@ -1,4 +1,4 @@
-import { FORMATION, type UnitDef, UNITS, VETERANS } from '../config.ts';
+import { FORMATION, type SiegeGear, type UnitDef, UNITS, VETERANS } from '../config.ts';
 import type { Side, UnitKind } from './types.ts';
 
 // A regiment and its soldiers. Orders go to the regiment; every soldier is an
@@ -32,9 +32,23 @@ export interface Soldier {
   strideM: number;
   /** An enemy wall cell he has walked into this step and will batter; -1 none. */
   wallCell: number;
+  /** How high he stands over the ground (m): on a ladder, or on the wall he mans. Absent = on the ground. */
+  liftM?: number;
 }
 
-export type OrderKind = 'hold' | 'move' | 'attackRegiment' | 'attackBuilding' | 'bombard';
+/** A regiment's places along its own wall (sim/siege.ts): two men to a cell, in the order of their slots. */
+export interface WallPosts {
+  cells: number[];
+  /** x, z of each man's place. */
+  at: number[];
+  /** Unit vector from the wall towards its own side, where the steps up are. */
+  inX: number;
+  inZ: number;
+  /** The regiment has come to the wall's foot and its men go up to their places (or stand there). */
+  up: boolean;
+}
+
+export type OrderKind = 'hold' | 'move' | 'attackRegiment' | 'attackBuilding' | 'bombard' | 'storm' | 'man';
 export type RegimentState = 'formed' | 'routing';
 
 /** How a regiment stands: a block of ranks, a wedge for a charge (horse), or open order against arrows. */
@@ -75,6 +89,13 @@ export interface Regiment {
   /** Target of a bombard order: a point of an enemy wall the shooters batter until it falls. */
   bombardX: number;
   bombardZ: number;
+  /** What it carries to an enemy wall, what it is making, the seconds of that left, and those spent at the wall (raising, ramming). */
+  gear?: SiegeGear | null;
+  gearMaking?: SiegeGear | null;
+  gearLeftS?: number;
+  wallWorkS?: number;
+  /** Its places on its own wall while it mans it (order 'man'). */
+  posts?: WallPosts | null;
   morale: number;
   state: RegimentState;
   /** A routing regiment that will never rally. */
@@ -155,6 +176,37 @@ export type QueuedOrder =
   | { kind: 'move'; x: number; z: number; facingRad: number; run: boolean }
   | { kind: 'attackRegiment'; targetId: number }
   | { kind: 'attackBuilding'; side: Side; plot: number };
+
+/** On foot, without a ram to push: it goes over a wall by its side's ladders. */
+export function climbs(r: Regiment): boolean {
+  return !r.def.cavalry && !r.def.engine && r.gear !== 'ram';
+}
+
+/** Up on its own wall, or on the way up to its places there. */
+export function isOnWall(r: Regiment): boolean {
+  return r.order === 'man' && r.posts?.up === true;
+}
+
+/** The place on the wall of the man of this slot, as an index into posts.at / 2; -1 when he has none (he waits below). */
+export function postOf(r: Regiment, slot: number): number {
+  return isOnWall(r) && slot * 2 < (r.posts as WallPosts).at.length ? slot : -1;
+}
+
+/** Heights further apart than this (m) are out of reach of a blow. */
+const BLOW_RISE_M = 1.2;
+
+/**
+ * True when a blow can pass between two men where they stand: on one level, or one of them up on his own wall and the
+ * other at its foot on the inside, where the steps are. From outside nobody below reaches a man on the wall.
+ */
+export function canStrike(a: Soldier, b: Soldier): boolean {
+  const rise = (a.liftM ?? 0) - (b.liftM ?? 0);
+  if (Math.abs(rise) < BLOW_RISE_M) return true;
+  const high = rise > 0 ? a : b;
+  const low = rise > 0 ? b : a;
+  const posts = isOnWall(high.regiment) ? high.regiment.posts : null;
+  return !!posts && (low.x - high.x) * posts.inX + (low.z - high.z) * posts.inZ > 0;
+}
 
 /** Men in the front rank now: as ordered, or fewer while it marches in column. */
 export function filesOf(r: Regiment): number {

@@ -11,13 +11,14 @@ const SPEED_OF_SOUND_MS = 343;
 /** Distance at which a sound has fallen to half its loudness. */
 const HALF_GAIN_M = 70;
 
-export type SoundKind = 'clash' | 'arrow' | 'musket' | 'cannon' | 'mortar' | 'thud' | 'stone' | 'horn' | 'hornLow' | 'fanfare' | 'build' | 'click' | 'deny';
+export type SoundKind = 'clash' | 'arrow' | 'musket' | 'cannon' | 'mortar' | 'thud' | 'stone' | 'ram' | 'horn' | 'hornLow' | 'fanfare' | 'build' | 'click' | 'deny';
 
 /** The recorded takes of each kind (public/sounds/<name>.mp3), and how loud they play. */
 const TAKES: Partial<Record<SoundKind, { files: readonly string[]; level: number }>> = {
   clash: { files: ['impact_metal_medium_000', 'impact_metal_medium_001', 'impact_metal_medium_002', 'impact_metal_light_000', 'impact_metal_light_001', 'impact_plate_medium_000', 'impact_plate_medium_001'], level: 0.55 },
   thud: { files: ['impact_soft_medium_000', 'impact_soft_medium_001', 'impact_punch_medium_000', 'impact_punch_medium_001', 'impact_soft_heavy_000', 'impact_soft_heavy_001', 'impact_punch_heavy_000'], level: 0.7 },
   stone: { files: ['impact_mining_000', 'impact_mining_001', 'impact_mining_002'], level: 0.8 },
+  ram: { files: ['impact_soft_heavy_000', 'impact_soft_heavy_001', 'impact_punch_heavy_000'], level: 1 },
   arrow: { files: ['rpg_knife_slice', 'rpg_knife_slice_2'], level: 0.28 },
   build: { files: ['rpg_chop'], level: 0.6 },
   click: { files: ['rpg_metal_click'], level: 0.35 },
@@ -25,7 +26,7 @@ const TAKES: Partial<Record<SoundKind, { files: readonly string[]; level: number
 };
 
 /** Least seconds between two sounds of one kind: a melee would otherwise be one long noise. */
-const MIN_GAP_S: Record<SoundKind, number> = { clash: 0.07, arrow: 0.05, musket: 0.04, cannon: 0.15, mortar: 0.2, thud: 0.12, stone: 0.15, horn: 1.5, hornLow: 1.5, fanfare: 3, build: 0.3, click: 0.03, deny: 0.2 };
+const MIN_GAP_S: Record<SoundKind, number> = { clash: 0.07, arrow: 0.05, musket: 0.04, cannon: 0.15, mortar: 0.2, thud: 0.12, stone: 0.15, ram: 0.4, horn: 1.5, hornLow: 1.5, fanfare: 3, build: 0.3, click: 0.03, deny: 0.2 };
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -150,6 +151,11 @@ export class Sound {
       case 'stone':
         if (this.take('stone', at, gain * (TAKES.stone?.level ?? 1))) break;
         this.burst(at, 0.2, 180, 1.2, gain * 0.7);
+        break;
+      case 'ram':
+        // Timber on timber: a low thump under the recorded blow.
+        this.drop(at, 0.35, 95, 40, gain * 0.8);
+        this.take('ram', at, gain * (TAKES.ram?.level ?? 1), 0.6);
         break;
       case 'thud':
         if (this.take('thud', at, gain * (TAKES.thud?.level ?? 1))) break;

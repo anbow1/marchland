@@ -3,8 +3,9 @@ import { barracksLevel, canRecruit, demolish, isBuilt, peopleFor, startBuilding,
 import { cellX, cellZ, gateCells, layGate, layRoad, layWall, roadCells, stampBuilding, wallCellAt, wallCells } from './nav.ts';
 import { checkSite, doorOfX, doorOfZ, mayLayRoadAt, moreStrips } from './placement.ts';
 import { callUp, freePeople } from './people.ts';
+import { reachM } from './missiles.ts';
 import { buildingStands, holdHere } from './movement.ts';
-import { assignSlots, type Formation, frontageM, isArcher, type QueuedOrder, type Regiment, type Stance } from './regiment.ts';
+import { assignSlots, type Formation, frontageM, isArcher, isOnWall, type QueuedOrder, type Regiment, type Stance } from './regiment.ts';
 import { clampToMap, townX, townZ } from './terrain.ts';
 import { type BuildingKind, type CommandResult, type Cost, PLAYER, type ResourceId, RESOURCE_IDS, type Side, type UnitKind } from './types.ts';
 import { findRegiment, menAlive, spawnRegiment, type World } from './world.ts';
@@ -297,7 +298,7 @@ export function cmdRecruit(world: World, side: Side, kind: UnitKind): CommandRes
   return result;
 }
 
-function commandable(world: World, regimentId: number): Regiment | CommandResult {
+export function commandable(world: World, regimentId: number): Regiment | CommandResult {
   if (world.winner !== -1) return 'gameOver';
   const r = findRegiment(world, regimentId);
   if (!r || r.aliveMen === 0) return 'noSuchRegiment';
@@ -528,6 +529,12 @@ export function cmdAttackRegiment(world: World, regimentId: number, targetId: nu
   if (r.stance === 'pikeWall') r.stance = 'normal';
   const target = findRegiment(world, targetId);
   if (!target || target.aliveMen === 0 || target.side === r.side) return 'noSuchRegiment';
+  // Shooters on the wall take what is in reach for their mark and stay up.
+  if (isOnWall(r) && isArcher(r) && hypot2(target.centreX - r.centreX, target.centreZ - r.centreZ) <= reachM(r, target.centreX, target.centreZ)) {
+    r.targetRegimentId = targetId;
+    r.fireSearchS = 0;
+    return 'ok';
+  }
   if (r.def.defenceOnly && !inHomeLand(r.side, target.centreX, target.centreZ)) return 'defenceOnly';
   r.order = 'attackRegiment';
   r.targetRegimentId = targetId;
@@ -575,7 +582,9 @@ export function cmdBombard(world: World, regimentId: number, x: number, z: numbe
 export function cmdHalt(world: World, regimentId: number): CommandResult {
   const r = commandable(world, regimentId);
   if (typeof r === 'string') return r;
-  holdHere(r);
+  // Men on the wall stay on it.
+  if (isOnWall(r)) r.targetRegimentId = -1;
+  else holdHere(r);
   // Halt means halt: whatever was queued is forgotten too.
   r.queue.length = 0;
   return 'ok';

@@ -11,6 +11,7 @@ import { BATTLE, BATTLE_STYLES, type BattleSize, SIM } from './config.ts';
 import { armyFromText, armyOf, armyToText } from './sim/battle.ts';
 import { cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall } from './sim/commands.ts';
 import { doorX, doorZ, KEEP } from './sim/people.ts';
+import { cmdManWall, cmdStorm } from './sim/siege.ts';
 import { planSite } from './sim/sitePlanner.ts';
 import { BUILDING_KINDS, type BuildingKind, COMPUTER, type Difficulty, PLAYER, UNIT_KINDS } from './sim/types.ts';
 import { spawnRegiment, stepWorld } from './sim/world.ts';
@@ -25,7 +26,7 @@ import { carryOut, MISSIONS } from './sim/campaign.ts';
 
 // Entry point: menu, loading, game, end screen. URL switches for measuring
 // (tools/measure/README.md): `?autostart` skips the menu, `&q=high|low` picks
-// the preset, `&debug` exposes `window.__debug`, `&scene=battle|town` starts in
+// the preset, `&debug` exposes `window.__debug`, `&scene=battle|town|siege` starts in
 // a prepared situation, `&seed=` fixes the game's random numbers.
 
 interface DebugApi {
@@ -140,6 +141,31 @@ function prepareScene(game: Game, scene: string): void {
     world.ais = [];
     // Four minutes of town life: people move in, the fields are broken and sown.
     for (let i = 0; i < 240 * 60; i++) stepWorld(world, SIM.stepSeconds);
+  }
+  if (scene === 'siege') {
+    // The enemy's foot at the player's wall: archers and swordsmen up on it, ladders going up, a ram at the gate.
+    const wx = townX(PLAYER) + 62;
+    const wz = townZ(PLAYER) - 62;
+    world.ais = [];
+    world.towns[PLAYER].stock.stone = 5000;
+    world.towns[PLAYER].stock.wood = 5000;
+    const at = (along: number, out: number): [number, number] => [wx + (along + out) * Math.SQRT1_2, wz + (along - out) * Math.SQRT1_2];
+    cmdBuildWall(world, PLAYER, ...at(-40, 0), ...at(40, 0));
+    cmdBuildGate(world, PLAYER, wx, wz);
+    const outward = Math.PI * 0.75;
+    for (const [kind, along] of [['archers', -16], ['crossbowmen', 16], ['swordsmen', -30]] as const) {
+      const r = spawnRegiment(world, PLAYER, kind, ...at(along, -12), outward);
+      cmdManWall(world, r.id, ...at(along, 0));
+    }
+    for (let i = 0; i < 20 * 60; i++) stepWorld(world, SIM.stepSeconds);
+    for (const [kind, along, gear] of [['landsknechts', 0, 'ram'], ['swordsmen', -18, 'ladders'], ['pikemen', 20, 'ladders'], ['crossbowmen', 6, null]] as const) {
+      const r = spawnRegiment(world, COMPUTER, kind, ...at(along, gear ? 24 : 40), outward - Math.PI);
+      r.gear = gear;
+      if (gear) cmdStorm(world, r.id, ...at(along, 0));
+    }
+    const seconds = Number(params.get('t') ?? 22);
+    for (let i = 0; i < seconds * 60; i++) stepWorld(world, SIM.stepSeconds);
+    world.events.clear();
   }
   if (scene === 'battle') {
     // A regiment of every kind a side (91 men each) meets in the middle of the field.

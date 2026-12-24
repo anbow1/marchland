@@ -23,8 +23,8 @@ Zasada: kampania nie dokłada nowych jednostek, budynków ani grafiki. Dokłada 
   2 lancknechci, 3 kusznicy) rusza na miasto. Misję można wtedy jeszcze wygrać: gdy wszystkie jego
   oddziały uciekają przez 3 minuty (`CAMPAIGN.routWinS`) albo giną; przegrana, gdy padnie zamek.
 - **Obrona (pomiar, tests/campaign.test.ts):** mniejsza armia (1 konnica, 3 piechoty, 3 kusznicy,
-  2 moździerze, 1 działo) za murem z 3 wieżami obsadzonymi kusznikami wygrywa (6/6 w pomiarze, 4/4 w teście),
-  tracąc 40–80% ludzi; ta sama armia bez murów zwykle przegrywa (2/6); pełna armia ok. 210 ludzi w polu
+  2 moździerze, 1 działo) za murem z 3 wieżami obsadzonymi kusznikami wygrywa (4/4 w teście),
+  tracąc 30–70% ludzi (wróg szturmuje mur drabinami i taranem, wszystkimi naraz); ta sama armia bez murów zwykle przegrywa (2/6); pełna armia ok. 210 ludzi w polu
   wygrywa pewnie (6/6, straty 7–22%).
 - **Cel dodatkowy (gwiazdka):** w chwili zapłaty masz co najmniej 4 oddziały. Przydadzą się w misji 2.
 - **Uczy:** gospodarki pod presją czasu. Wróg stoi i patrzy, ale nie atakuje, dopóki nie minie czas.

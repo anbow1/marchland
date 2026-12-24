@@ -1134,7 +1134,9 @@ export class ArmyView {
   private write(k: KindMesh, s: Soldier, timeS: number, cull: ViewCull, shades: FigureShadows | null): void {
     const r = s.regiment;
     let fall = 0;
-    let y = heightAtM(s.x, s.z);
+    // On a ladder or on the wall; a man who falls there comes down.
+    const lift = (s.liftM ?? 0) * (s.alive ? 1 : Math.max(0, 1 - (s.deadS / 0.6) ** 2));
+    let y = heightAtM(s.x, s.z) + lift;
     const sk = k.skinned;
     if (!s.alive) {
       // A body with a death clip falls as the clip falls; others topple over whole.
@@ -1145,7 +1147,7 @@ export class ArmyView {
     const list = this.listFor(k, cull, s.x, y, s.z);
     if (!list) return;
     const i = list.mesh.count++;
-    if (s.alive) shades?.add(s.x, s.z, s.headingRad, ...shadeOf(r.def));
+    if (s.alive && lift < 0.4) shades?.add(s.x, s.z, s.headingRad, ...shadeOf(r.def));
     const p = list.place.array as Float32Array;
     // A gun leaps back on its trail as it fires and is run up again over a second or so (a mortar barely
     // stirs on its bed).

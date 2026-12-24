@@ -380,6 +380,10 @@ wyższego poziomu, a te — zamku. Siła, ceny i kto kogo bije: [UNITS.md](UNITS
 - **Atak** — prawy klik w oddział wroga (podchodzą biegiem; strzelcy stają w zasięgu i strzelają).
 - **Szturm budynku** — prawy klik w budynek albo zamek wroga.
 - **Ostrzał muru** — działa i moździerze: prawy klik w mur wroga; strzelają, aż powstanie wyłom.
+- **Szturm muru** — piechota do walki wręcz: prawy klik w mur albo bramę wroga. Z drabinami przechodzi górą,
+  z taranem wyważa, bez niczego kuje mur ręcznie (bardzo wolno).
+- **Na mur** — piechota i strzelcy: prawy klik we własny mur. Wchodzą na pomost za blankami; prawy klik w teren
+  sprowadza ich na dół.
 - **Załoga wieży** — strzelcy (łucznicy, kusznicy, muszkieterowie, strzelcy): prawy klik we własną wieżę (4 ludzi,
   +1 na każdy poziom wieży; strzelają dalej). Strzelcy innego rodzaju zmieniają załogę.
 - **Zasięg:** zaznaczony oddział strzelców pokazuje na ziemi przerywany okrąg swojego zasięgu, a działo klin
@@ -431,10 +435,20 @@ reszta czeka 12 m przed nią, najbliższy następny; nikt nie czeka dłużej ni�
 
 ### 6.8 Mury, bramy, wieże, działa
 
-Mur zatrzymuje wszystkich; swoi przechodzą bramami (skrzydła otwierają się, gdy podchodzą). Wróg bije w mur
-wręcz albo z dział; wyłom zostaje gruzem, przez który się przechodzi. Wieża mieści 4 strzelców, którzy z góry
+Mur zatrzymuje wszystkich; swoi przechodzą bramami (skrzydła otwierają się, gdy podchodzą, i zostają zamknięte, gdy
+przed bramą stoi wróg). Wróg burzy mur działami albo taranem, a wręcz bardzo wolno; wyłom zostaje gruzem, przez który się przechodzi. Wieża mieści 4 strzelców, którzy z góry
 sięgają dalej. Armata bije prosto (kula toczy się i powala kilku), moździerz stromo nad murami (zabójczy, ale
 niecelny); oba strzelają z miejsca.
+
+**Drabiny i taran.** Panel zaznaczonej piechoty ma rząd „Na mury”. Oddział staje i robi sprzęt: drabiny 12 s za
+15 drewna, taran 25 s za 40 drewna. Potem prawy klik w mur albo bramę wroga. Drabiny stają na szerokości 10 m, piechota
+przechodzi po nich na drugą stronę i mogą z nich korzystać inne twoje oddziały piechoty (jazda i działa nie).
+Obrońca, który stoi przy drabinach i z nikim nie walczy, zrzuca je. Taran idzie wolno, ale jego daszek zatrzymuje
+część strzał, a bramę wyważa w pół minuty. „Porzuć” zostawia sprzęt.
+
+**Ludzie na murze.** Strzelcy na murze sięgają 10 m dalej, blanki osłaniają ich przed większością strzał, a wróg pod
+murem ich nie dosięgnie. Piechota na murze zrzuca drabiny. Komputer też szturmuje drabinami i taranem, wszystkimi
+naraz, a swoich strzelców stawia na murze, gdy podchodzisz.
 
 **Przodek i pole ostrzału.** Działo maszeruje zaprzęgnięte, a strzela odprzęgnięte. Po rozkazie marszu obsługa
 najpierw je zaprzęga, a po zatrzymaniu odprzęga. Każda z tych czynności trwa: działa konne 5 s, falkonety 6 s,

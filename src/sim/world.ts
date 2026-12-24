@@ -1,3 +1,4 @@
+import { type Ladder, stepSiege } from './siege.ts';
 import { SIDE_COUNT } from './layout.ts';
 import { doorOfX, doorOfZ } from './placement.ts';
 import { AI, type AiCharacter, AI_TUNING, ARMS_GOODS, ARMY, BATTLE, BUILDINGS, CAMPAIGN, ERAS, MAP, PAY, PEOPLE, SIM, START_AGE, TOWER, TOWN, UNITS } from '../config.ts';
@@ -74,6 +75,8 @@ export interface World {
   stand: Stand;
   /** Gates set into walls, for the view (the rules read nav.wallGate). */
   gates: Gate[];
+  /** Ladders standing against walls (sim/siege.ts). Absent = none. */
+  ladders?: Ladder[];
   /** The places in the middle worth holding (points.ts). */
   points: Point[];
   mode: GameMode;
@@ -403,6 +406,7 @@ export function stepWorld(world: World, dtSeconds: number): void {
   // The player's streets that wait for stone (the computer lays its own in ai.ts).
   if (world.stepCount % Math.round(WANTED_EVERY_S / SIM.stepSeconds) === 0) layWantedStreets(world, PLAYER, AI.roadStoneReserve);
   stepQueues(world);
+  stepSiege(world, dtSeconds);
   stepAnchors(world, dtSeconds);
   stepSoldiers(world, dtSeconds);
   stepMelee(world);

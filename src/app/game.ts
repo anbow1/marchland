@@ -11,6 +11,7 @@ import { cliffKind, DEPOSITS, forestCoverAt, facingToEnemy, heightAtM, isWater, 
 import { type BuildingKind, type CommandResult, COMPUTER, type Difficulty, NOWHERE, PLAYER, RESOURCE_IDS, type ResourceId, type Side, type UnitKind } from '../sim/types.ts';
 import { type CampaignSetup, type CampaignState, canPayTribute, payTribute, playerArmy, settlement } from '../sim/campaign.ts';
 import { createWorld, findRegiment, type GameMode, stepWorld, type World } from '../sim/world.ts';
+import { cmdDropGear, cmdMakeGear, cmdManWall, cmdStorm, mayCarry } from '../sim/siege.ts';
 import { workState } from '../sim/economy.ts';
 import { type BattleSetup, battleMen, type BattleState, cmdBeginBattle, deployMiddle } from '../sim/battle.ts';
 import { CpuTimer } from '../render/perf.ts';
@@ -223,6 +224,16 @@ export class Game implements ControlTarget {
         const c = this.world.campaign;
         if (c) this.report(payTribute(this.world, c));
       },
+      gear: (gear) => {
+        let result: CommandResult = 'notThisUnit';
+        for (const id of this.selected) {
+          const r = findRegiment(this.world, id);
+          if (!r || !mayCarry(r)) continue;
+          const one = gear ? (r.gear === gear || r.gearMaking ? null : cmdMakeGear(this.world, id, gear)) : cmdDropGear(this.world, id);
+          if (one && result !== 'ok') result = one;
+        }
+        this.report(result);
+      },
       beginBattle: () => {
         this.report(cmdBeginBattle(this.world));
         this.loop.paused = false;
@@ -430,6 +441,9 @@ export class Game implements ControlTarget {
     return `<b>${title}</b> · ${T.campLeft}: ${enemies}${foragers}`;
   }
 
+  /** When ladders were last reported thrown down: several go over together. */
+  private ladderToastS = -99;
+
   private distanceFromCamera(x: number, z: number): number {
     const cam = this.view.stage.camera.position;
     return Math.hypot(cam.x - x, cam.y - heightAtM(x, z), cam.z - z);
@@ -491,6 +505,24 @@ export class Game implements ControlTarget {
       case 'wallBroken':
         this.sound.play('stone', distanceM);
         if (!mine) this.hud.toast(T.wallBroken, 'bad', [e.x, e.z]);
+        break;
+      case 'gearReady':
+        if (mine) {
+          this.sound.play('build');
+          this.hud.toast(T.siege.ready, 'good');
+        }
+        break;
+      case 'laddersUp':
+        this.sound.play('build', distanceM);
+        this.hud.toast(mine ? T.siege.laddersUp : T.siege.enemyLadders, mine ? 'good' : 'bad', mine ? null : [e.x, e.z]);
+        break;
+      case 'ladderDown':
+        this.sound.play('thud', distanceM);
+        if (this.world.timeS - this.ladderToastS > 5) this.hud.toast(T.siege.laddersDown, mine ? 'bad' : 'good', mine ? [e.x, e.z] : null);
+        this.ladderToastS = this.world.timeS;
+        break;
+      case 'ramHit':
+        this.sound.play('ram', distanceM);
         break;
       case 'rearmed':
         if (mine) {
@@ -792,6 +824,12 @@ export class Game implements ControlTarget {
       const holder = p.owner === -1 ? T.nobodys : p.owner === PLAYER ? T.hover.yours : T.hover.enemy;
       const taking = p.taker === -1 ? '' : ` · ${T.taking}: ${p.taker === PLAYER ? T.hover.yours : T.hover.enemy} ${Math.floor((p.progressS / POINTS.holdS) * 100)}%`;
       return `${T.points[p.kind]} (${holder})${taking} — ${T.pointAbout}`;
+    }
+    const wall = wallCellAt(this.world.nav, x, z);
+    if (wall >= 0) {
+      const mine = this.world.nav.wallSide[wall] === PLAYER;
+      if (mine && this.world.nav.wallGate[wall] === 1) return `${T.siege.gate} (${T.hover.yours})`;
+      return mine ? T.siege.ownWall : T.siege.enemyWall;
     }
     for (const d of DEPOSITS) if (Math.hypot(x - d.x, z - d.z) < TOWN.depositRadiusM) return d.kind === 'stone' ? T.hover.stone : T.hover.ore;
     if (isWater(x, z)) return T.hover.lake;
@@ -1225,9 +1263,37 @@ export class Game implements ControlTarget {
       this.report(result);
       return;
     }
+    // On our own wall (not its gate: they go through that): the foot among the chosen go up and stand along it.
+    const own = faceToX === null && !queued ? wallCellAt(this.world.nav, x, z) : -1;
+    if (own >= 0 && this.world.nav.wallSide[own] === PLAYER && this.world.nav.wallGate[own] !== 1) {
+      const foot = ids.filter((id) => {
+        const r = findRegiment(this.world, id);
+        return r && !r.def.cavalry && !r.def.engine;
+      });
+      let up = 0;
+      for (const id of foot) if (cmdManWall(this.world, id, x, z) === 'ok') up++;
+      if (foot.length > 0) {
+        this.hud.toast(up > 0 ? T.siege.goingUp : T.siege.noPost, up > 0 ? 'good' : 'bad');
+        this.sound.play(up > 0 ? 'click' : 'deny');
+      }
+      if (foot.length === ids.length) return;
+      ids = ids.filter((id) => !foot.includes(id));
+    }
     // On an enemy wall: the shooters among the chosen batter it (guns and mortars break it); the others march up.
     const wall = faceToX === null ? wallCellAt(this.world.nav, x, z) : -1;
     if (wall >= 0 && this.world.nav.wallSide[wall] !== PLAYER) {
+      // Whoever carries ladders or a ram, and the foot that fights hand to hand, storm it.
+      const storming = ids.filter((id) => {
+        const r = findRegiment(this.world, id);
+        return r && mayCarry(r) && (r.gear || r.def.missileRangeM <= 0);
+      });
+      let stormed: CommandResult = 'ok';
+      for (const id of storming) stormed = cmdStorm(this.world, id, x, z);
+      if (storming.length > 0) {
+        this.report(stormed);
+        if (storming.length === ids.length) return;
+        ids = ids.filter((id) => !storming.includes(id));
+      }
       const shooters = ids.filter((id) => (findRegiment(this.world, id)?.def.missileRangeM ?? 0) > 0);
       if (shooters.length > 0) {
         let result: CommandResult = 'ok';
