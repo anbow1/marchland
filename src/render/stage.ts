@@ -43,8 +43,8 @@ const CAMERA_FAR_M = 6000;
  * plaster and tiles drift towards one beige), so colour is pushed back out from grey and the mid-tones are given a
  * little more contrast round middle grey. Linear HDR in, linear HDR out.
  */
-const GRADE_SATURATION = 1.35;
-const GRADE_CONTRAST = 1.14;
+const GRADE_SATURATION = 1.2;
+const GRADE_CONTRAST = 1.08;
 const MIDDLE_GREY = 0.18;
 /**
  * Split toning, as a film grade does it: shade leans cool (the blue sky fills it), sunlit faces lean warm

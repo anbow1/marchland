@@ -30,18 +30,19 @@ export interface LightPreset {
 // roof and rank. Lighting sheet: clear noon 100 000 lx, golden hour 12 000 lx; at 30° the direct beam
 // is about two thirds of noon. A bright hazy sky with broken cloud adds nearly half of that on level
 // ground, which is what keeps the shaded side of a house readable. Sun about
-// 4500 K, zenith 10 000 K. EV100 half a stop under the sunny-16 value (15): scanned grass and thatch
-// sit in the middle of the tone curve. The haze is a light autumn one (visibility about 8 km).
+// 4500 K, zenith 10 000 K. EV100 a stop and a third under the sunny-16 value (15): scanned grass and thatch are dark
+// things (they reflect a tenth to a fifth), and at 14.3 the middle of the picture sat at 60 of 255, an evening, not an
+// afternoon; here it is about 95. The haze is that of a clear day (visibility about 12 km).
 export const AFTERNOON: LightPreset = {
   sunAzimuthDeg: 236,
   sunElevationDeg: 30,
   sunIlluminanceLux: 68_000,
-  skyIlluminanceLux: 24_000,
+  skyIlluminanceLux: 28_000,
   sunTint: [1, 0.9, 0.74],
   zenithTint: [0.3, 0.48, 1],
   horizonTint: [0.74, 0.84, 1],
-  ev100: 14.3,
-  hazePerM: 0.00034,
+  ev100: 13.65,
+  hazePerM: 0.00024,
 };
 
 /** Pre-exposure for an EV100 (Lagarde & de Rousiers 2014). */

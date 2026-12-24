@@ -194,17 +194,20 @@ export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false)
   // Leaf litter only where the trees stand thick: thin woodland keeps its grass.
   const forest = smoothstep(0.4, 0.7, what.b.add(ragged.mul(0.6)));
   const made = texture(works, xz.div(MAP.sizeM).add(0.5));
-  const earth = smoothstep(0.44, 0.56, max(what.g, made.r).add(ragged.mul(0.55)));
+  /** Crumbs under a metre: what frays the edge of a road or a yard. The broad noise that shapes the woods' edges made a street wander like a stream. */
+  const crumb = cheap ? fine : noiseAt(7.3, 0.19, 0.83);
+  const frayed = crumb.sub(0.5);
+  const earth = smoothstep(0.42, 0.6, max(what.g.add(ragged.mul(0.55)), made.r.add(frayed.mul(0.34)).add(coarse.sub(0.5).mul(0.1))));
   const rock = smoothstep(0.38, 0.62, what.a.add(ragged.mul(0.7)));
   const soil = smoothstep(0.4, 0.6, made.g.add(ragged.mul(0.2)));
   // Roads are cart tracks: trodden bare earth, its edges ragged where the turf creeps in.
-  const paved = smoothstep(0.35, 0.65, made.a.add(ragged.mul(0.45)));
+  const paved = smoothstep(0.36, 0.62, made.a.add(frayed.mul(0.2)));
   // Across a track the map rises from its edges to a flat middle: wheel ruts run just inside the edges,
   // and down the middle, where no wheel goes, tufts of grass hold on.
   const rutBand = smoothstep(0.5, 0.66, made.a).mul(float(1).sub(smoothstep(0.78, 0.92, made.a)));
   const crown = smoothstep(0.97, 1.0, made.a).mul(smoothstep(0.45, 0.7, fine.add(coarse.mul(0.4)).sub(0.2)));
   // A street's kerb: a band of set stones along its edge, where the paving gives way to the verge.
-  const kerb = smoothstep(0.4, 0.5, made.a).mul(float(1).sub(smoothstep(0.56, 0.64, made.a)));
+  const kerb = smoothstep(0.46, 0.52, made.a).mul(float(1).sub(smoothstep(0.57, 0.63, made.a))).mul(smoothstep(0.3, 0.55, crumb));
   // Its middle, trodden by feet and hooves: a little darker and smoother than the wheel tracks either side.
   const trodden = smoothstep(0.92, 1.0, made.a);
   // v runs against z so the scans' normals keep their handedness on the ground (tangent +X, bitangent −Z).
@@ -214,7 +217,7 @@ export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false)
   const uvOf = (id: SurfaceId, scale: number): Node<'vec2'> => ground.div(lib.sizeM[id] * scale);
   const groundTurned = vec2(turned.x, turned.y.negate());
   /** Where each of a scan's two readings shows: soft patches a few metres across, never a straight seam. */
-  const which = smoothstep(0.3, 0.7, noiseAt(7.3, 0.19, 0.83));
+  const which = smoothstep(0.3, 0.7, crumb);
   /**
    * A scan's colour without its repeat: read twice (as laid, and turned, scaled and shifted), the two
    * mixed by `which`, and the mix pushed back out from the scan's average so the blend does not wash the
@@ -274,7 +277,8 @@ export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false)
   // Its clumps and worn spots only right by the camera: from a middling height they are pale blotches a
   // metre or three across, like spilt paint, so by 40 m they have faded into the photograph's average and
   // the meadow reads by the grain of the grass scan and the broad swathes below.
-  const pastureMix = cheap ? pastureRaw : mix(pastureMean, pastureRaw, float(1).sub(smoothstep(12, 40, distanceM)).mul(0.5).add(0.03));
+  // Very low keeps half of them: at full strength they lay on the grass like flat stones.
+  const pastureMix = cheap ? mix(pastureMean, pastureRaw, 0.4) : mix(pastureMean, pastureRaw, float(1).sub(smoothstep(12, 40, distanceM)).mul(0.5).add(0.03));
   // The photograph's bare, sun-burnt spots read as yellow blotches from a strategy camera: keep their
   // brightness, take their yellow (no more red than four fifths of the green, little blue).
   const pastureGreen = vec3(min(pastureMix.x, pastureMix.y.mul(0.78)), pastureMix.y, min(pastureMix.z, pastureMix.y.mul(0.55)));
@@ -292,7 +296,7 @@ export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false)
       const sandy = mix(vec3(0.43, 0.31, 0.19).mul(shade), earthScan, 0.2);
       const rutted = sandy.mul(float(1).sub(rutBand.mul(0.28))).mul(float(1).sub(trodden.mul(0.12)));
       const kerbStone = vec3(0.4, 0.38, 0.35).mul(shade.clamp(0.7, 1.3));
-      return mix(mix(rutted, pasture.mul(0.85), crown.mul(0.25)), kerbStone, kerb.mul(0.8));
+      return mix(mix(rutted, pasture.mul(0.85), crown.mul(0.25)), kerbStone, kerb.mul(0.16));
     }
     const near = untiled(id, 1, 0);
     const season = SEASON_TINT[id];
@@ -316,14 +320,14 @@ export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false)
   // saturated overall, so the land does not read as one coat of green paint.
   const swathe = noiseAt(140, 0.29, 0.61);
   const wildShare = float(1).sub(forest).mul(float(1).sub(rock)).mul(float(1).sub(earth)).mul(float(1).sub(soil)).mul(float(1).sub(paved));
-  const swatheTint = mix(vec3(0.78, 0.86, 0.8), vec3(1.14, 1.1, 0.86), smoothstep(0.25, 0.75, swathe));
+  const swatheTint = mix(vec3(0.72, 0.82, 0.78), vec3(1.26, 1.16, 0.92), smoothstep(0.25, 0.75, swathe));
   const turf = colour.mul(tone).mul(mix(vec3(1), swatheTint, wildShare));
   const grey = turf.dot(luminance);
   // Beyond the land that may be built on (the map's square; checkSite's edge) the ground is a shade darker
   // and greyer, so the player sees where building stops: a keep near a corner has little room behind it.
   const edgeM = max(positionWorld.x.abs(), positionWorld.z.abs());
   const beyond = smoothstep(MAP.halfM - TOWN.buildingRadiusM - 3, MAP.halfM - TOWN.buildingRadiusM - 1, edgeM);
-  const land = mix(turf, vec3(grey), wildShare.mul(0.06));
+  const land = mix(turf, vec3(grey), wildShare.mul(0.14));
   material.colorNode = mix(land, mix(land, vec3(grey), 0.45).mul(0.62), beyond);
   if (lib.detailed) {
     const bump = blend((id) => texture(lib.normal, uvOf(id, 1)).depth(int(layerOf(id))).rgb).mul(2).sub(1);

@@ -32,7 +32,7 @@ Przełączniki w adresie do pomiarów i zrzutów: `?autostart` (bez menu), `&q=h
   przez stałą pre-ekspozycję, więc bufory półprecyzji się nie przepełniają; ekspozycja stała dla presetu
   (kamera zawsze patrzy w dół na oświetlony teren). Późne popołudnie wczesnej jesieni: słońce 30° nad
   horyzontem, długie cienie.
-- **Korekcja kolorów** (`stage.ts`, `grade`): przed krzywą tonów nasycenie 1.35 i kontrast 1.14 wokół
+- **Korekcja kolorów** (`stage.ts`, `grade`): przed krzywą tonów nasycenie 1.2 i kontrast 1.08 wokół
   średniej szarości, potem tonowanie dzielone jak w filmie: cień w stronę chłodnego nieba (0.97, 0.99,
   1.08), światło w stronę ciepłego słońca (1.03, 1.00, 0.95), obie barwy o luminancji 1 (zmienia się
   odcień, nie jasność), i winieta 8% w rogach. Silniejsze tony (1.05/0.89) zażółcały trawę w oliwkę: zostały słabe. Technika z mediveal-village (ich `stage.ts`) i z filmu
@@ -98,6 +98,15 @@ Przełączniki w adresie do pomiarów i zrzutów: `?autostart` (bez menu), `&q=h
   (bez pobierania), z normalnymi wygiętymi od środka korony (miękka bryła w słońcu) i kolorem
   wierzchołków przyciemniającym wnętrze (tania okluzja). Ścięte drzewo zostawia pień i sadzonkę, która
   odrasta.
+- **Łąka z daleka** (`meadowView.ts`): źdźbła przy kamerze są z wysokości stratega cieńsze niż piksel, więc otwarte pole było
+  jedną zieloną płachtą. Na nim stoją kępy długiej trawy i kwiatów (metr–dwa szerokości): pięć kart malowanych w kodzie,
+  odchylonych od środka, bo pionowe karty na krzyż widać z góry jako kreski. Rosną skupiskami według wolnego szumu (jeden kwiat
+  na skupisko), jeden mesh na kwadrat mapy i jeden materiał; gęstość według ustawienia (co 2,3 / 3 / 4 m), zanikają progiem
+  przezroczystości, a cały kwadrat za zasięgiem nie jest rysowany. Samotne drzewa na polach (`forestView.ts`, `buildLoneTrees`)
+  są tylko dla oka: symulacja i drwale ich nie znają.
+- **Drogi bez schodków** (`groundWorks.ts`, `soften`): drogi leżą na polach siatki 2 m, więc ukośna szła schodkami. Warstwa
+  dróg jest rozmywana cztery razy (1-2-1) i wzmacniana 1,45 ×, tylko w prostokącie, w którym drogi leżą, i tylko gdy się
+  zmienią; brzeg strzępi drobny szum (`crumb` w `terrainView.ts`), nie ten, który kształtuje skraj lasu.
 - **Wycinka pod budowę** (`clearings.ts`): instancja drzewa czy krzaka pod budynkiem, drogą lub polem
   zmniejsza się do zera i wraca po rozbiórce.
 - **Pola i winnice** (`cropsView.ts`, `vinesView.ts`): zboże rośnie zielone i złocieje, winorośl ma

@@ -2,13 +2,14 @@ import { WorkersView } from '../render/workersView.ts';
 import { AnimalsView } from '../render/animalsView.ts';
 import { GroundEffects } from '../render/groundEffects.ts';
 import { ShotSmokeView } from '../render/shotSmokeView.ts';
-import { Vector3 } from 'three/webgpu';
+import { type InstancedMesh, Vector3 } from 'three/webgpu';
 import { heightAtM, townX, townZ } from '../sim/terrain.ts';
 import { CAMERA, TOWN } from '../config.ts';
 import type { BuildingKind } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 import { ArmyView } from '../render/armyView.ts';
 import { buildForest, type Forest } from '../render/forestView.ts';
+import { buildMeadow, cullMeadow } from '../render/meadowView.ts';
 import { PointsView } from '../render/pointsView.ts';
 import { createPoints } from '../sim/points.ts';
 import { addHorizon } from '../render/horizonView.ts';
@@ -95,6 +96,7 @@ export class WorldView {
   private shades: FigureShadows | null = null;
   private readonly cull = new ViewCull();
   private grass!: GrassView;
+  private meadow: InstancedMesh[] = [];
   private clockS = 0;
   private readonly clearings = new Clearings();
   private readonly offset = { x: 0, y: 0, z: 0 };
@@ -131,6 +133,8 @@ export class WorldView {
     onProgress(0.45);
     this.forest = buildForest(quality, surfaces);
     for (const mesh of this.forest.meshes) scene.add(mesh);
+    this.meadow = buildMeadow(quality);
+    for (const mesh of this.meadow) scene.add(mesh);
     t = logStage('forest', t);
     onProgress(0.55);
     this.town = new TownView(scene, surfaces);
@@ -170,6 +174,7 @@ export class WorldView {
     shareStaticInstanceShaders(this.stage.renderer, scene);
     for (const s of land.scattered) this.clearings.add(s.mesh, s.reachM);
     for (const mesh of this.forest.meshes) if (mesh.name !== 'stumps') this.clearings.add(mesh, 2.4);
+    for (const mesh of this.meadow) this.clearings.add(mesh, 0.7);
     t = logStage(`towns and armies (${models} building models)`, t);
     onProgress(0.7);
     await this.lighting.bakeProbe(this.stage.camera);
@@ -211,6 +216,7 @@ export class WorldView {
     this.lighting.update(cam, pose.targetX, targetY, pose.targetZ, reachM, this.clockS);
     this.works.update(world, frameSeconds);
     this.grass.update(cam.position, targetY, this.clockS, frameSeconds, cam.fov, this.stage.renderer.domElement.height);
+    cullMeadow(this.meadow, cam.position);
     this.clearings.update(world);
     this.town.setViewer(cam.position.x, cam.position.y, cam.position.z);
     this.town.update(world, frameSeconds);

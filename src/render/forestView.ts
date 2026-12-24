@@ -1,7 +1,9 @@
 import { type BufferGeometry, Color, InstancedMesh, Matrix4, type MeshStandardNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
-import { MAP } from '../config.ts';
+import { MAP, POINTS } from '../config.ts';
+import { fbm2 } from '../core/noise.ts';
 import { Rng } from '../core/rng.ts';
-import { forestCoverAt, heightAtM, isImpassable, townX, townZ } from '../sim/terrain.ts';
+import { THREE_TOWNS } from '../sim/setting.ts';
+import { forestCoverAt, heapShare, heightAtM, isImpassable, lakeShare, pointX, pointZ, townX, townZ } from '../sim/terrain.ts';
 import { type CrownKind, crownGeometry, foliageMaterial } from './foliage.ts';
 import { growthOf, type Stand, TREES } from '../sim/trees.ts';
 import { LAYOUT } from '../sim/layout.ts';
@@ -44,7 +46,7 @@ const PALETTE: Record<CrownKind, { greens: readonly number[]; turning: readonly 
   spruce: { greens: [0x2c4426, 0x30492b, 0x283f27, 0x37512f, 0x3b5531], turning: [], turningShare: 0 },
   round: { greens: [0x48662a, 0x52722c, 0x5e7d31, 0x3f5c26, 0x6a8838, 0x577a33, 0x76923c, 0x44612e], turning: [0x8a6a30, 0x9c7c38, 0x7f4a2a, 0x96653a], turningShare: 0.05 },
   slender: { greens: [0x7a9a3c, 0x8aa946, 0x6f9236, 0x98b452], turning: [0xa8963e, 0x9c8a3a], turningShare: 0.08 },
-  bush: { greens: [0x3e5a24, 0x48662a, 0x55722e, 0x5f7c34, 0x384f22], turning: [0x8a5a2a, 0x9a3e2a], turningShare: 0.06 },
+  bush: { greens: [0x3e5a24, 0x48662a, 0x55722e, 0x5f7c34, 0x384f22], turning: [0x8a6a2e, 0x8c5230], turningShare: 0.06 },
 };
 
 /** A stable number in 0…1 from an index and a salt. */
@@ -80,6 +82,10 @@ export interface Forest {
 const MAX_STUMPS = 1500;
 /** Bushes are tried on a grid this many metres apart. */
 const BUSH_PITCH_M = 6;
+/** Lone trees are tried on a grid this many metres apart. */
+const LONE_PITCH_M = 52;
+/** The sides that have a keep on this map. */
+const KEEPS: readonly (0 | 1 | 2)[] = THREE_TOWNS ? [0, 1, 2] : [0, 1];
 
 export function buildForest(quality: Quality, lib: SurfaceLibrary): Forest {
   const barkMaterial = surfaceMaterial(lib, 'tree');
@@ -152,6 +158,7 @@ export function buildForest(quality: Quality, lib: SurfaceLibrary): Forest {
     }
     pairs.push([trunk, crown]);
   }
+  meshes.push(...buildLoneTrees(quality, trunks, crowns, barkMaterial, leaves));
   meshes.push(...buildBushes(quality, crowns.get('bush') as BufferGeometry, leaves));
   // Stumps: a short sawn trunk where a tree was felled, beside the sapling planted for it.
   const stumpBuilder = new MeshBuilder(0, paints);
@@ -219,8 +226,71 @@ export function buildForest(quality: Quality, lib: SurfaceLibrary): Forest {
 }
 
 /**
- * Bushes: thick along the forest's edges, a few in its undergrowth and a rare one out in the meadows; none
- * in water, on rock or by the keeps. Built on buildings and roads they are cleared like the trees (clearings.ts).
+ * Lone trees out in the open, an oak or a few birches together, for the eye only: too few to matter to anyone's
+ * march, and not on the woodcutters' list. None by the keeps or the places in the middle, in water or on rock.
+ */
+function buildLoneTrees(quality: Quality, trunks: ReadonlyMap<CrownKind, BufferGeometry>, crowns: ReadonlyMap<CrownKind, BufferGeometry>, bark: MeshStandardNodeMaterial, leaves: MeshStandardNodeMaterial): InstancedMesh[] {
+  const rng = new Rng(MAP.terrainSeed + 223);
+  const half = MAP.halfM + 40;
+  const byKind = new Map<string, { kind: CrownKind; at: number[][] }>();
+  const plant = (kind: CrownKind, x: number, z: number, size: number): void => {
+    if (forestCoverAt(x, z) > 0.12 || isImpassable(x, z) || heapShare(x, z) < 1.1 || lakeShare(x, z) < 1.1) return;
+    if (KEEPS.some((side) => Math.hypot(x - townX(side), z - townZ(side)) < 62)) return;
+    if (POINTS.list.some((p, i) => Math.hypot(x - pointX(i, p.sideM), z - pointZ(i, p.sideM)) < 34)) return;
+    const key = `${kind}:${Math.floor(x / CHUNK_M)}:${Math.floor(z / CHUNK_M)}`;
+    const group = byKind.get(key) ?? { kind, at: [] };
+    group.at.push([x, z, size, rng.range(0, Math.PI * 2), rng.range(0.85, 1.1), rng.range(0.9, 1.15)]);
+    byKind.set(key, group);
+  };
+  const pitch = quality === 'high' ? LONE_PITCH_M : LONE_PITCH_M * 1.25;
+  for (let gz = -half; gz < half; gz += pitch) {
+    for (let gx = -half; gx < half; gx += pitch) {
+      const x = gx + rng.next() * pitch;
+      const z = gz + rng.next() * pitch;
+      const roll = rng.next();
+      if (roll < 0.3) plant('round', x, z, rng.range(1.05, 1.5));
+      else if (roll < 0.48) {
+        const n = rng.int(2, 4);
+        for (let i = 0; i < n; i++) plant('slender', x + rng.range(-6, 6), z + rng.range(-6, 6), rng.range(0.75, 1.15));
+      }
+    }
+  }
+  const out: InstancedMesh[] = [];
+  const m = new Matrix4();
+  const p = new Vector3();
+  const s = new Vector3();
+  const q = new Quaternion();
+  const up = new Vector3(0, 1, 0);
+  const colour = new Color();
+  let n = 0;
+  for (const [key, { kind, at }] of byKind) {
+    const trunk = new InstancedMesh(trunks.get(kind) as BufferGeometry, bark, at.length);
+    const crown = new InstancedMesh(crowns.get(kind) as BufferGeometry, leaves, at.length);
+    trunk.name = `lone trunks ${key}`;
+    crown.name = `lone crowns ${key}`;
+    at.forEach(([x, z, size, yaw, shade, tall], i) => {
+      p.set(x as number, heightAtM(x as number, z as number) - 0.15, z as number);
+      s.set(size as number, (size as number) * (tall as number), size as number);
+      q.setFromAxisAngle(up, yaw as number);
+      m.compose(p, q, s);
+      trunk.setMatrixAt(i, m);
+      crown.setMatrixAt(i, m);
+      trunk.setColorAt(i, colour.setRGB(1, 1, 1));
+      crown.setColorAt(i, foliageColour(kind, 7000 + n++, shade as number, colour));
+    });
+    for (const mesh of [trunk, crown]) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      out.push(markStaticInstances(mesh));
+    }
+  }
+  return out;
+}
+
+/**
+ * Bushes: thick along the forest's edges, a few in its undergrowth, and out in the meadows thickets here and there with
+ * nothing between; none in water, on rock or by the keeps. Built on buildings and roads they are cleared like the trees (clearings.ts).
  */
 function buildBushes(quality: Quality, geometry: BufferGeometry, material: MeshStandardNodeMaterial): InstancedMesh[] {
   const rng = new Rng(MAP.terrainSeed + 211);
@@ -237,7 +307,9 @@ function buildBushes(quality: Quality, geometry: BufferGeometry, material: MeshS
       const yaw = rng.range(0, Math.PI * 2);
       const shade = rng.range(0.85, 1.1);
       const cover = forestCoverAt(x, z);
-      const chance = (cover > 0.12 && cover < 0.6 ? 0.55 : cover >= 0.6 ? 0.1 : 0.012) * keep;
+      // Thickets gather where a slow noise is high.
+      const thicket = cover > 0.12 ? 0 : Math.max(0, fbm2(x / 34 + 3.1, z / 34 + 7.7, 3, MAP.terrainSeed + 21) * 0.5 - 0.1) * 1.5;
+      const chance = (cover > 0.12 && cover < 0.6 ? 0.55 : cover >= 0.6 ? 0.1 : 0.008 + thicket) * keep;
       if (roll >= chance || isImpassable(x, z)) continue;
       if (Math.hypot(x - townX(0), z - townZ(0)) < 70 || Math.hypot(x - townX(1), z - townZ(1)) < 70) continue;
       const key = `${Math.floor(x / CHUNK_M)}:${Math.floor(z / CHUNK_M)}`;
