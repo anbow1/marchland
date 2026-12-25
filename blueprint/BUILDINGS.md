@@ -85,7 +85,7 @@ What each is for:
 - **Cathedral** — The middle ages' great building (keep level 3, one to a town): +8 morale to every regiment (+2 a level above the first), houses fill 25 % sooner. Built from the keep's stone kit: nave, transept, a crossing tower and two west towers.
 - **Town Hall** — The early modern great building (keep level 4, one to a town): 25 % more gold from the town (+5 % a level above the first).
 - **Manufactory** — The 19th century's great building (keep level 5, one to a town): every workshop 20 % faster (+5 % a level above the first).
-- **Road** — drawn from point to point; carriers, workers and builders take it whenever it shortens the walk.
+- **Road** — point at two buildings and it lays itself out between them, from door to door along the lines between the plots (with the grid off: a straight line from point to point); carriers, workers and builders take it whenever it shortens the walk.
 - **Gate** — set in a gap of the side's own wall, or standing alone as a gatehouse with its own stretch of wall (R turns it a quarter); the AI shuts the approaches with wall and gate.
 - **Wall** — drawn from point to point like a road; it blocks people and soldiers of both sides, so leave a gap (or a gate) where your own must pass.
 

@@ -154,7 +154,8 @@ na prawdziwe czasy dostaw. Przełącznik w `config.ts`, oba tryby pod testami.
   poziomem, więc rolnictwo zajmuje teren i naturalnie tworzy wieś obok miasta.
   Rzemiosło i chaty stawia się przy zamku.
 - **Drogi** (zrobione): rysowane od punktu do punktu (klawisz G albo przycisk
-  w menu budowy), kosztują kamień. Gracz kładzie ulice sam (siatka tylko wyrównuje budynki); komputer daje
+  w menu budowy), kosztują kamień. Gracz wskazuje dwa miejsca, a przy włączonej siatce trasa wytycza się sama: od
+  drzwi do drzwi, między działkami, po istniejących ulicach (`src/sim/roadPlan.ts`); komputer daje
   budynkom na siatce ulicę od skrzyżowania do skrzyżowania, a budynki spoza siatki łączy polnymi
   drogami (za darmo, bez bruku, 1,2× szybciej). Ludzie sami wybierają najszybszą trasę:
   drogą idą 1,4× szybciej, w lesie wolniej, budynki i wodę omijają. Gdzie drogi

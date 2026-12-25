@@ -210,7 +210,7 @@ What each is for:
 
 - **Keep** — the heart of the town: storehouse, first household, last defence.
 ${roles.join('\n')}
-- **Road** — drawn from point to point; carriers, workers and builders take it whenever it shortens the walk.
+- **Road** — point at two buildings and it lays itself out between them, from door to door along the lines between the plots (with the grid off: a straight line from point to point); carriers, workers and builders take it whenever it shortens the walk.
 - **Gate** — set in a gap of the side's own wall, or standing alone as a gatehouse with its own stretch of wall (R turns it a quarter); the AI shuts the approaches with wall and gate.
 - **Wall** — drawn from point to point like a road; it blocks people and soldiers of both sides, so leave a gap (or a gate) where your own must pass.
 
@@ -369,6 +369,7 @@ i drogi są decyzją gracza, a nie ozdobą.
   granicę. Budynek można obrócić przed postawieniem i **w trakcie budowy** (R albo przycisk w panelu);
   drzwi wyznaczają, gdzie podchodzą ludzie. Limit: ${TOWN.maxBuildings} budynków na stronę.
 - **Droga** to linia od punktu do punktu na siatce ${ROADS.cellM} m; kosztuje ${fixed(ROADS.stonePerCell * (10 / ROADS.cellM))} kamienia za 10 m.
+  Przy włączonej siatce wytycza się sama między dwoma budynkami, środkiem między działkami; bez siatki idzie prosto.
   Ludzie sami wybierają najszybszą trasę (drogą idą ${fixed(ROADS.roadSpeedFactor)}× szybciej) i omijają budynki oraz wodę.
 - Komputer stawia według tych samych reguł: rzemiosło i chaty w pierścieniach wokół zamku, zagrody
   w wiosce z polami za plecami, drwala przy najbliższej ścianie lasu, rybaka nad jeziorem,

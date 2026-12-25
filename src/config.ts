@@ -211,6 +211,35 @@ export const ROADS = {
   maxWaypoints: 96,
 } as const;
 
+/** A road that finds its own way between two places (src/sim/roadPlan.ts), while the grid is on. */
+export const WAYS = {
+  /** An end pointed at this near a building's door, a road or a line between two squares is drawn to it (m). */
+  doorSnapM: 5,
+  roadSnapM: 4,
+  lineSnapM: 4,
+  /** The lines between the squares draw a road only this near the keep (m): further out it goes as the land lies. */
+  gridReachM: 160,
+  /** What a cell of 2 m costs the way: a road already there, the line half-way between two squares, a square of the grid, open land further out, wood, a rock outcrop. */
+  laidCost: 0.45,
+  laneCost: 0.8,
+  squareCost: 1.8,
+  openCost: 1.25,
+  forestCost: 2,
+  rockCost: 3,
+  /** And more for a cell of a field, and for one right by a house's wall. */
+  fieldCost: 8,
+  wallsideCost: 1.4,
+  /** A bend of 0, 45 and 90 degrees. */
+  bendCost: [0, 0.9, 2] as readonly number[],
+  /** The least a cell to the goal is taken to cost (the search leans towards the goal by this much). */
+  guess: 0.75,
+  /** The search looks this many cells past the two ends, and this far round for the nearest road when there is no second end. */
+  marginCells: 20,
+  seekCells: 45,
+  /** And gives up after so many steps. */
+  maxLooked: 250_000,
+} as const;
+
 /** Walls are drawn like roads, a cell at a time, and stop everyone; the enemy's men batter them down. */
 export const WALLS = {
   /** Stone for each 2 m of wall. */

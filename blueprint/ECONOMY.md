@@ -92,6 +92,7 @@ i drogi są decyzją gracza, a nie ozdobą.
   granicę. Budynek można obrócić przed postawieniem i **w trakcie budowy** (R albo przycisk w panelu);
   drzwi wyznaczają, gdzie podchodzą ludzie. Limit: 64 budynków na stronę.
 - **Droga** to linia od punktu do punktu na siatce 2 m; kosztuje 1.7 kamienia za 10 m.
+  Przy włączonej siatce wytycza się sama między dwoma budynkami, środkiem między działkami; bez siatki idzie prosto.
   Ludzie sami wybierają najszybszą trasę (drogą idą 1.4× szybciej) i omijają budynki oraz wodę.
 - Komputer stawia według tych samych reguł: rzemiosło i chaty w pierścieniach wokół zamku, zagrody
   w wiosce z polami za plecami, drwala przy najbliższej ścianie lasu, rybaka nad jeziorem,

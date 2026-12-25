@@ -2,10 +2,11 @@ import { AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POI
 import { streetYaw } from '../sim/streets.ts';
 import { FixedLoop } from '../core/loop.ts';
 import { BenchRecorder, formatBench } from '../render/benchRecorder.ts';
-import { freeGateCells, wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost, cmdMakeGeneral } from '../sim/commands.ts';
+import { freeGateCells, wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdBuildWay, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost, wayCost, cmdMakeGeneral } from '../sim/commands.ts';
 import type { GameEvent } from '../sim/events.ts';
 import { angleDelta, type Formation, frontageM, type Regiment, type Stance } from '../sim/regiment.ts';
-import { cellX, cellZ, gateCells, roadCells, wallCellAt } from '../sim/nav.ts';
+import { cellX, cellZ, gateCells, isBuiltOn, roadCells, wallCellAt } from '../sim/nav.ts';
+import { type RoadEnd, snapRoadEnd, wayCells } from '../sim/roadPlan.ts';
 import { checkSite, mayLayRoadAt, nearestOwnBuildingM, reachOf, yawToKeep } from '../sim/placement.ts';
 import { cliffKind, DEPOSITS, forestCoverAt, facingToEnemy, heightAtM, isWater, rallyX, rallyZ, SIDES, townX, townZ } from '../sim/terrain.ts';
 import { type BuildingKind, type CommandResult, COMPUTER, type Difficulty, NOWHERE, PLAYER, RESOURCE_IDS, type ResourceId, type Side, type UnitKind } from '../sim/types.ts';
@@ -52,8 +53,11 @@ const ARROW_SHAFT_M = 4;
 const ARROW_HEAD_M = 2.6;
 const ARROW_WIDTH_M = 0.8;
 
+/** The way in the road's preview is not looked for again for so many times as long as the last search took. */
+const WAY_REST = 5;
+
 /** What the player is placing on the map: a building (turned by `turns` eighths of a circle from facing the keep), or a road from a point. */
-type Tool = { kind: 'build'; building: BuildingKind; turns: number } | { kind: 'road' | 'wall'; fromX: number; fromZ: number; started: boolean } | { kind: 'gate'; turns: number };
+type Tool = { kind: 'build'; building: BuildingKind; turns: number } | { kind: 'road' | 'wall'; fromX: number; fromZ: number; started: boolean; from?: RoadEnd } | { kind: 'gate'; turns: number };
 
 /** Least seconds between two "enemy at the town" warnings. */
 const WARNING_GAP_S = 45;
@@ -939,6 +943,8 @@ export class Game implements ControlTarget {
   private toggleGrid(): void {
     this.gridOn = !this.gridOn;
     this.hud.gridOn = this.gridOn;
+    // A road begun goes on from the same place, guided or straight.
+    if (this.tool?.kind === 'road' && this.tool.started) this.tool.from = snapRoadEnd(this.world, PLAYER, this.tool.fromX, this.tool.fromZ);
     try {
       localStorage.setItem('marchland.grid', this.gridOn ? '1' : '0');
     } catch {
@@ -967,6 +973,10 @@ export class Game implements ControlTarget {
       if (result === 'ok' && !keep) this.dropTool();
       return;
     }
+    if (tool.kind === 'road' && this.gridOn) {
+      this.useWay(tool, snapRoadEnd(this.world, PLAYER, x, z), keep);
+      return;
+    }
     if (tool.started) {
       const result = tool.kind === 'wall' ? cmdBuildWall(this.world, PLAYER, tool.fromX, tool.fromZ, x, z) : cmdBuildRoad(this.world, PLAYER, tool.fromX, tool.fromZ, x, z);
       this.report(result);
@@ -983,6 +993,84 @@ export class Game implements ControlTarget {
     tool.fromX = x;
     tool.fromZ = z;
     tool.started = true;
+  }
+
+  /** A click with the road in hand while the grid is on: its ends hold to doors, roads and street lines, and it finds its own way between them. */
+  private useWay(tool: Tool & { kind: 'road' | 'wall' }, end: RoadEnd, keep: boolean): void {
+    if (tool.started && tool.from) {
+      const cells = wayCells(this.world, PLAYER, tool.from, end).length;
+      if (cells === 0) this.hud.toast(T.wayThere, 'bad');
+      else {
+        const result = cmdBuildWay(this.world, PLAYER, tool.from, end);
+        this.report(result);
+        if (result !== 'ok') return;
+      }
+      if (!keep) {
+        tool.started = false;
+        return;
+      }
+    } else this.sound.play('click');
+    tool.from = end;
+    tool.fromX = end.x;
+    tool.fromZ = end.z;
+    tool.started = true;
+  }
+
+  /** The end the way in the preview leads to, and when it may be looked for again: a long way takes some milliseconds, so the slower the search, the seldomer. */
+  private wayTo: RoadEnd | null = null;
+  private wayNextMs = 0;
+
+  /** The road in hand while the grid is on: where it would start, or the way it would take, on the ground. */
+  private previewWay(tool: Tool & { kind: 'road' | 'wall' }, pointing: boolean): 'none' | 'tiles' {
+    const levels: number[] = [];
+    const mark = (end: RoadEnd): void => {
+      this.tiles.values.push(end.x, end.z, ROADS.cellM * 0.8, ROADS.cellM * 0.8, end.kind === 'free' || end.kind === 'lane' ? 0 : Math.PI / 4);
+      levels.push(TILE_KIND_DOOR);
+    };
+    this.tiles.allowed = true;
+    const from = tool.started ? tool.from : undefined;
+    if (from) mark(from);
+    let hint = from ? T.hintWayEnd : T.hintWayStart;
+    if (pointing) {
+      const end = snapRoadEnd(this.world, PLAYER, this.hit.x, this.hit.z);
+      if (from) {
+        const now = performance.now();
+        if (!this.wayTo || now >= this.wayNextMs) {
+          this.wayTo = end;
+          wayCells(this.world, PLAYER, from, end);
+          this.wayNextMs = now + (performance.now() - now) * WAY_REST;
+        }
+        const to = this.wayTo;
+        const cells = wayCells(this.world, PLAYER, from, to);
+        for (const i of cells) {
+          this.tiles.values.push(cellX(i), cellZ(i), ROADS.cellM, ROADS.cellM, 0);
+          levels.push(1);
+        }
+        const cost = wayCost(this.world, PLAYER, from, to);
+        const inReach = mayLayRoadAt(PLAYER, to.x, to.z) && mayLayRoadAt(PLAYER, from.x, from.z);
+        this.tiles.allowed = inReach && this.world.towns[PLAYER].stock.stone >= cost;
+        hint = `${from.x === to.x && from.z === to.z ? T.hintWayNearest : T.hintWayEnd} ${cells.length === 0 ? T.wayThere : `${cost} ${T.roadCost}`}${inReach ? '' : ` — ${T.results.tooFar}`}`;
+      }
+      mark(end);
+      this.gridDots(this.placeX(this.hit.x), this.placeZ(this.hit.z), levels);
+    }
+    this.setHint(hint);
+    this.tiles.levels = levels;
+    this.tiles.count = levels.length;
+    return levels.length > 0 ? 'tiles' : 'none';
+  }
+
+  /** The grid squares round the pointer that nothing stands on, as dots: the road runs between them. */
+  private gridDots(x: number, z: number, levels: number[]): void {
+    for (let i = -2; i <= 2; i++) {
+      for (let k = -2; k <= 2; k++) {
+        const dx = x + i * TOWN.gridM;
+        const dz = z + k * TOWN.gridM;
+        if (isBuiltOn(this.world.nav, dx, dz)) continue;
+        this.tiles.values.push(dx, dz, 1.2, 1.2, 0);
+        levels.push(1);
+      }
+    }
   }
 
   /** Once a frame: where the cursor would put the tool. Fills the ghost and the tiles; says which of them to draw. */
@@ -1078,6 +1166,7 @@ export class Game implements ControlTarget {
       return cells > 0 ? 'tiles' : 'none';
     }
     const wall = tool.kind === 'wall';
+    if (!wall && this.gridOn) return this.previewWay(tool, pointing);
     if (!tool.started || !pointing) {
       this.setHint(wall ? (tool.started ? T.hintWallEnd : T.hintWallStart) : tool.started ? T.hintRoadEnd : T.hintRoadStart);
       return 'none';

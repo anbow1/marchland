@@ -325,6 +325,11 @@ interface Strings {
   hintRoadStart: string;
   hintRoadEnd: string;
   roadCost: string;
+  /** The road while the grid is on: it finds its own way (roadPlan.ts). */
+  hintWayStart: string;
+  hintWayEnd: string;
+  hintWayNearest: string;
+  wayThere: string;
   /** The street a building on the grid gets with it, and its note when stone is short. */
   street: string;
   streetLater: string;
@@ -859,7 +864,7 @@ const pl: Strings = {
   rations: 'racji/min',
   trains: 'Szkoli',
   road: 'Droga (G)',
-  roadAbout: 'Ludzie chodzą drogą szybciej i sami ją wybierają. Kosztuje kamień.',
+  roadAbout: 'Ludzie chodzą drogą szybciej i sami ją wybierają. Kliknij dwa budynki: trasa wytyczy się sama. Kosztuje kamień.',
   people: 'Ludzie',
   free: 'wolni',
   residents: 'mieszkańców',
@@ -869,12 +874,16 @@ const pl: Strings = {
   hintBuild: 'Lewy przycisk: postaw · R: obróć · T: siatka · prawy przycisk / Esc: anuluj · Shift: stawiaj kolejne',
   hintBuildTouch: 'Stuknij w mapę tam, gdzie ma stanąć, potem potwierdź · ten sam budynek w menu: anuluj',
   grid: 'Siatka',
-  gridTip: 'Miasto w szachownicę: budynki co 16 m w kwartałach 2×2, między kwartałami ulice (4 m). Drzwi patrzą na ulicę (R wybiera drugą ulicę narożnika), a ulica do zamku kładzie się razem z budynkiem, za kamień.',
+  gridTip: 'Miasto w szachownicę: budynki co 16 m w kwartałach 2×2, między kwartałami ulice (4 m). Drzwi patrzą na ulicę (R wybiera drugą ulicę narożnika). Droga sama łapie drzwi i ulice i biegnie między działkami. Wyłączona: budynki i drogi dowolnie, droga prosto.',
   gridOn: 'wł.',
   gridOff: 'wył.',
   hintRoadStart: 'Droga: wskaż początek odcinka. Prawy przycisk / Esc / „Droga” jeszcze raz: koniec budowy dróg.',
   hintRoadEnd: 'Droga: wskaż koniec odcinka (z Shift kolejny odcinek zacznie się tutaj). Prawy przycisk / Esc / „Droga” jeszcze raz: anuluj początek.',
   roadCost: 'kamienia',
+  hintWayStart: 'Droga: wskaż początek: budynek, ulicę albo wolne miejsce. Sama znajdzie drzwi. Siatka wył. (T): prosta linia.',
+  hintWayEnd: 'Droga: wskaż koniec. Trasa wytyczy się sama (Shift: dalej z tego miejsca).',
+  hintWayNearest: 'Droga: kliknij ten budynek jeszcze raz, a połączy się z najbliższą ulicą.',
+  wayThere: 'Tu już jest droga.',
   street: 'ulica',
   streetLater: 'brak kamienia: ulica sama, gdy przyjdzie kamień',
   turnLeft: 'Obróć mapę w lewo (Q)',
@@ -1419,7 +1428,7 @@ const en: Strings = {
   rations: 'rations/min',
   trains: 'Trains',
   road: 'Road (G)',
-  roadAbout: 'People walk faster on a road and take it by themselves. Costs stone.',
+  roadAbout: 'People walk faster on a road and take it by themselves. Click two buildings: the way lays itself out. Costs stone.',
   people: 'People',
   free: 'free',
   residents: 'residents',
@@ -1429,12 +1438,16 @@ const en: Strings = {
   hintBuild: 'Left button: place · R: turn · T: grid · right button / Esc: cancel · Shift: place more',
   hintBuildTouch: 'Tap the map where it should stand, then confirm · the same building in the menu: cancel',
   grid: 'Grid',
-  gridTip: 'A town on a chessboard: buildings 16 m apart in blocks of 2×2, streets (4 m) between the blocks. Doors face a street (R picks the corner\'s other street), and the street to the keep is laid with the building, for stone.',
+  gridTip: 'A town on a chessboard: buildings 16 m apart in blocks of 2×2, streets (4 m) between the blocks. Doors face a street (R picks the corner\'s other street). A road holds to doors and streets by itself and runs between the plots. Off: buildings and roads anywhere, roads straight.',
   gridOn: 'on',
   gridOff: 'off',
   hintRoadStart: 'Road: point at the start of a stretch. Right button / Esc / “Road” again: stop laying roads.',
   hintRoadEnd: 'Road: point at the end of the stretch (with Shift the next stretch starts there). Right button / Esc / “Road” again: drop the start.',
   roadCost: 'stone',
+  hintWayStart: 'Road: point at its start: a building, a street or open ground. It finds the door itself. Grid off (T): a straight line.',
+  hintWayEnd: 'Road: point at its end. The way lays itself out (Shift: go on from there).',
+  hintWayNearest: 'Road: click this building again to join it to the nearest street.',
+  wayThere: 'There is a road here already.',
   street: 'street',
   streetLater: 'not enough stone: laid by itself when the stone comes',
   turnLeft: 'Turn the map left (Q)',

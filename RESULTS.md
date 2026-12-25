@@ -5,6 +5,15 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-25 · Droga wytycza się sama
+
+- **Dwa kliknięcia** (`src/sim/roadPlan.ts`, MANUAL §4.1): przy włączonej siatce końce drogi łapią drzwi budynku, istniejącą
+  ulicę albo linię między działkami, a trasa idzie środkiem między kropkami. Omija domy, pola, skały, wodę i mury (bramą przejdzie).
+- **Ten sam budynek dwa razy** łączy go z najbliższą ulicą albo z zamkiem. Leżące już ulice nic nie kosztują, więc nowe się do nich dołączają.
+- **Podgląd** pokazuje całą trasę i koszt przed drugim kliknięciem, i dokładnie ona zostaje położona. Siatka wyłączona (T): prosto, jak dotąd.
+- **Czas szukania** (na tej maszynie): 0,1–6 ms w mieście, do 40 ms przy 100 komórkach w polu; długiej trasy podgląd szuka rzadziej.
+- **Testy:** 5 nowych (`tests/ways.test.ts`).
+
 ## 2026-12-24 · Oblężenie: drabiny, taran, ludzie na murze
 
 - **Drabiny i taran** (`src/sim/siege.ts`, MANUAL §6.8): piechota robi je na miejscu za drewno i prawym klikiem szturmuje mur.

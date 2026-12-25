@@ -76,6 +76,11 @@ export function createNav(): Nav {
 
 export const NAV_CELLS_PER_SIDE = N;
 
+/** What a cell's land is: open, wood, or water and sheer rock where nobody goes. */
+export function landOf(i: number): 'open' | 'wood' | 'shut' {
+  return WATER[i] === 1 ? 'shut' : FOREST[i] === 1 ? 'wood' : 'open';
+}
+
 function cellOf(v: number): number {
   const c = Math.floor((v + MAP.halfM) / ROADS.cellM);
   return c < 0 ? 0 : c >= N ? N - 1 : c;

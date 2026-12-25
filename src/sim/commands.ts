@@ -1,6 +1,7 @@
 import { ARMY, CAMPAIGN, GATE, MAP, PEOPLE, REARM, REINFORCE, ROADS, STREETS, TOWN, UNITS, WALLS, MARKET } from '../config.ts';
 import { barracksLevel, canRecruit, demolish, isBuilt, peopleFor, startBuilding, startKeepUpgrade, startRebuild, startRecruit, startTransportUpgrade, startUpgrade, togglePaused, towerPlaces, bestLevel } from './economy.ts';
 import { cellX, cellZ, gateCells, layGate, layRoad, layWall, roadCells, stampBuilding, wallCellAt, wallCells } from './nav.ts';
+import { type RoadEnd, wayCells } from './roadPlan.ts';
 import { checkSite, doorOfX, doorOfZ, mayLayRoadAt, moreStrips } from './placement.ts';
 import { callUp, freePeople } from './people.ts';
 import { reachM } from './missiles.ts';
@@ -68,6 +69,24 @@ export function cmdBuildRoad(world: World, side: Side, x0: number, z0: number, x
   if (town.stock.stone < cost) return 'cannotAfford';
   town.stock.stone -= cost;
   layRoad(world.nav, roadScratch);
+  return 'ok';
+}
+
+/** Stone a guided road between two ends would cost (wayCells in roadPlan.ts). */
+export function wayCost(world: World, side: Side, from: RoadEnd, to: RoadEnd): number {
+  return Math.ceil(wayCells(world, side, from, to).length * ROADS.stonePerCell);
+}
+
+/** Lays a road that finds its own way between two ends (snapRoadEnd in roadPlan.ts), paid for in stone like a straight one. */
+export function cmdBuildWay(world: World, side: Side, from: RoadEnd, to: RoadEnd): CommandResult {
+  if (world.winner !== -1) return 'gameOver';
+  const town = world.towns[side];
+  for (const end of [from, to]) if (!mayLayRoadAt(side, end.x, end.z)) return 'tooFar';
+  const cells = wayCells(world, side, from, to);
+  const cost = Math.ceil(cells.length * ROADS.stonePerCell);
+  if (town.stock.stone < cost) return 'cannotAfford';
+  town.stock.stone -= cost;
+  layRoad(world.nav, cells);
   return 'ok';
 }
 

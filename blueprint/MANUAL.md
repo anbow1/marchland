@@ -209,6 +209,11 @@ mediveal-village). Budynki przyciągają się do działek co 16 m, zebranych w k
 biegną ulice szerokie na 4 m (dwa pasy drogi), a wokół zamku jego plac (kwartał 3×3 działki). Każda działka leży
 w narożniku kwartału, więc ma ulicę z dwóch stron: drzwi patrzą na tę bliższą kierunkowi do zamku, R wybiera
 drugą. Siatka tylko ustawia budynek; **drogi gracz kładzie sam** (Droga, G). Podgląd pokazuje działki sąsiednie.
+**Droga wytycza się sama**, gdy siatka jest włączona: wskaż dwa budynki, a trasa pójdzie od drzwi do drzwi, środkiem
+między działkami (kropkami), po ulicach, które już leżą (te nic nie kosztują), i ominie domy, pola, skały i wodę. Końce
+przyciągają się do drzwi (5 m), do istniejącej ulicy (4 m) i do linii ulic (4 m); przy zamku trasa sama wybiera jego
+bok. Ten sam budynek kliknięty dwa razy łączy się z najbliższą ulicą albo z zamkiem. Shift prowadzi dalej z ostatniego
+miejsca. Przy wyłączonej siatce (T) droga idzie prosto od punktu do punktu.
 Komputer i gotowe miasta misji 1–2 kładą ulice same, zawsze **od skrzyżowania do skrzyżowania**: cały bok
 kwartału, na który patrzą drzwi, i dalej najkrótszą drogą przez ulice, które już leżą, do placu zamkowego.
 Plac wokół zamku jest brukowany i stoi równo z siatką, tak jak zamek. Do budynków poza siatką (zagroda w polu, drwal, kamieniołom, rybak) komputer i gotowe miasta
