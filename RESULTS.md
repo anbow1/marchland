@@ -5,6 +5,19 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-25 · Odgłosy okolicy i muzyka
+
+- **Odgłosy okolicy** (`src/ui/ambience.ts`, MANUAL §8.4): wiatr, deszcz, woda, ptaki, świerszcze i sowa, młot w mieście, trzask pożaru.
+  Zależą od miejsca i wysokości kamery, pory dnia i pogody. Na pożar w mieście bije dzwon.
+- **Muzyka** (`src/ui/music.ts`): cztery własne utwory (dwa na dzień, noc, bitwa) grane na żywo z nut w kodzie, bez plików do pobrania.
+  Bitwa przerywa utwór w ciągu 2 s.
+- **Zmierzone:** struny lutni stroją co do centa (MIDI 38–86, przy 44,1 i 48 kHz), nic nie przesterowuje (szczyt utworów 0,46–0,73 przed ściszeniem).
+  W grze okolica około −47 dB, muzyka −34 dB, bitwa −27 dB. Krok dźwięku 4 razy na sekundę: do 7 ms, raz na starcie około 25 ms
+  (programowe GPU obok, 4 rdzenie). Pierwsza wersja liczyła wszystkie struny naraz (33 ms na wejściu bitwy), teraz po jednej, z wyprzedzeniem.
+  Jak to brzmi na głośniku iPada, trzeba posłuchać: tu są tylko pomiary.
+- **Menu gry:** osobne wiersze „Odgłosy okolicy” i „Muzyka”.
+- **Testy:** 5 nowych (`tests/sound.test.ts`).
+
 ## 2026-12-25 · Karawana kupców i wydarzenia
 
 - **Karawana** (`src/sim/caravans.ts`, liczby w `config.ts` CARAVAN, MANUAL §1.2): trzy wozy przejeżdżają przez środek mapy od punktu do punktu.

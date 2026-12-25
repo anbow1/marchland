@@ -8,6 +8,9 @@ import { LIGHT_CHOICES, type LightChoice } from '../render/daylight.ts';
 
 export interface Settings {
   volume: number;
+  /** The land's own sounds and the music, 0 to 1, under the volume. */
+  ambience: number;
+  music: number;
   edgeScroll: boolean;
   /** The graphics preset last chosen in the menu on this device (null: none chosen yet). */
   quality: 'high' | 'low' | 'minimal' | null;
@@ -22,7 +25,7 @@ export interface Settings {
 }
 
 const KEY = 'marchland.settings';
-const DEFAULTS: Settings = { volume: 0.6, edgeScroll: true, quality: null, light: 'passing', goal: 'keep', weather: 'changing', happenings: true };
+const DEFAULTS: Settings = { volume: 0.6, ambience: 0.6, music: 0.6, edgeScroll: true, quality: null, light: 'passing', goal: 'keep', weather: 'changing', happenings: true };
 
 export function loadSettings(): Settings {
   try {

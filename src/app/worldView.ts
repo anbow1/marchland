@@ -118,6 +118,8 @@ export class WorldView {
   lightChoice: LightChoice = 'passing';
   startHour = 16;
   fixedHour: number | null = null;
+  /** The hour of the day in the picture. */
+  hour = 12;
   private readonly clearings = new Clearings();
   private readonly offset = { x: 0, y: 0, z: 0 };
   private readonly ndc = new Vector3();
@@ -251,7 +253,8 @@ export class WorldView {
     const reachM = (pose.distanceM * 0.75) / Math.sin(camera.pitch());
     this.clockS += frameSeconds;
     this.showWeather(world, frameSeconds);
-    this.lighting.setHour(this.fixedHour ?? hourOf(this.lightChoice, world.timeS, this.startHour), this.sky);
+    this.hour = this.fixedHour ?? hourOf(this.lightChoice, world.timeS, this.startHour);
+    this.lighting.setHour(this.hour, this.sky);
     if (this.shades) {
       const away = this.lighting.away;
       this.shades.awayX = away.x;

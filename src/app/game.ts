@@ -4,14 +4,14 @@ import { FixedLoop } from '../core/loop.ts';
 import { BenchRecorder, formatBench } from '../render/benchRecorder.ts';
 import { freeGateCells, wallCellsFor, cmdAttackBuilding, cmdBombard, cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall, cmdBuildWay, cmdDemolish, cmdRebuild, cmdTrade, cmdTurnSite, cmdGarrison, cmdHalt, cmdMerge, cmdPace, cmdClearQueue, cmdMoveFormation, cmdMoveGroup, cmdQueue, captureFormation, type FormationPlace, formationSpots, groupLineSpots, dragFacing, cmdKindPriority, cmdOrder, cmdOrderRegiments, orderedGoodsFor, cmdPriority, cmdRearm, cmdRecruit, cmdReinforce, cmdTogglePaused, cmdUpgradeTransport, cmdFireAtWill, cmdFormation, cmdRanks, cmdStance, cmdUngarrison, cmdUpgrade, cmdUpgradeKeep, roadCost, wallCost, wayCost, cmdMakeGeneral } from '../sim/commands.ts';
 import type { GameEvent } from '../sim/events.ts';
-import { angleDelta, type Formation, frontageM, type Regiment, type Stance } from '../sim/regiment.ts';
+import { angleDelta, type Formation, frontageM, isEngaged, type Regiment, type Stance } from '../sim/regiment.ts';
 import { cellX, cellZ, gateCells, isBuiltOn, roadCells, wallCellAt } from '../sim/nav.ts';
 import { type RoadEnd, snapRoadEnd, wayCells } from '../sim/roadPlan.ts';
 import { checkSite, mayLayRoadAt, nearestOwnBuildingM, reachOf, yawToKeep } from '../sim/placement.ts';
 import { cliffKind, DEPOSITS, forestCoverAt, facingToEnemy, heightAtM, isWater, rallyX, rallyZ, SIDES, townX, townZ } from '../sim/terrain.ts';
 import { type BuildingKind, type CommandResult, COMPUTER, type Difficulty, NOWHERE, PLAYER, RESOURCE_IDS, type ResourceId, type Side, type UnitKind } from '../sim/types.ts';
 import { type CampaignSetup, type CampaignState, canPayTribute, payTribute, playerArmy, settlement } from '../sim/campaign.ts';
-import type { WeatherChoice } from '../sim/weather.ts';
+import { strengthOf, type WeatherChoice } from '../sim/weather.ts';
 import type { Reign } from '../sim/points.ts';
 import { createWorld, findRegiment, type GameMode, type Goal, stepWorld, type World } from '../sim/world.ts';
 import { cmdDropGear, cmdMakeGear, cmdManWall, cmdStorm, mayCarry } from '../sim/siege.ts';
@@ -476,6 +476,39 @@ export class Game implements ControlTarget {
     return Math.hypot(cam.x - x, cam.y - heightAtM(x, z), cam.z - z);
   }
 
+  /** Tells the sound what the camera looks at, four times a second. */
+  private listen(frameSeconds: number): void {
+    this.listenS -= frameSeconds;
+    if (this.listenS > 0) return;
+    this.listenS = 0.25;
+    const world = this.world;
+    const { targetX: x, targetZ: z, distanceM } = this.camera.shown;
+    // The nearer something is to where the camera looks, the more of it is heard: all within 15 m, half at 45 m.
+    const heard = (d: number): number => 1 / (1 + (Math.max(0, d - 15) / 30) ** 2);
+    let water = 0;
+    let wood = 0;
+    for (let k = 0; k < 12; k++) {
+      const r = k < 6 ? 16 : 38;
+      const [px, pz] = [x + Math.cos(k * 1.05) * r, z + Math.sin(k * 1.05) * r];
+      if (isWater(px, pz)) water = Math.max(water, heard(r));
+      wood += forestCoverAt(px, pz) / 12;
+    }
+    let town = 0;
+    for (const p of world.people) if (p.alive && (p.act === 'work' || p.act === 'build')) town += heard(Math.hypot(p.x - x, p.z - z)) / 6;
+    let fire = 0;
+    for (const t of world.towns) for (const b of t.plots) if (b?.fire) fire = Math.max(fire, b.fire * heard(Math.hypot(b.x - x, b.z - z)));
+    // A battle for the minstrels: the player's men at grips, two regiments of them or more, and a while after.
+    if (world.regiments.filter((r) => r.side === PLAYER && r.aliveMen > 0 && isEngaged(r)).length >= 2) this.battleS = 14;
+    else this.battleS = Math.max(0, this.battleS - 0.25);
+    const hour = this.view.hour;
+    this.sound.live(
+      { near: 1 / (1 + (distanceM / 95) ** 2), hour, rain: strengthOf(world, 'rain'), gale: strengthOf(world, 'gale'), water, wood: Math.min(1, wood * 1.4), town: Math.min(1, town), fire },
+      this.battleS > 0 ? 'battle' : hour >= 20 || hour < 5.5 ? 'night' : 'day',
+    );
+  }
+  private listenS = 0;
+  private battleS = 0;
+
   private noteCaravan(): void {
     const c = this.world.trade?.caravan;
     this.caravanOwner = c?.owner ?? -1;
@@ -683,8 +716,8 @@ export class Game implements ControlTarget {
         break;
       }
       case 'fireStarted':
-        this.sound.play('thud', distanceM);
         if (mine && this.world.timeS - this.fireToastS > 25) {
+          this.sound.play('bell', distanceM * 0.4);
           this.fireToastS = this.world.timeS;
           this.hud.toast(T.fire.broke, 'bad', [e.x, e.z]);
         }
@@ -778,6 +811,7 @@ export class Game implements ControlTarget {
     this.timer.lap('draw');
     this.updateCorners();
     const tool = this.tool === null ? '' : this.tool.kind === 'build' ? this.tool.building : this.tool.kind;
+    this.listen(frameSeconds);
     this.hud.update(this.world, { regiments: this.selected, plot: this.selectedPlot, tool }, (x, y, z, out) => this.view.project(x, y, z, out), heightAtM, this.corners, frameSeconds);
     // Yes / No / Turn over a marked building, where it stands on the screen.
     const spot = placing === 'ghost' ? this.pendingSpot() : null;

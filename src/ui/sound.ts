@@ -5,13 +5,20 @@
 // horns and fanfare, as brass (two voices a little apart, a filter that opens as the note swells, a slow
 // vibrato) in a short hall's echo, not bare oscillators. Until the files are in (or if they fail) the code's
 // sounds stand in. Every sound is placed by its distance from the camera: quieter with
-// distance, and later by the time sound takes to arrive (343 m/s, rules §8).
+// distance, and later by the time sound takes to arrive (343 m/s, rules §8). What is heard all the while, the land
+// (ambience.ts) and the minstrels (music.ts), each has a loudness of its own under the whole's.
+
+import { Ambience, type Surroundings } from './ambience.ts';
+import { type Mood, Music } from './music.ts';
 
 const SPEED_OF_SOUND_MS = 343;
+/** What the land and the music are played at when their own setting is full. */
+const AMBIENCE_GAIN = 1.5;
+const MUSIC_GAIN = 0.8;
 /** Distance at which a sound has fallen to half its loudness. */
 const HALF_GAIN_M = 70;
 
-export type SoundKind = 'clash' | 'arrow' | 'musket' | 'cannon' | 'mortar' | 'thud' | 'stone' | 'ram' | 'horn' | 'hornLow' | 'fanfare' | 'build' | 'click' | 'deny';
+export type SoundKind = 'clash' | 'arrow' | 'musket' | 'cannon' | 'mortar' | 'thud' | 'stone' | 'ram' | 'horn' | 'hornLow' | 'fanfare' | 'build' | 'click' | 'deny' | 'bell';
 
 /** The recorded takes of each kind (public/sounds/<name>.mp3), and how loud they play. */
 const TAKES: Partial<Record<SoundKind, { files: readonly string[]; level: number }>> = {
@@ -26,7 +33,7 @@ const TAKES: Partial<Record<SoundKind, { files: readonly string[]; level: number
 };
 
 /** Least seconds between two sounds of one kind: a melee would otherwise be one long noise. */
-const MIN_GAP_S: Record<SoundKind, number> = { clash: 0.07, arrow: 0.05, musket: 0.04, cannon: 0.15, mortar: 0.2, thud: 0.12, stone: 0.15, ram: 0.4, horn: 1.5, hornLow: 1.5, fanfare: 3, build: 0.3, click: 0.03, deny: 0.2 };
+const MIN_GAP_S: Record<SoundKind, number> = { clash: 0.07, arrow: 0.05, musket: 0.04, cannon: 0.15, mortar: 0.2, thud: 0.12, stone: 0.15, ram: 0.4, horn: 1.5, hornLow: 1.5, fanfare: 3, build: 0.3, click: 0.03, deny: 0.2, bell: 20 };
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -79,6 +86,44 @@ export class Sound {
     return true;
   }
   volume = 0.6;
+  private ambience: Ambience | null = null;
+  private music: Music | null = null;
+  private ambienceBus: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private ambienceLevel = 0.6;
+  private musicLevel = 0.6;
+
+  /** The land's own sounds and the music, 0 to 1 each, under the whole's volume. */
+  setLevels(ambience: number, music: number): void {
+    this.ambienceLevel = ambience;
+    this.musicLevel = music;
+    if (this.ambienceBus) this.ambienceBus.gain.value = ambience * AMBIENCE_GAIN;
+    if (this.musicBus) this.musicBus.gain.value = music * MUSIC_GAIN;
+  }
+
+  /** Several times a second: what is heard where the camera looks, and what the minstrels play to it. */
+  live(place: Surroundings, mood: Mood): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || this.volume === 0) return;
+    if (this.ambienceLevel > 0) {
+      if (!this.ambience) {
+        // The music is made the next time round: not both in one frame.
+        this.ambience = new Ambience(ctx, this.ambienceBus as GainNode);
+        return;
+      }
+      this.ambience.update(place);
+    }
+    if (this.musicLevel > 0) {
+      if (!this.music) this.music = new Music(ctx, this.musicBus as GainNode);
+      this.music.update(mood);
+    }
+  }
+
+  /** Silent while the page is out of sight. */
+  sleep(asleep: boolean): void {
+    if (!this.ctx) return;
+    void (asleep ? this.ctx.suspend() : this.ctx.resume());
+  }
 
   /** 0 (silent) to 1. */
   setVolume(volume: number): void {
@@ -89,7 +134,8 @@ export class Sound {
   /** Browsers allow audio only after a gesture: call from the first click. */
   unlock(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      // Stopped by the browser, or by a call on an iPhone or iPad ("interrupted").
+      if (this.ctx.state !== 'running') void this.ctx.resume();
       return;
     }
     const Ctor = window.AudioContext;
@@ -98,6 +144,11 @@ export class Sound {
     this.master = this.ctx.createGain();
     this.master.gain.value = this.volume;
     this.master.connect(this.ctx.destination);
+    this.ambienceBus = this.ctx.createGain();
+    this.ambienceBus.connect(this.master);
+    this.musicBus = this.ctx.createGain();
+    this.musicBus.connect(this.master);
+    this.setLevels(this.ambienceLevel, this.musicLevel);
     // One second of white noise, reused by every percussive sound.
     this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
     const data = this.noise.getChannelData(0);
@@ -178,6 +229,12 @@ export class Sound {
         if (this.take('build', at, TAKES.build?.level ?? 1) && this.take('build', at + 0.22, (TAKES.build?.level ?? 1) * 0.8, 1.1)) break;
         this.burst(at, 0.05, 900, 4, 0.5);
         this.burst(at + 0.16, 0.05, 1100, 4, 0.5);
+        break;
+      case 'bell':
+        // The alarm rung on the town's bell: strokes, each a hum and partials that are no chord, dying at their own pace.
+        for (let k = 0; k < 5; k++) {
+          [[0.5, 2.6, 0.5], [1, 1.9, 1], [1.19, 1.4, 0.6], [1.5, 1.1, 0.35], [2, 0.9, 0.5], [2.74, 0.5, 0.25], [4.1, 0.25, 0.15]].forEach(([share, s, part]) => this.toll(at + k * 0.62, s as number, 415 * (share as number), gain * 0.16 * (part as number)));
+        }
         break;
       case 'click':
         if (this.take('click', at, TAKES.click?.level ?? 1, 1.2)) break;
@@ -316,6 +373,23 @@ export class Sound {
     filter.connect(g);
     g.connect(this.master as GainNode);
     g.connect(this.echo());
+  }
+
+  /** One partial of a bell: struck, and dying away. */
+  private toll(at: number, seconds: number, hz: number, level: number): void {
+    const ctx = this.ctx as AudioContext;
+    const osc = ctx.createOscillator();
+    osc.frequency.value = hz;
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(level, at + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0004, at + seconds);
+    osc.connect(g);
+    g.connect(this.master as GainNode);
+    g.connect(this.echo());
+    osc.start(at);
+    osc.stop(at + seconds + 0.02);
   }
 
   /** A tone through a low-pass, with a soft attack and release. */

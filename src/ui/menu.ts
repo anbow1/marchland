@@ -125,9 +125,13 @@ export interface PauseActions {
   bench(): Promise<string>;
 }
 
+const LOUDNESS = [['0', '0'], ['0.3', '30%'], ['0.6', '60%'], ['1', '100%']] as const;
+
 function settingsRows(settings: Settings): string {
   return (
-    choiceRow(T.volumeLabel, 'volume', [['0', '0'], ['0.3', '30%'], ['0.6', '60%'], ['1', '100%']], String(settings.volume)) +
+    choiceRow(T.volumeLabel, 'volume', LOUDNESS, String(settings.volume)) +
+    choiceRow(T.ambienceLabel, 'ambience', LOUDNESS, String(settings.ambience)) +
+    choiceRow(T.musicLabel, 'music', LOUDNESS, String(settings.music)) +
     choiceRow(T.edgeScrollLabel, 'edge', [['1', T.on], ['0', T.off]], settings.edgeScroll ? '1' : '0') +
     choiceRow(T.lightLabel, 'light', LIGHT_CHOICES.map((c) => [c, T.lights[c]] as const), settings.light)
   );
@@ -313,6 +317,8 @@ export class Menu {
       if (what === 'save') (sheet.querySelector('.saveNote') as HTMLElement).textContent = actions.save();
       const name = target.dataset['name'];
       if (name === 'volume') settings.volume = Number(target.dataset['value']);
+      if (name === 'ambience') settings.ambience = Number(target.dataset['value']);
+      if (name === 'music') settings.music = Number(target.dataset['value']);
       if (name === 'edge') settings.edgeScroll = target.dataset['value'] === '1';
       if (name === 'light') settings.light = target.dataset['value'] as LightChoice;
       if (name) {

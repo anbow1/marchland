@@ -138,7 +138,9 @@ robi adres `?bench`, np. `?autostart&scene=battle&q=low&bench`), a w ustawieniac
 
 | Ustawienie | Wybory |
 |---|---|
-| **Głośność** | 0 · 30% · 60% · 100% |
+| **Głośność** | 0 · 30% · 60% · 100% (całość) |
+| **Odgłosy okolicy** | 0 · 30% · 60% · 100% (wiatr, deszcz, ptaki, miasto; §8.4) |
+| **Muzyka** | 0 · 30% · 60% · 100% |
 | **Krawędź ekranu** | przesuwa · nie (czy mapa jedzie, gdy mysz dotknie brzegu ekranu; na dotyku zawsze wyłączone) |
 | **Pora dnia** | Zmienna · Rano · Południe · Popołudnie · Wieczór · Noc. „Zmienna”: dzień mija razem z grą (45 min dnia, 4 min nocy, liczone w czasie gry). Zmienia tylko obraz, nie zasady |
 
@@ -702,7 +704,16 @@ złotego zboża; ryby wiszą u rybaka.
 Z nagrań (Kenney, CC0): szczęk broni, uderzenia w zbroję, ciosy i upadki, pękający kamień (kula, kruszony mur),
 świst strzały, budowa, kliknięcia, odmowa. Z kodu: huk działa pod nagranym trzaskiem, rogi (wypad, zagon,
 odsiecz, ucieczka) i fanfara jak instrument dęty w pogłosie sali. Każdy dźwięk ma głośność i opóźnienie
-zależne od odległości od kamery.
+zależne od odległości od kamery. Gdy w mieście wybucha pożar, bije dzwon.
+
+**Odgłosy okolicy** (z kodu, `src/ui/ambience.ts`) zależą od tego, na co patrzy kamera i z jak wysoka: wiatr
+(z wysoka i w wichurę głośniejszy), deszcz, woda przy brzegu, ptaki za dnia (w lesie więcej, w deszczu żadnych),
+świerszcze i sowa w nocy, młot kowala i pobijak tam, gdzie ludzie pracują, trzask ognia przy pożarze.
+
+**Muzyka** (z kodu, `src/ui/music.ts`): cztery własne utwory w dawnych skalach kościelnych na lutnię, flet, burdon,
+róg i bęben. Dwa na dzień, jeden na noc, jeden na bitwę. Między utworami grajkowie odpoczywają 25–60 s, żeby było
+słychać okolicę. Gdy walczą co najmniej dwa oddziały gracza, po około sekundzie wchodzi muzyka bitewna, a po
+walce zapada cisza. Gdy karta przeglądarki jest schowana, wszystko milknie.
 
 ---
 

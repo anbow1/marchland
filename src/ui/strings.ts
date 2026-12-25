@@ -310,6 +310,8 @@ interface Strings {
   saved: string;
   saveFailed: string;
   volumeLabel: string;
+  ambienceLabel: string;
+  musicLabel: string;
   edgeScrollLabel: string;
   lightLabel: string;
   lights: Record<'passing' | 'morning' | 'noon' | 'afternoon' | 'evening' | 'night', string>;
@@ -889,6 +891,8 @@ const pl: Strings = {
   saved: 'Zapisano',
   saveFailed: 'Przeglądarka nie przyjęła zapisu',
   volumeLabel: 'Głośność',
+  ambienceLabel: 'Odgłosy okolicy',
+  musicLabel: 'Muzyka',
   edgeScrollLabel: 'Krawędź ekranu',
   lightLabel: 'Pora dnia',
   lights: { passing: 'Zmienna', morning: 'Rano', noon: 'Południe', afternoon: 'Popołudnie', evening: 'Wieczór', night: 'Noc' },
@@ -1509,6 +1513,8 @@ const en: Strings = {
   saved: 'Saved',
   saveFailed: 'The browser would not take the save',
   volumeLabel: 'Volume',
+  ambienceLabel: 'Sounds of the land',
+  musicLabel: 'Music',
   edgeScrollLabel: 'Screen edge',
   lightLabel: 'Time of day',
   lights: { passing: 'Passing', morning: 'Morning', noon: 'Noon', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' },

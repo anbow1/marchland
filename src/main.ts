@@ -244,6 +244,7 @@ async function run(): Promise<void> {
   };
   const settings = loadSettings();
   sound.setVolume(settings.volume);
+  sound.setLevels(settings.ambience, settings.music);
   const savedText = readSave();
   const saved = savedText ? saveHeader(savedText) : null;
   if (!autostart && !chosenAlready && !loadSave && !kept) {
@@ -422,6 +423,7 @@ async function run(): Promise<void> {
         Object.assign(settings, next);
         storeSettings(settings);
         sound.setVolume(settings.volume);
+        sound.setLevels(settings.ambience, settings.music);
         game.setEdgeScroll(settings.edgeScroll);
         view.lightChoice = settings.light;
       },
@@ -470,6 +472,7 @@ async function run(): Promise<void> {
   };
   // The Android back button and a hidden tab pause the game.
   document.addEventListener('visibilitychange', () => {
+    sound.sleep(document.hidden);
     if (document.hidden && !autostart && !view.stage.lost) openMenu();
   });
   // After a lost picture the game waits for the player to find his place again.
