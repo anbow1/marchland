@@ -181,6 +181,8 @@ export function riverPoint(s: number, across: number): [number, number] {
 }
 
 export const HAS_RIVER = RIVER;
+/** How far to either side of its middle the river's water reaches at most (m): a hollow beyond it, however deep, is dry. */
+export const RIVER_REACH_M = MAP.riverHalfWidthM + 5;
 
 /** The middles of the river's crossings (the causeway and the two fords), as x, z pairs; none without the river. */
 export const RIVER_CROSSINGS: readonly (readonly [number, number])[] = RIVER ? [-MAP.knollOffsetM, 0, MAP.knollOffsetM].map((s) => riverPoint(s, 0)) : [];

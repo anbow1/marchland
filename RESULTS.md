@@ -17,6 +17,8 @@ jeszcze nie mierzyłem.
   Jak to brzmi na głośniku iPada, trzeba posłuchać: tu są tylko pomiary.
 - **Menu gry:** osobne wiersze „Odgłosy okolicy” i „Muzyka”.
 - **Testy:** 5 nowych (`tests/sound.test.ts`).
+- **Poprawka na mapie z rzeką:** lilie i trzciny rosły też w suchych zagłębieniach za brzegiem, do 30 m od nurtu. Teraz tylko tam, gdzie jest woda,
+  a płycizna nie kończy się już na łące prostą kreską.
 
 ## 2026-12-25 · Karawana kupców i wydarzenia
 

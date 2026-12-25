@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, Color, DataTexture, InstancedMesh, Lin
 import { MAP, TOWN } from '../config.ts';
 import { tileFbm } from '../core/noise.ts';
 import { Rng } from '../core/rng.ts';
-import { DEPOSITS, forestCoverAt, FORWARD_X, FORWARD_Z, HAS_RIVER, HEAPS, heapShare, heightAtM, isWater, LAKE_SIDES, lakeShare, lakeX, lakeZ, riverPoint, WATER_LEVEL_M } from '../sim/terrain.ts';
+import { DEPOSITS, forestCoverAt, FORWARD_X, FORWARD_Z, HAS_RIVER, HEAPS, heapShare, heightAtM, isWater, LAKE_SIDES, lakeShare, lakeX, lakeZ, RIVER_REACH_M, riverPoint, WATER_LEVEL_M } from '../sim/terrain.ts';
 import type { Side } from '../sim/types.ts';
 import { chunkedInstances } from './chunks.ts';
 import { MeshBuilder, type Paint, type Vec3 } from './meshBuilder.ts';
@@ -181,7 +181,7 @@ function lakeGrid(side: Side): BufferGeometry {
  */
 function riverGrid(): BufferGeometry {
   const step = 2;
-  const across = MAP.riverHalfWidthM + 5;
+  const across = RIVER_REACH_M;
   const reach = MAP.halfM + 120;
   const ns = Math.ceil((2 * reach) / step) + 1;
   const na = Math.ceil((2 * across) / 1.5) + 1;
@@ -190,11 +190,13 @@ function riverGrid(): BufferGeometry {
   for (let i = 0; i < ns; i++) {
     for (let j = 0; j < na; j++) {
       const k = i * na + j;
-      const [x, z] = riverPoint(-reach + i * step, -across + (j * 2 * across) / (na - 1));
+      const a = -across + (j * 2 * across) / (na - 1);
+      const [x, z] = riverPoint(-reach + i * step, a);
       positions[k * 3] = x;
       positions[k * 3 + 1] = WATER_LEVEL_M;
       positions[k * 3 + 2] = z;
-      depth[k] = WATER_LEVEL_M - heightAtM(x, z);
+      // Shallows that would go on past the strip run out before its edge, not along a line.
+      depth[k] = Math.min(WATER_LEVEL_M - heightAtM(x, z), 0.6 * ((across - Math.abs(a)) / 5) ** 2);
     }
   }
   const index: number[] = [];

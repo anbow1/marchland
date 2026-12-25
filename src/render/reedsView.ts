@@ -3,7 +3,7 @@ import type { InstancedMesh } from 'three/webgpu';
 import { MAP, TOWN } from '../config.ts';
 import { fbm2 } from '../core/noise.ts';
 import { Rng } from '../core/rng.ts';
-import { HAS_RIVER, heightAtM, LAKE_SIDES, lakeShare, lakeX, lakeZ, RIVER_CROSSINGS, riverPoint, WATER_LEVEL_M } from '../sim/terrain.ts';
+import { HAS_RIVER, heightAtM, LAKE_SIDES, lakeShare, lakeX, lakeZ, RIVER_CROSSINGS, RIVER_REACH_M, riverPoint, WATER_LEVEL_M } from '../sim/terrain.ts';
 import { cardTuft, flatGeometry, layTufts, sheetMaterial, squareOff, type Tuft } from './meadowView.ts';
 import type { Quality } from './stage.ts';
 import { gale } from './wind.ts';
@@ -185,7 +185,8 @@ export function buildReeds(quality: Quality): InstancedMesh[] {
     }
   }
   if (HAS_RIVER) {
-    const across = MAP.riverHalfWidthM + MAP.riverBankM;
+    // Only where the river's water is: the hollows behind its banks lie as low and are dry.
+    const across = RIVER_REACH_M;
     for (let s = -MAP.halfM - 30; s < MAP.halfM + 30; s += pitch) {
       for (let a = -across; a < across; a += pitch) {
         const [x, z] = riverPoint(s + rng.next() * pitch, a + rng.next() * pitch);
