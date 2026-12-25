@@ -1,4 +1,5 @@
 import { CARTS, PEOPLE, ROADS, TOWN, UNITS, WINE, WELL, GREAT } from '../config.ts';
+import { newcomersCome } from './happenings.ts';
 import { type Building, housingCapacity, isBuilt, type Town } from './economy.ts';
 import { cancelErrand, stepCarrier } from './errands.ts';
 import { findPath, speedFactorAt } from './nav.ts';
@@ -384,6 +385,8 @@ export function returnHome(world: World, side: Side, count: number, x: number, z
 function grow(world: World, town: Town, living: number, dtSeconds: number): void {
   // Men under arms live in camp, not in the houses: the town fills up again behind them.
   if (living >= housingCapacity(town)) return;
+  // Nobody moves into a town with a sickness in it.
+  if (!newcomersCome(world)) return;
   const side = town.side;
   if (!town.starving && town.keepResidents < PEOPLE.keepResidents) {
     town.keepGrowS += dtSeconds;

@@ -587,7 +587,15 @@ export function outputFull(b: Building): boolean {
   return false;
 }
 
-function produce(town: Town, b: Building, dtSeconds: number, millWind: number): void {
+/** How fast things go in the towns now, as factors: the windmills and the workshops (weather.ts, happenings.ts) and what grows. */
+export interface Pace {
+  mill: number;
+  work: number;
+  crops: number;
+}
+const EVEN_PACE: Pace = { mill: 1, work: 1, crops: 1 };
+
+function produce(town: Town, b: Building, dtSeconds: number, pace: Pace): void {
   const recipe = BUILDINGS[b.kind].recipe;
   if (!recipe || b.paused || b.workRate <= 0) return;
   if (!b.cycleStarted) {
@@ -597,7 +605,7 @@ function produce(town: Town, b: Building, dtSeconds: number, millWind: number): 
     b.cycleStarted = true;
     b.cycleProgressS = 0;
   }
-  b.cycleProgressS += dtSeconds * (LEVEL_SPEED[b.level - 1] as number) * b.workRate * town.productionFactor * greatFactor(town, b.kind) * (b.kind === 'windmill' ? millWind : 1);
+  b.cycleProgressS += dtSeconds * (LEVEL_SPEED[b.level - 1] as number) * b.workRate * town.productionFactor * greatFactor(town, b.kind) * pace.work * (b.kind === 'windmill' ? pace.mill : 1);
   if (b.cycleProgressS >= recipe.cycleSeconds) {
     for (const id of RESOURCE_IDS) {
       b.out[id] += recipe.outputs[id] ?? 0;
@@ -699,8 +707,7 @@ export function greatFactor(town: Town, kind: BuildingKind): number {
   return great.manufactory ? GREAT.manufactoryProductionFactor + GREAT.manufactoryPerLevel * ((great.manufactoryLevel ?? 1) - 1) : 1;
 }
 
-/** `millWind`: how much faster than on a common day the windmills grind (weather.ts). */
-export function stepEconomy(town: Town, dtSeconds: number, soldiers: number, millWind = 1): void {
+export function stepEconomy(town: Town, dtSeconds: number, soldiers: number, pace: Pace = EVEN_PACE): void {
   noteGreat(town);
   if (town.transportUpgradeLeftS > 0) {
     town.transportUpgradeLeftS = Math.max(0, town.transportUpgradeLeftS - dtSeconds * town.productionFactor);
@@ -740,11 +747,11 @@ export function stepEconomy(town: Town, dtSeconds: number, soldiers: number, mil
     }
     if (b.kind === 'house') keepHouse(town, b, dtSeconds);
     // Nobody works in a burning house.
-    else if (!((b.fire ?? 0) > 0)) produce(town, b, dtSeconds, millWind);
+    else if (!((b.fire ?? 0) > 0)) produce(town, b, dtSeconds, pace);
     // Corn grows whether or not anyone is watching.
     for (const strip of b.strips) {
       if (strip.state !== 'growing') continue;
-      strip.growth += (dtSeconds / (b.kind === 'vineyard' ? VINES.growSeconds : FIELDS.growSeconds)) * town.productionFactor;
+      strip.growth += (dtSeconds / (b.kind === 'vineyard' ? VINES.growSeconds : FIELDS.growSeconds)) * town.productionFactor * pace.crops;
       if (strip.growth >= 1) strip.state = 'ripe';
     }
   }

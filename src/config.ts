@@ -1294,6 +1294,51 @@ export const WEATHER = {
   gale: { spread: 1.7, carry: 0.15, mill: 1.35 },
 } as const;
 
+/**
+ * The merchants' caravan (sim/caravans.ts). Times in game seconds, distances in metres. What it carries: gold, and one of
+ * `goods`; both grow to double by `richAfterS`.
+ */
+export const CARAVAN = {
+  firstS: [280, 400],
+  everyS: [260, 420],
+  wagons: 3,
+  /** From one wagon to the next; how close together the points of the way behind them are kept. */
+  gapM: 8,
+  trailM: 1.5,
+  /** Slower than men on foot, and on a road faster (ROADS). */
+  paceMs: 1.9,
+  /** They rest at every place on their way. */
+  restS: 25,
+  /** A regiment this near them for `takeS`, and no enemy within `clearM`, takes them under its guard. */
+  takeM: 12,
+  clearM: 26,
+  takeS: 5,
+  /** This near the keep they are home. */
+  homeM: 20,
+  gold: 140,
+  richAfterS: 2400,
+  goods: [{ iron: 24 }, { weapon: 12 }, { mailArmor: 8 }, { horse: 6 }, { planks: 45 }, { stone: 60 }, { bow: 14 }, { bread: 60 }] as readonly Partial<Record<ResourceId, number>>[],
+} as const;
+
+/** What befalls every town at once now and then (sim/happenings.ts). Times in game seconds, the rest factors. */
+export const HAPPENINGS = {
+  firstS: [180, 300],
+  everyS: [200, 340],
+  lastsS: { harvest: 120, fair: 120, masters: 120, sickness: 90, volunteers: 10, sparks: 10 },
+  harvestGrowth: 2,
+  mastersWork: 1.35,
+  sicknessWork: 0.75,
+  /** A fair: a good fetches this much more and costs this much less, within what keeps buying to sell from paying (shares of its value). */
+  fairSell: 1.25,
+  fairSellMost: 0.95,
+  fairBuy: 0.75,
+  fairBuyLeast: 1,
+  /** A regiment of these comes to the keep for nothing. */
+  volunteers: 'militia',
+  /** No sparks on the thatch before the towns have had time to dig a well. */
+  sparksAfterS: 480,
+} as const;
+
 export const AI = {
   /** Played for the land: from this share of a foe's reign the computer sends its army to the places, not to the keep… */
   reignAnswerShare: 0.25,
@@ -1302,6 +1347,9 @@ export const AI = {
   reignDesperateShare: 0.7,
   /** And it looks at the places this often (s), not every `pointsLookS`. */
   reignLookS: 6,
+  /** Every so often (s) it looks whether a regiment at home can reach the merchants (CARAVAN), this far off at most (m). */
+  caravanLookS: 6,
+  caravanReachM: 330,
   /** A part of the foe's army (horse, shooters, heavy armour) this large is answered in the call-ups (ai.ts counterKinds). */
   counterShare: 0.35,
   /** A war of three: after this long, two computers no longer split their foes but fall on the same one. */

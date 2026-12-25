@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, type MeshStandardNodeMaterial, Quaternion, type Scene, Vector3 } from 'three/webgpu';
-import { PEOPLE } from '../config.ts';
+import { CARAVAN, PEOPLE } from '../config.ts';
+import { wagonAt } from '../sim/caravans.ts';
 import type { Building } from '../sim/economy.ts';
 import type { Person } from '../sim/people.ts';
 import { heightAtM, SIDES } from '../sim/terrain.ts';
@@ -191,6 +192,44 @@ const WAGON_Z = -0.3;
 /** The modelled wagon's horse (the cavalry's, animated; drawn by AnimalsView): its middle between the shafts. */
 export const DRAFT_HORSE_X = WAGON_X;
 export const DRAFT_HORSE_Z = 1.3;
+
+/** One of the caravan's drivers: a carrier on an errand that never ends. */
+function merchant(): Person {
+  return {
+    side: 0,
+    alive: true,
+    x: 0,
+    z: 0,
+    headingRad: 0,
+    strideM: 0,
+    speedMs: 0,
+    role: 'carrier',
+    home: -1,
+    work: -1,
+    act: 'walk',
+    phase: 0,
+    timerS: 0,
+    strip: 0,
+    errand: 'site',
+    good: 'planks',
+    amount: 1,
+    src: -1,
+    dst: -1,
+    dstRef: null,
+    holding: true,
+    load: null,
+    fleeing: false,
+    calmS: 0,
+    lookS: 0,
+    thinkS: 0,
+    path: new Float32Array(0),
+    pathLen: 0,
+    pathAt: 0,
+    goalX: 0,
+    goalZ: 0,
+    navVersion: 0,
+  };
+}
 
 /** A wagon's horse this frame: where, which way, and how far its carrier has walked (for its step). */
 export interface Harnessed {
@@ -635,6 +674,33 @@ export class PeopleView {
     return 'stand';
   }
 
+  /** The caravan's drivers (sim/caravans.ts), drawn as the town's own carters are: each at his wagon's left. */
+  private readonly merchants: Person[] = [];
+  private readonly wagon = { x: 0, z: 0, yawRad: 0 };
+
+  /** Puts the merchants where their wagons are; returns how many there are. */
+  private merchantsOf(world: World): number {
+    const c = world.trade?.caravan;
+    if (!c) return 0;
+    let n = 0;
+    const good = (RESOURCE_IDS.find((id) => id !== 'gold' && (c.cargo[id] ?? 0) > 0) ?? 'planks') as ResourceId;
+    for (let k = 0; k < CARAVAN.wagons; k++) {
+      if (!wagonAt(c, k, this.wagon)) break;
+      const at = this.wagon;
+      const person = (this.merchants[n] ??= merchant());
+      // Their own colours are the third side's; under a guard they wear its.
+      person.side = c.owner === -1 ? (this.men.length > 0 || SIDES.length === 3 ? 2 : 0) : c.owner;
+      person.x = at.x - Math.cos(at.yawRad) * WAGON_X;
+      person.z = at.z + Math.sin(at.yawRad) * WAGON_X;
+      person.headingRad = at.yawRad;
+      person.strideM = c.goneM + k * 0.7;
+      person.speedMs = c.moving && c.restS <= 0 ? CARAVAN.paceMs : 0;
+      person.load = good;
+      n++;
+    }
+    return n;
+  }
+
   update(world: World, cull: ViewCull, shades: FigureShadows | null): void {
     for (const counts of this.counts) for (const pose of POSES) counts[pose] = 0;
     let loads = 0;
@@ -644,11 +710,13 @@ export class PeopleView {
     const folkCapacity = 2 * PEOPLE.maxPerSide;
     for (const f of this.men) f.count = 0;
     for (const f of this.women) f.count = 0;
-    for (let i = 0; i < world.people.length; i++) {
-      const person = world.people[i] as Person;
+    const folk = world.people.length;
+    const merchants = this.merchantsOf(world);
+    for (let i = 0; i < folk + merchants; i++) {
+      const person = (i < folk ? world.people[i] : this.merchants[i - folk]) as Person;
       if (!person.alive) continue;
-      // A carrier on an errand takes the town's cart along; the load rides in it.
-      const level = world.towns[person.side].transportLevel;
+      // A carrier on an errand takes the town's cart along; the load rides in it. A merchant has his wagon.
+      const level = i < folk ? world.towns[person.side].transportLevel : 3;
       const carted = person.role === 'carrier' && person.errand !== 'none' && level >= 2;
       const pose = this.poseOf(person, world.timeS, i);
       const ground = this.groundAt(person.x, person.z);
@@ -663,15 +731,15 @@ export class PeopleView {
           this.bodyOf.set(person, f);
         }
         if (f.count >= folkCapacity) continue;
-        const folk = f.count;
+        const slot = f.count;
         const pl = f.place.array as Float32Array;
-        pl[folk * 4] = person.x;
-        pl[folk * 4 + 1] = ground;
-        pl[folk * 4 + 2] = person.z;
+        pl[slot * 4] = person.x;
+        pl[slot * 4 + 1] = ground;
+        pl[slot * 4 + 2] = person.z;
         // The model looks along -Z; the figure's frame (and a heading) along +Z.
-        pl[folk * 4 + 3] = person.headingRad + Math.PI;
-        (f.side.array as Float32Array)[folk] = person.side;
-        (f.frame.array as Float32Array)[folk] = f.base + this.folkFrame(f.clips, person, world, i, carted);
+        pl[slot * 4 + 3] = person.headingRad + Math.PI;
+        (f.side.array as Float32Array)[slot] = person.side;
+        (f.frame.array as Float32Array)[slot] = f.base + this.folkFrame(f.clips, person, world, i, carted);
         f.count++;
         this.p.set(person.x, ground, person.z);
         this.q.setFromAxisAngle(this.up, person.headingRad);

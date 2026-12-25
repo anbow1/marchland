@@ -1,4 +1,4 @@
-import { AI, AI_CHARACTERS, BUILDINGS, MARKET, type AiCharacter, AI_TUNING, DEFENCE, GATE, KEEP_LEVELS, POINTS, REIGN, REARM, ROADS, SIEGE, UNITS } from '../config.ts';
+import { AI, AI_CHARACTERS, BUILDINGS, CARAVAN, MARKET, type AiCharacter, AI_TUNING, DEFENCE, GATE, KEEP_LEVELS, POINTS, REIGN, REARM, ROADS, SIEGE, UNITS } from '../config.ts';
 import { squareAt } from './streets.ts';
 import { layTrack, pruneTracks, streetLaid, streetPlan, trackCells, trackFor } from './streetNet.ts';
 import { battleLineSpots, cmdAttackBuilding, cmdAttackRegiment, cmdBombard, cmdBuild, cmdBuildStreet, streetCost, cmdTrade, cmdBuildGate, cmdBuildWall, cmdGarrison, cmdHalt, cmdMove, cmdMoveGroup, cmdRearm, cmdRecruit, cmdReinforce, cmdStance, cmdUpgrade, cmdUpgradeKeep, cmdUpgradeTransport, lotPrice, missingMen, rearmCost, reinforceCost } from './commands.ts';
@@ -29,6 +29,8 @@ export interface AiState {
   thinkS: number;
   /** Clock to the next look at the places in the middle. */
   pointsS: number;
+  /** Until it next looks for the merchants (seizeCaravan). Absent in older saves. */
+  caravanS?: number;
   mode: Mode;
   wave: number;
   sinceWaveS: number;
@@ -222,7 +224,7 @@ function buyForKeep(world: World, ai: AiState): boolean {
   for (const good of RESOURCE_IDS) {
     if (good === 'gold' || town.stock[good] >= (cost[good] ?? 0)) continue;
     // Never into the gold the keep itself needs.
-    if (town.stock.gold - lotPrice(good, true, bestLevel(town, 'market')) < (cost.gold ?? 0)) return false;
+    if (town.stock.gold - lotPrice(world, good, true, bestLevel(town, 'market')) < (cost.gold ?? 0)) return false;
     return cmdTrade(world, ai.side, good, true) === 'ok';
   }
   return false;
@@ -239,7 +241,7 @@ function buyForArms(world: World, ai: AiState): boolean {
   const level = bestLevel(town, 'market');
   const reserve = AI.upgradeReserveGold + AI.armsReserveGold;
   // Iron for the gunsmith first, while the muskets run low.
-  if (town.stock.musket < AI.armsMusketTarget && town.stock.iron < AI.armsIronTarget && town.stock.gold - lotPrice('iron', true, level) >= reserve) {
+  if (town.stock.musket < AI.armsMusketTarget && town.stock.iron < AI.armsIronTarget && town.stock.gold - lotPrice(world, 'iron', true, level) >= reserve) {
     return cmdTrade(world, ai.side, 'iron', true) === 'ok';
   }
   // Then whatever the age's foot still lacks for a regiment (muskets, powder, the musketeer's leather coat).
@@ -249,14 +251,14 @@ function buyForArms(world: World, ai: AiState): boolean {
   for (const good of RESOURCE_IDS) {
     const need = (def.equipment[good] ?? 0) * def.men;
     if (need === 0 || good === 'gold' || town.stock[good] >= need) continue;
-    if (town.stock.gold - lotPrice(good, true, level) < reserve + def.goldCost) return false;
+    if (town.stock.gold - lotPrice(world, good, true, level) < reserve + def.goldCost) return false;
     return cmdTrade(world, ai.side, good, true) === 'ok';
   }
   return false;
 }
 
 /** What the keep's next level costs in gold all told: its own gold and the market price of whatever else is short. */
-function keepPriceInGold(town: Town): number {
+function keepPriceInGold(world: World, town: Town): number {
   const next = KEEP_LEVELS[town.keepLevel];
   if (!next) return 0;
   const cost = next.cost as Partial<Record<ResourceId, number>>;
@@ -264,7 +266,7 @@ function keepPriceInGold(town: Town): number {
   for (const good of RESOURCE_IDS) {
     if (good === 'gold') continue;
     const short = (cost[good] ?? 0) - town.stock[good];
-    if (short > 0) gold += Math.ceil(short / MARKET.lot) * lotPrice(good, true, bestLevel(town, 'market'));
+    if (short > 0) gold += Math.ceil(short / MARKET.lot) * lotPrice(world, good, true, bestLevel(town, 'market'));
   }
   return gold;
 }
@@ -430,7 +432,7 @@ function buyForGuns(world: World, ai: AiState): boolean {
   for (const good of RESOURCE_IDS) {
     const need = (def.equipment[good] ?? 0) * def.men;
     if (need === 0 || good === 'gold' || town.stock[good] >= need) continue;
-    if (town.stock.gold - lotPrice(good, true, level) < reserve) return false;
+    if (town.stock.gold - lotPrice(world, good, true, level) < reserve) return false;
     return cmdTrade(world, ai.side, good, true) === 'ok';
   }
   return false;
@@ -450,7 +452,7 @@ function recruit(world: World, ai: AiState): void {
     const savingAfter = forAge ? AI.ageSavingAfterRegiments : AI.keepSavingAfterRegiments;
     if (next && town.keepUpgradeLeftS === 0 && !ai.homeDefending && regiments >= savingAfter) {
       // Before a new age, the whole price: what is short of planks, iron and stone is bought with gold.
-      const gold = forAge ? keepPriceInGold(town) : ((next.cost as { gold?: number }).gold ?? 0);
+      const gold = forAge ? keepPriceInGold(world, town) : ((next.cost as { gold?: number }).gold ?? 0);
       if (town.stock.gold < gold + AI.keepSavingMarginGold) return;
     }
   }
@@ -863,6 +865,53 @@ function seizePoints(world: World, ai: AiState, home: readonly Regiment[]): void
   }
 }
 
+/**
+ * The merchants in the middle, and not under this side's guard: the regiment at home that can be there soonest goes and
+ * takes them, if there are no more enemies about them than it has men. One at least stays home.
+ */
+function seizeCaravan(world: World, ai: AiState, home: readonly Regiment[]): void {
+  const c = world.trade?.caravan;
+  if (!c || c.owner === ai.side) return;
+  ai.caravanS = (ai.caravanS ?? 0) - AI.thinkIntervalS;
+  if (ai.caravanS > 0) return;
+  ai.caravanS = AI.caravanLookS;
+  const free = home.filter((r) => !r.def.defenceOnly && !r.def.engine && r.garrisonPlot < 0 && !isEngaged(r));
+  if (free.length < 2) return;
+  // Where they can be met: where they are now, or at a place they have yet to come to, by whoever gets there before they go on.
+  let best: Regiment | null = null;
+  let bestS = Number.POSITIVE_INFINITY;
+  let x = c.x;
+  let z = c.z;
+  let leavesS = 25;
+  let fromX = c.x;
+  let fromZ = c.z;
+  for (let i = -2; i + 3 < c.stops.length || i === -2; i += 2) {
+    const tx = i < 0 ? c.x : (c.stops[i] as number);
+    const tz = i < 0 ? c.z : (c.stops[i + 1] as number);
+    const comesS = i < 0 ? 0 : leavesS + hypot2(tx - fromX, tz - fromZ) / CARAVAN.paceMs;
+    if (i >= 0) leavesS = comesS + CARAVAN.restS;
+    fromX = tx;
+    fromZ = tz;
+    for (const r of free) {
+      const far = hypot2(r.centreX - tx, r.centreZ - tz);
+      // Ways are not straight; one already on its way there goes on.
+      const goesS = (far * 1.2) / r.def.walkSpeedMs - (r.order === 'move' && hypot2(r.destX - tx, r.destZ - tz) < 20 ? 25 : 0);
+      const metS = Math.max(goesS, comesS);
+      if (far > AI.caravanReachM || goesS > leavesS || metS >= bestS) continue;
+      best = r;
+      bestS = metS;
+      x = tx;
+      z = tz;
+    }
+  }
+  if (!best) return;
+  const goes = best;
+  let foes = 0;
+  for (const r of world.regiments) if (r.side !== ai.side && r.state === 'formed' && hypot2(r.centreX - c.x, r.centreZ - c.z) < 60) foes += r.aliveMen;
+  if (foes > goes.aliveMen || (goes.order === 'move' && hypot2(goes.destX - x, goes.destZ - z) < 6)) return;
+  if (hypot2(goes.centreX - x, goes.centreZ - z) > 6) cmdMove(world, goes.id, x, z, null, false);
+}
+
 /** The army sent against a reign fights whatever stands this near the place it goes for (m). */
 const REIGN_FIGHT_M = 85;
 
@@ -1103,6 +1152,7 @@ function command(world: World, ai: AiState): void {
       if (ai.mode === 'gather') return;
     } else {
       seizePoints(world, ai, free);
+      seizeCaravan(world, ai, free);
       raid(world, ai, free);
     }
   }

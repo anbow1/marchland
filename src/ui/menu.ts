@@ -34,6 +34,8 @@ export interface StartChoice {
   goal: Goal;
   /** The weather of a skirmish, a defence or a quick battle. */
   weather: WeatherChoice;
+  /** Caravans and happenings (a skirmish or a defence). */
+  happenings: boolean;
   mode: GameMode;
   character: AiCharacter;
   /** The age a skirmish begins in: 1 the middle ages, 2 and 3 the later ones. */
@@ -214,6 +216,7 @@ export class Menu {
         choiceRow(T.ageLabel, 'age', T.eras.map((name, i) => [String(i + 1), name] as const), String(choice.age)) +
         `<div class="goalRow" title="${T.goalAbout}"${choice.mode === 'skirmish' ? '' : ' style="display:none"'}>${choiceRow(T.goalLabel, 'goal', (['keep', 'land'] as const).map((g) => [g, T.goals[g]] as const), choice.goal)}<p class="small goalAbout"${choice.goal === 'land' ? '' : ' style="display:none"'}>${T.goalAbout}</p></div>` +
         choiceRow(T.weatherLabel, 'weather', WEATHER_CHOICES.map((w) => [w, T.weathers[w]] as const), choice.weather) +
+        choiceRow(T.happeningsLabel, 'happenings', [['on', T.happeningsOnOff.on] as const, ['off', T.happeningsOnOff.off] as const], choice.happenings ? 'on' : 'off') +
         choiceRow(T.mapLabel, 'map', SKIRMISH_LAYOUTS.map((l) => [l, T.layouts[l]] as const), choice.map) +
         choiceRow(T.startLabel, 'start', T.startSites.map((name, i) => [String(i), `${i + 1}. ${name}`] as const), String(choice.start)) +
         `<div class="siteMapBox">${siteMap(choice.start, choice.map)}</div></div>` +
@@ -231,6 +234,7 @@ export class Menu {
         if (name === 'quality') choice.quality = target.dataset['value'] as Quality;
         if (name === 'start') choice.start = Number(target.dataset['value']);
         if (name === 'map') choice.map = target.dataset['value'] as Layout;
+        if (name === 'happenings') choice.happenings = target.dataset['value'] === 'on';
         if (name === 'weather') choice.weather = target.dataset['value'] as WeatherChoice;
         if (name === 'goal') {
           choice.goal = target.dataset['value'] as Goal;

@@ -18,6 +18,8 @@ import { planSite } from './sitePlanner.ts';
 import { layWantedStreets, WANTED_EVERY_S } from './streetNet.ts';
 import { createNav, type Nav, stampBuilding } from './nav.ts';
 import { createStand, type Stand, stepStand } from './trees.ts';
+import { createTrade, stepCaravan, stepTrade, type Trade } from './caravans.ts';
+import { createHappening, cropFactor, type Happening, stepHappening, workFactor } from './happenings.ts';
 import { stepFires } from './fires.ts';
 import { createWeather, millFactor, stepWeather, type Weather, type WeatherChoice } from './weather.ts';
 import { createPoints, createReign, type Point, type Reign, stepPoints, stepReign } from './points.ts';
@@ -83,6 +85,9 @@ export interface World {
   points: Point[];
   /** Played for the land as well as the keep (points.ts): each side's reign. Null (or absent, an older save): the keep alone decides. */
   reign?: Reign | null;
+  /** The merchants (caravans.ts) and what befalls the land (happenings.ts); null (or absent, an older save) in a game without them. */
+  trade?: Trade | null;
+  happening?: Happening | null;
   /** The weather (weather.ts); null (or absent, an older save) a clear sky for the whole game. */
   weather?: Weather | null;
   /** What won it: absent, a keep's fall. */
@@ -123,6 +128,8 @@ export interface WorldOptions {
   goal?: Goal;
   /** The weather it is played in; clear when not said (the campaign, the tutorial, tests). */
   weather?: WeatherChoice;
+  /** Caravans and happenings: only when asked for (the campaign, the tutorial and tests go without). */
+  happenings?: boolean;
 }
 
 export type Goal = 'keep' | 'land';
@@ -143,6 +150,8 @@ export function createWorld(options: WorldOptions): World {
     gates: [],
     points: createPoints(),
     reign: options.goal === 'land' && (options.mode ?? 'skirmish') === 'skirmish' ? createReign() : null,
+    trade: options.happenings ? createTrade(options.seed) : null,
+    happening: options.happenings ? createHappening(options.seed) : null,
     weather: createWeather(options.weather ?? 'clear', options.seed, options.mode === 'battle'),
     arrows: createArrowPool(),
     events: new EventQueue(),
@@ -374,10 +383,10 @@ function payArmy(world: World): void {
 /** The towns' step: people, the economy's stores and clocks, trained regiments taking the field. */
 function stepTowns(world: World, dtSeconds: number): void {
   stepPeople(world, dtSeconds);
-  const millWind = millFactor(world);
+  const pace = { mill: millFactor(world), work: workFactor(world), crops: cropFactor(world) };
   for (const town of world.towns) {
     const wasStarving = town.starving;
-    stepEconomy(town, dtSeconds, menAlive(world, town.side), millWind);
+    stepEconomy(town, dtSeconds, menAlive(world, town.side), pace);
     if (town.starving !== wasStarving) world.events.push(town.starving ? 'starving' : 'fed', 0, 0, town.side);
     fieldTrained(world, town);
     while (town.finishedPlots.length > 0) {
@@ -420,6 +429,8 @@ export function stepWorld(world: World, dtSeconds: number): void {
     stepStand(world.stand, world.timeS);
     stepPoints(world, 1);
     stepFires(world, 1);
+    if (world.happening) stepHappening(world, world.happening, 1);
+    if (world.trade) stepTrade(world, world.trade, 1);
     const lord = world.reign ? stepReign(world, world.reign, 1) : -1;
     if (lord !== -1 && world.winner === -1) {
       world.winner = lord;
@@ -430,6 +441,7 @@ export function stepWorld(world: World, dtSeconds: number): void {
   }
   // The player's streets that wait for stone (the computer lays its own in ai.ts).
   if (world.stepCount % Math.round(WANTED_EVERY_S / SIM.stepSeconds) === 0) layWantedStreets(world, PLAYER, AI.roadStoneReserve);
+  if (world.trade) stepCaravan(world, world.trade, dtSeconds);
   stepQueues(world);
   stepSiege(world, dtSeconds);
   stepAnchors(world, dtSeconds);

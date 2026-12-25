@@ -160,6 +160,24 @@ export class Minimap {
       ctx.fill();
       ctx.stroke();
     }
+    // The merchants: a wagon's wheel, pale or in their guard's colour, beating.
+    const caravan = world.trade?.caravan;
+    if (caravan) {
+      const x = this.toPx(caravan.x);
+      const y = this.toPx(caravan.z);
+      const h = (4 + 0.8 * Math.sin(world.timeS * 4)) * unit;
+      ctx.fillStyle = caravan.owner === -1 ? '#fff3cf' : TEAM_CSS[caravan.owner];
+      ctx.strokeStyle = '#1a120c';
+      ctx.lineWidth = 1.4 * unit;
+      ctx.beginPath();
+      ctx.arc(x, y, h, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.moveTo(x - h, y);
+      ctx.lineTo(x + h, y);
+      ctx.moveTo(x, y - h);
+      ctx.lineTo(x, y + h);
+      ctx.stroke();
+    }
     for (const r of world.regiments) {
       if (r.aliveMen === 0) continue;
       const x = this.toPx(r.centreX);

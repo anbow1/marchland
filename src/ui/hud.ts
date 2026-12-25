@@ -187,6 +187,8 @@ export class Hud {
   private readonly foodChip: HTMLElement;
   /** The sky and what it does (a press tells it, for touch); gone while it is clear. */
   private readonly weatherChip: HTMLElement;
+  /** What befalls the land now (sim/happenings.ts), and for how long. */
+  private readonly happeningChip: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly pauseButton: HTMLButtonElement;
   private readonly pausedBanner: HTMLElement;
@@ -276,6 +278,8 @@ export class Hud {
     this.foodChip = el('span', 'chip townOnly', right);
     this.armyChip = el('span', 'chip', right);
     this.clock = el('span', 'chip', right);
+    this.happeningChip = el('button', 'chip weather', right);
+    this.happeningChip.addEventListener('click', () => this.toast(this.happeningChip.title));
     this.weatherChip = el('button', 'chip weather', right);
     this.weatherChip.addEventListener('click', () => this.toast(this.weatherChip.title));
     this.pauseButton = el('button', 'speed', right) as HTMLButtonElement;
@@ -601,14 +605,14 @@ export class Hud {
   }
 
   /** The market's lots: every good with what selling ten fetches and what buying ten costs. */
-  private marketHtml(town: Town): string {
+  private marketHtml(world: World, town: Town): string {
     // A better market buys dearer and sells cheaper: the spread narrows with its level.
     const level = bestLevel(town, 'market');
     let html = `<div class="status">${T.marketNote} ${T.marketLevelNote}</div><div class="row wrap">`;
     for (const id of RESOURCE_IDS) {
       if (id === 'gold') continue;
-      const sell = lotPrice(id, false, level);
-      const buy = lotPrice(id, true, level);
+      const sell = lotPrice(world, id, false, level);
+      const buy = lotPrice(world, id, true, level);
       const canSell = town.stock[id] >= MARKET.lot;
       const canBuy = town.stock.gold >= buy;
       html += `<span class="orderUnit" title="${T.resources[id]}"><span class="cost"><i class="ico">${resourceIcon(id)}</i>${town.stock[id]}</span>`;
@@ -923,7 +927,7 @@ export class Hud {
     html += `<button class="option" data-act="demolish" data-tip="${T.demolish}"><span class="name">${T.demolish}</span></button></div>`;
     if (b.kind === 'barracks') html += this.recruitHtml(world, town, 'barracks');
     if (b.kind === 'foundry') html += this.recruitHtml(world, town, 'foundry');
-    if (b.kind === 'market' && state !== 'building') html += this.marketHtml(town);
+    if (b.kind === 'market' && state !== 'building') html += this.marketHtml(world, town);
     return html;
   }
 
@@ -1250,6 +1254,12 @@ export class Hud {
       if (sky) {
         this.weatherChip.textContent = `${WEATHER_GLYPH[sky]} ${T.weathers[sky]}`;
         this.weatherChip.title = T.weatherAbout[sky];
+      }
+      const now = world.happening?.kind ?? null;
+      this.happeningChip.style.display = now ? '' : 'none';
+      if (now && world.happening) {
+        this.happeningChip.textContent = `★ ${T.happenings[now].name} ${Math.floor(world.happening.leftS / 60)}:${String(Math.floor(world.happening.leftS % 60)).padStart(2, '0')}`;
+        this.happeningChip.title = T.happenings[now].about;
       }
       this.plotInPanel = selection.plot;
       let html: string;

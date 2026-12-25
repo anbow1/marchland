@@ -1,4 +1,5 @@
 import { ARMY, CAMPAIGN, GATE, MAP, PEOPLE, REARM, REINFORCE, ROADS, STREETS, TOWN, UNITS, WALLS, MARKET } from '../config.ts';
+import { fairShare } from './happenings.ts';
 import { barracksLevel, canRecruit, demolish, isBuilt, peopleFor, startBuilding, startKeepUpgrade, startRebuild, startRecruit, startTransportUpgrade, startUpgrade, togglePaused, towerPlaces, bestLevel } from './economy.ts';
 import { cellX, cellZ, gateCells, layGate, layRoad, layWall, roadCells, stampBuilding, wallCellAt, wallCells } from './nav.ts';
 import { type RoadEnd, wayCells } from './roadPlan.ts';
@@ -261,10 +262,10 @@ export function hasMarket(world: World, side: Side): boolean {
 }
 
 /** Gold a market lot of `good` fetches when sold, or costs when bought, at a market of `level` (each level narrows the spread). */
-export function lotPrice(good: ResourceId, buying: boolean, level = 1): number {
+export function lotPrice(world: World, good: ResourceId, buying: boolean, level = 1): number {
   const value = MARKET.value[good] * MARKET.lot;
   const i = Math.max(0, Math.min(MARKET.buyShareByLevel.length - 1, level - 1));
-  return buying ? Math.ceil(value * (MARKET.buyShareByLevel[i] as number)) : Math.floor(value * (MARKET.sellShareByLevel[i] as number));
+  return buying ? Math.ceil(value * fairShare(world, MARKET.buyShareByLevel[i] as number, true)) : Math.floor(value * fairShare(world, MARKET.sellShareByLevel[i] as number, false));
 }
 
 /** Sells (or buys, `buying`) one lot of a good at the market. */
@@ -273,7 +274,7 @@ export function cmdTrade(world: World, side: Side, good: ResourceId, buying: boo
   if (good === 'gold') return 'notThisUnit';
   if (!hasMarket(world, side)) return 'needsMarket';
   const stock = world.towns[side].stock;
-  const price = lotPrice(good, buying, bestLevel(world.towns[side], 'market'));
+  const price = lotPrice(world, good, buying, bestLevel(world.towns[side], 'market'));
   if (buying) {
     if (stock.gold < price) return 'cannotAfford';
     stock.gold -= price;

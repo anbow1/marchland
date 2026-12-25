@@ -178,6 +178,8 @@ na prawdziwe czasy dostaw. Przełącznik w `config.ts`, oba tryby pod testami.
 - **Pogoda** (zrobione, `src/sim/weather.ts`, wiersz „Pogoda” w menu): deszcz, mgła i wichura zmieniają, które wojsko jest teraz
   mocne. Deszcz to chwila piechoty (słabsze łuki, muszkiety i szarża), mgła pozwala podejść pod strzelców, wichura karze łuczników.
   Kilka minut niepogody na przemian z dłuższym spokojem, więc warto poczekać z atakiem albo go przyspieszyć.
+- **Karawana i wydarzenia** (zrobione, `src/sim/caravans.ts`, `src/sim/happenings.ts`): co kilka minut jest powód, żeby wyjść w pole także między
+  szturmami. Karawana to mała bitwa o ruchomy cel, a wydarzenia (u wszystkich te same) zmieniają na dwie minuty, co się opłaca robić.
 - **Pożary i studnie** (zrobione, `src/sim/fires.ts`): najazd na skraj miasta naprawdę boli, bo ogień idzie dalej sam. Studnia wreszcie ma
   poważne zadanie, ciasna zabudowa ma cenę, a obrońca musi najpierw odpędzić wroga od płonącego domu.
 - **Trzy układy mapy** (zrobione, wybór w menu „Mapa”): *Otwarte pole* (dotychczasowa);

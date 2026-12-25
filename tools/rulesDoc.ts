@@ -1,6 +1,6 @@
 // blueprint/RULES.md: every rule of the game in one place (Polish), the numbers read from src/config.ts so the
 // document cannot drift from the game. Written by tools/docs.ts (npm run docs).
-import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, BATTLE, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FIRE, FOOD, FORMATION, GATE, GENERAL, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REIGN, REINFORCE, SIEGE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WEATHER, WELL } from '../src/config.ts';
+import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, BATTLE, CAMPAIGN, CAPTAIN, CARAVAN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FIRE, FOOD, FORMATION, GATE, GENERAL, GREAT, HAPPENINGS, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REIGN, REINFORCE, SIEGE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WEATHER, WELL } from '../src/config.ts';
 import { type ResourceId, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 import { GOOD_PL, UNIT_PL } from './docs.ts';
 
@@ -62,6 +62,13 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
     konnica ×${WEATHER.rain.horseMarch}, działa i machiny ×${WEATHER.rain.engineMarch} prędkości; premia szarży ×${WEATHER.rain.charge}.
   - *Mgła:* zasięg ×${WEATHER.fog.range} (działa ×${WEATHER.fog.gunRange}), rozrzut ×${WEATHER.fog.spread}.
   - *Wichura:* rozrzut łuków i kusz ×${WEATHER.gale.spread}, zasięg z wiatrem i pod wiatr ±${Math.round(WEATHER.gale.carry * 100)}%, wiatraki ×${WEATHER.gale.mill}. Kule nie dbają o wiatr.
+- **Karawana kupców** (potyczka i obrona, gdy „Wydarzenia” są włączone): pierwsza po ${Math.round(CARAVAN.firstS[0] / 60)}–${Math.round(CARAVAN.firstS[1] / 60)} min, następna ${Math.round(CARAVAN.everyS[0] / 60)}–${CARAVAN.everyS[1] / 60} min po
+  odjeździe poprzedniej. ${CARAVAN.wagons} wozy (${CARAVAN.paceMs} m/s) jadą od punktu do punktu, przy każdym stoją ${CARAVAN.restS} s. Oddział w szyku do ${CARAVAN.takeM} m od nich
+  przez ${CARAVAN.takeS} s, bez wroga do ${CARAVAN.clearM} m, bierze je pod straż: skręcają do jego zamku i tam oddają ładunek (${CARAVAN.gold} złota i jeden towar, po
+  ${CARAVAN.richAfterS / 60} min gry dwa razy tyle). Wróg może je tak samo odbić. Gdy obie strony są obok, wozy stoją. Komputer wysyła wolny oddział im naprzeciw.
+- **Wydarzenia** (te same u wszystkich naraz, co ${Math.round(HAPPENINGS.everyS[0] / 60)}–${Math.round(HAPPENINGS.everyS[1] / 60)} min, nigdy to samo dwa razy z rzędu): urodzaj (uprawy ×${HAPPENINGS.harvestGrowth}), jarmark (sprzedaż ×${HAPPENINGS.fairSell},
+  kupno ×${HAPPENINGS.fairBuy}, kupno nigdy tańsze od sprzedaży), wędrowni mistrzowie (warsztaty ×${HAPPENINGS.mastersWork}), zaraza (warsztaty ×${HAPPENINGS.sicknessWork}, nikt się nie wprowadza), po
+  ${HAPPENINGS.lastsS.sickness}–${HAPPENINGS.lastsS.harvest} s; ochotnicy (oddział pospolitego ruszenia za darmo); susza (po ${HAPPENINGS.sparksAfterS / 60} min gry: płonie jeden dach, nigdy jedyny budynek swojego rodzaju).
 
 ## 3. Miasto (skrót; szczegóły w ECONOMY.md i BUILDINGS.md)
 

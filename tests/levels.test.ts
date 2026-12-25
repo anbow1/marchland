@@ -4,6 +4,7 @@ import { handlingAt } from '../src/sim/errands.ts';
 import { lotPrice } from '../src/sim/commands.ts';
 import { cathedralMorale, chapelMorale, createTown, greatFactor, towerPlaces } from '../src/sim/economy.ts';
 import { PLAYER } from '../src/sim/types.ts';
+import { createWorld } from '../src/sim/world.ts';
 
 // Every building's levels give something: the market's spread, the chapel's and cathedral's heart, the
 // well's reach, the tower's places, the town hall's and manufactory's factors.
@@ -30,11 +31,12 @@ describe('building levels', () => {
   });
 
   it('each level of the market narrows the spread between buying and selling', () => {
+    const world = createWorld({ seed: 1, difficulty: 'normal', computerPlays: false });
     let spread = Infinity;
     for (let level = 1; level <= MARKET.buyShareByLevel.length; level++) {
-      const s = lotPrice('iron', true, level) - lotPrice('iron', false, level);
+      const s = lotPrice(world, 'iron', true, level) - lotPrice(world, 'iron', false, level);
       expect(s).toBeLessThan(spread);
-      expect(lotPrice('iron', true, level)).toBeGreaterThan(lotPrice('iron', false, level));
+      expect(lotPrice(world, 'iron', true, level)).toBeGreaterThan(lotPrice(world, 'iron', false, level));
       spread = s;
     }
   });

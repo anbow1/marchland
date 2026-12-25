@@ -42,6 +42,13 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
     konnica ×0.8, działa i machiny ×0.65 prędkości; premia szarży ×0.6.
   - *Mgła:* zasięg ×0.6 (działa ×0.75), rozrzut ×1.2.
   - *Wichura:* rozrzut łuków i kusz ×1.7, zasięg z wiatrem i pod wiatr ±15%, wiatraki ×1.35. Kule nie dbają o wiatr.
+- **Karawana kupców** (potyczka i obrona, gdy „Wydarzenia” są włączone): pierwsza po 5–7 min, następna 4–7 min po
+  odjeździe poprzedniej. 3 wozy (1.9 m/s) jadą od punktu do punktu, przy każdym stoją 25 s. Oddział w szyku do 12 m od nich
+  przez 5 s, bez wroga do 26 m, bierze je pod straż: skręcają do jego zamku i tam oddają ładunek (140 złota i jeden towar, po
+  40 min gry dwa razy tyle). Wróg może je tak samo odbić. Gdy obie strony są obok, wozy stoją. Komputer wysyła wolny oddział im naprzeciw.
+- **Wydarzenia** (te same u wszystkich naraz, co 3–6 min, nigdy to samo dwa razy z rzędu): urodzaj (uprawy ×2), jarmark (sprzedaż ×1.25,
+  kupno ×0.75, kupno nigdy tańsze od sprzedaży), wędrowni mistrzowie (warsztaty ×1.35), zaraza (warsztaty ×0.75, nikt się nie wprowadza), po
+  90–120 s; ochotnicy (oddział pospolitego ruszenia za darmo); susza (po 8 min gry: płonie jeden dach, nigdy jedyny budynek swojego rodzaju).
 
 ## 3. Miasto (skrót; szczegóły w ECONOMY.md i BUILDINGS.md)
 

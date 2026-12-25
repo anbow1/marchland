@@ -17,16 +17,19 @@ export interface Settings {
   goal: Goal;
   /** And the weather it was played in. */
   weather: WeatherChoice;
+  /** Whether caravans came and things befell the land. */
+  happenings: boolean;
 }
 
 const KEY = 'marchland.settings';
-const DEFAULTS: Settings = { volume: 0.6, edgeScroll: true, quality: null, light: 'passing', goal: 'keep', weather: 'changing' };
+const DEFAULTS: Settings = { volume: 0.6, edgeScroll: true, quality: null, light: 'passing', goal: 'keep', weather: 'changing', happenings: true };
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     const kept = raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) } : { ...DEFAULTS };
     if (!LIGHT_CHOICES.includes(kept.light)) kept.light = DEFAULTS.light;
+    if (typeof kept.happenings !== 'boolean') kept.happenings = DEFAULTS.happenings;
     if (!WEATHER_CHOICES.includes(kept.weather)) kept.weather = DEFAULTS.weather;
     if (kept.goal !== 'land') kept.goal = 'keep';
     return kept;

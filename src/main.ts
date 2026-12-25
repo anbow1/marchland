@@ -229,6 +229,7 @@ async function run(): Promise<void> {
   /** What a skirmish is played for: kept in the address across a reload, else as chosen last on this device. */
   const askedGoal = params.get('goal');
   let goal: Goal = askedGoal === 'land' || askedGoal === 'keep' ? askedGoal : autostart ? 'keep' : loadSettings().goal;
+  let happenings = params.has('events') ? params.get('events') !== 'off' : !autostart && loadSettings().happenings;
   let weather: WeatherChoice = WEATHER_CHOICES.find((w) => w === params.get('weather')) ?? (autostart ? 'clear' : loadSettings().weather);
   let age = Math.min(3, Math.max(1, Number(params.get('age') ?? 1) || 1));
   // The quick battle's size and armies, kept in the address too (a battle once more is a reload).
@@ -246,7 +247,7 @@ async function run(): Promise<void> {
   const savedText = readSave();
   const saved = savedText ? saveHeader(savedText) : null;
   if (!autostart && !chosenAlready && !loadSave && !kept) {
-    const choice = await menu.start({ difficulty, quality, start: START, map: LAYOUT, mode, character, goal, weather, age, mission, battle }, saved, loadProgress());
+    const choice = await menu.start({ difficulty, quality, start: START, map: LAYOUT, mode, character, goal, weather, happenings, age, mission, battle }, saved, loadProgress());
     difficulty = choice.difficulty;
     // The menu's choice wins over a `q` left in the address by an earlier start (it was ignored before, so
     // Minimal chosen on a tablet still loaded Low or High), and is kept for the next start.
@@ -261,6 +262,9 @@ async function run(): Promise<void> {
     weather = choice.weather;
     params.set('weather', weather);
     settings.weather = weather;
+    happenings = choice.happenings;
+    params.set('events', happenings ? 'on' : 'off');
+    settings.happenings = happenings;
     storeSettings(settings);
     mode = choice.mode;
     character = choice.character;
@@ -333,6 +337,7 @@ async function run(): Promise<void> {
     goal,
     // The tutorial and the campaign's missions are laid out for a clear sky.
     weather: mode === 'tutorial' || mode === 'campaign' ? 'clear' : weather,
+    happenings: happenings && (mode === 'skirmish' || mode === 'defence'),
     startAge: mode === 'skirmish' || mode === 'battle' ? age : 1,
     battle: mode === 'battle' ? { player: battle.army, enemy: armyOf(battle.foe === 'any' ? (BATTLE_STYLES[Math.floor(Math.random() * BATTLE_STYLES.length)] ?? 'balanced') : battle.foe, age, Math.round(BATTLE.budget[battle.size] * BATTLE.foeBudget[difficulty])) } : undefined,
     // A mission starts from what the one before it carried out (none when it is played anew from the list).

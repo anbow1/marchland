@@ -5,6 +5,16 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-25 · Karawana kupców i wydarzenia
+
+- **Karawana** (`src/sim/caravans.ts`, liczby w `config.ts` CARAVAN, MANUAL §1.2): trzy wozy przejeżdżają przez środek mapy od punktu do punktu.
+  Oddział obok nich przez 5 s bierze je pod straż i jadą do jego zamku ze złotem i towarem; wróg może je odbić. Komputer wychodzi im naprzeciw
+  tam, gdzie zdąży (w teście na pięciu mapach po 68–119 s). Pierwsza wersja goniła wozy i nie zdążała, a kupcy na mapie trzech panów gubili drogę.
+- **Wydarzenia** (`src/sim/happenings.ts`): urodzaj, jarmark, mistrzowie, zaraza, ochotnicy, susza. Zawsze te same u wszystkich, więc nikt nie traci na losie.
+- **Obraz:** wozy, konie i woźnice to te same modele co w mieście (bez nowych wywołań), do tego chorągiew, pierścień i znak na minimapie.
+- **Menu:** wiersz „Wydarzenia” (Tak · Nie). Kampania, samouczek i szybka bitwa: bez zmian.
+- **Testy:** 8 nowych (`tests/caravans.test.ts`).
+
 ## 2026-12-25 · Pożary i studnie
 
 - **Budynek zbity poniżej połowy zajmuje się ogniem** (`src/sim/fires.ts`, liczby w `config.ts` FIRE, MANUAL §6.9). Dotąd dym i żar były tylko

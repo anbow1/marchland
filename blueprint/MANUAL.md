@@ -95,6 +95,16 @@ najbliższy punkt, zamiast czekać na następną falę. W adresie: `&goal=land`.
 Wiatr wieje zawsze w tę samą stronę: pokazują go dym i chorągwie. Kampania i samouczek mają zawsze pogodne niebo.
 W adresie: `&weather=changing|clear|rain|fog|gale`.
 
+**Wydarzenia** (wiersz „Wydarzenia” w menu, potyczka i obrona; domyślnie **Tak**):
+
+- **Karawana kupców.** Co kilka minut trzy wozy jadą przez środek mapy. Postaw przy nich oddział na 5 s, bez wroga w pobliżu, a pojadą do
+  twojego zamku i oddadzą ładunek: złoto i jeden towar (żelazo, broń, kolczugi, konie, deski, kamień, łuki albo chleb). Po drodze wróg może
+  je odbić, a ty jemu. Kupców nikt nie atakuje. Na minimapie to mrugające kółko, nad wozem jest chorągiew w barwie straży.
+- **Co spotyka kraj** (u wszystkich naraz): urodzaj, jarmark, wędrowni mistrzowie, zaraza, ochotnicy, susza z pożarem. Znak ★ przy zegarze
+  mówi, co się dzieje, jak długo i co to daje.
+
+W adresie: `&events=on|off`.
+
 ### 1.3 Szybka bitwa
 
 W menu wybierasz wielkość (mała 500, średnia 900, duża 1500 złota na armię), epokę, mapę (każdą poza Trzema

@@ -156,6 +156,11 @@ interface Strings {
   weathers: Record<'changing' | 'clear' | 'rain' | 'fog' | 'gale', string>;
   weatherAbout: Record<'clear' | 'rain' | 'fog' | 'gale', string>;
   weatherOver: string;
+  happeningsLabel: string;
+  happeningsOnOff: { on: string; off: string };
+  /** What befalls every town at once: its name and what it does. */
+  happenings: Record<'harvest' | 'fair' | 'masters' | 'sickness' | 'volunteers' | 'sparks', { name: string; about: string }>;
+  caravan: { came: string; ours: string; theirs: string; lost: string; retaken: string; home: string; enemyHome: string; gone: string; tip: string };
   fire: { broke: string; out: string; burns: string; fight: Record<'rain' | 'enemy' | 'well' | 'none', string>; strength: string };
   /** The reign's line at the top (played for the land), its messages and the end's words. */
   reign: { title: string; ours: string; theirs: string; held: string; begun: string; begunFoe: string; ended: string; endedFoe: string; near: string; nearFoe: string; won: string; lost: string };
@@ -683,6 +688,27 @@ const pl: Strings = {
     gale: 'Wichura: strzały lecą dużo mniej celnie, z wiatrem o 15% dalej, pod wiatr o 15% bliżej. Wiatraki mielą o 35% szybciej, ale ogień łatwiej się przenosi.',
   },
   weatherOver: 'Przejaśnia się.',
+  happeningsLabel: 'Wydarzenia',
+  happeningsOnOff: { on: 'Tak', off: 'Nie' },
+  happenings: {
+    harvest: { name: 'Urodzaj', about: 'Urodzaj: przez 2 minuty zboże i winorośl rosną dwa razy szybciej, u wszystkich.' },
+    fair: { name: 'Jarmark', about: 'Jarmark: przez 2 minuty targ kupuje o ćwierć drożej i sprzedaje o ćwierć taniej, u wszystkich.' },
+    masters: { name: 'Wędrowni mistrzowie', about: 'Wędrowni mistrzowie: przez 2 minuty warsztaty pracują o 35% szybciej, u wszystkich.' },
+    sickness: { name: 'Zaraza', about: 'Zaraza: przez półtorej minuty warsztaty pracują o ćwierć wolniej i nikt się nie wprowadza, u wszystkich.' },
+    volunteers: { name: 'Ochotnicy', about: 'Ochotnicy: do każdego zamku przyszedł za darmo oddział pospolitego ruszenia (jeśli jest miejsce w wojsku).' },
+    sparks: { name: 'Susza', about: 'Susza: w każdym mieście od iskry zajął się jeden dach. Studnia w zasięgu go ugasi.' },
+  },
+  caravan: {
+    came: 'Przez środek kraju jedzie karawana kupców. Postaw przy niej oddział, a pojedzie do twojego zamku.',
+    ours: 'Kupcy jadą pod naszą strażą do zamku.',
+    theirs: 'Wróg wziął karawanę pod swoją straż!',
+    lost: 'Wróg odbił nam karawanę!',
+    retaken: 'Odbiliśmy karawanę!',
+    home: 'Karawana dojechała',
+    enemyHome: 'Karawana dojechała do wroga.',
+    gone: 'Kupcy odjechali z niczyją strażą.',
+    tip: 'Karawana kupców',
+  },
   fire: {
     broke: 'Pożar w mieście!',
     out: 'Pożar ugaszony.',
@@ -1282,6 +1308,27 @@ const en: Strings = {
     gale: 'Gale: arrows fly much wider, 15% farther downwind and 15% shorter upwind. Windmills grind 35% faster, but fire spreads more easily.',
   },
   weatherOver: 'The sky is clearing.',
+  happeningsLabel: 'Events',
+  happeningsOnOff: { on: 'Yes', off: 'No' },
+  happenings: {
+    harvest: { name: 'Good harvest', about: 'Good harvest: for 2 minutes corn and vines grow twice as fast, for everyone.' },
+    fair: { name: 'Fair', about: 'Fair: for 2 minutes the market pays a quarter more and charges a quarter less, for everyone.' },
+    masters: { name: 'Wandering masters', about: 'Wandering masters: for 2 minutes workshops work 35% faster, for everyone.' },
+    sickness: { name: 'Sickness', about: 'Sickness: for a minute and a half workshops work a quarter slower and nobody moves in, for everyone.' },
+    volunteers: { name: 'Volunteers', about: 'Volunteers: a regiment of militia has come to every keep for nothing (if the army has room).' },
+    sparks: { name: 'Drought', about: 'Drought: in every town a spark has set one roof alight. A well in reach will put it out.' },
+  },
+  caravan: {
+    came: 'A merchants\' caravan is crossing the middle of the land. Stand a regiment by it and it will turn for your keep.',
+    ours: 'The merchants are on their way to our keep under our guard.',
+    theirs: 'The enemy has taken the caravan under his guard!',
+    lost: 'The enemy has taken the caravan from us!',
+    retaken: 'We have won the caravan back!',
+    home: 'The caravan is in',
+    enemyHome: 'The caravan has reached the enemy.',
+    gone: 'The merchants have left, under nobody\'s guard.',
+    tip: 'Merchants\' caravan',
+  },
   fire: {
     broke: 'Fire in the town!',
     out: 'The fire is out.',

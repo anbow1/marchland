@@ -1,4 +1,4 @@
-import { AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POINTS, REIGN, ROADS, TOWN, WALLS } from '../config.ts';
+import { CARAVAN, AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POINTS, REIGN, ROADS, TOWN, WALLS } from '../config.ts';
 import { streetYaw } from '../sim/streets.ts';
 import { FixedLoop } from '../core/loop.ts';
 import { BenchRecorder, formatBench } from '../render/benchRecorder.ts';
@@ -48,6 +48,7 @@ export interface GameOptions {
   /** What a skirmish is played for (world.ts). */
   goal?: Goal;
   weather?: WeatherChoice;
+  happenings?: boolean;
   /** Lets the frame governor trade resolution for frame rate. Off for measurements. */
   governor: boolean;
   edgeScroll: boolean;
@@ -128,7 +129,7 @@ export class Game implements ControlTarget {
     private readonly sound: Sound,
     options: GameOptions,
   ) {
-    this.world = createWorld({ seed: options.seed, difficulty: options.difficulty, computerPlays: true, mode: options.mode ?? 'skirmish', character: options.character ?? 'balanced', campaign: options.campaign, battle: options.battle, startAge: options.startAge, goal: options.goal, weather: options.weather });
+    this.world = createWorld({ seed: options.seed, difficulty: options.difficulty, computerPlays: true, mode: options.mode ?? 'skirmish', character: options.character ?? 'balanced', campaign: options.campaign, battle: options.battle, startAge: options.startAge, goal: options.goal, weather: options.weather, happenings: options.happenings });
     if (this.world.mode === 'tutorial') {
       // Enough in the keep to follow every step without waiting on the economy.
       const stock = this.world.towns[PLAYER].stock;
@@ -466,10 +467,19 @@ export class Game implements ControlTarget {
   /** When ladders were last reported thrown down: several go over together. */
   private ladderToastS = -99;
   private fireToastS = -99;
+  /** Whose guard the merchants were last seen under, and what they carry. */
+  private caravanOwner: Side | -1 = -1;
+  private cargoText = '';
 
   private distanceFromCamera(x: number, z: number): number {
     const cam = this.view.stage.camera.position;
     return Math.hypot(cam.x - x, cam.y - heightAtM(x, z), cam.z - z);
+  }
+
+  private noteCaravan(): void {
+    const c = this.world.trade?.caravan;
+    this.caravanOwner = c?.owner ?? -1;
+    if (c) this.cargoText = RESOURCE_IDS.filter((id) => (c.cargo[id] ?? 0) > 0).map((id) => `${T.resources[id].toLowerCase()} ${c.cargo[id]}`).join(', ');
   }
 
   private onEvent(e: GameEvent): void {
@@ -645,6 +655,31 @@ export class Game implements ControlTarget {
       case 'weatherTurned': {
         const w = this.world.weather;
         if (w) this.hud.toast(w.on && w.kind !== 'clear' ? T.weatherAbout[w.kind] : T.weatherOver);
+        break;
+      }
+      case 'caravanCame':
+        this.noteCaravan();
+        this.hud.toast(T.caravan.came, 'good', [e.x, e.z]);
+        break;
+      case 'caravanTaken': {
+        // Whose they were a moment ago tells how the news is put.
+        const had = this.caravanOwner;
+        this.noteCaravan();
+        if (mine) this.sound.play('horn', distanceM);
+        this.hud.toast(mine ? (had === -1 ? T.caravan.ours : T.caravan.retaken) : had === PLAYER ? T.caravan.lost : T.caravan.theirs, mine ? 'good' : 'bad', [e.x, e.z]);
+        break;
+      }
+      case 'caravanIn':
+        this.caravanOwner = -1;
+        this.hud.toast(mine ? `${T.caravan.home}: ${this.cargoText}` : T.caravan.enemyHome, mine ? 'good' : 'bad');
+        break;
+      case 'caravanGone':
+        this.caravanOwner = -1;
+        this.hud.toast(T.caravan.gone, 'good');
+        break;
+      case 'happened': {
+        const kind = this.world.happening?.last;
+        if (kind) this.hud.toast(T.happenings[kind].about, kind === 'sickness' || kind === 'sparks' ? 'bad' : 'good');
         break;
       }
       case 'fireStarted':
@@ -869,6 +904,11 @@ export class Game implements ControlTarget {
       if (b) return `${T.buildings[b.kind].name} · ${T.level} ${b.level} (${whose})`;
       const r = this.regimentAt(x, z, side);
       if (r) return `${T.units[r.kind].name} · ${r.aliveMen} ${T.men} (${whose})`;
+    }
+    const c = this.world.trade?.caravan;
+    if (c && Math.hypot(x - c.x, z - c.z) < CARAVAN.takeM) {
+      const cargo = RESOURCE_IDS.filter((id) => (c.cargo[id] ?? 0) > 0).map((id) => `${T.resources[id].toLowerCase()} ${c.cargo[id]}`).join(', ');
+      return `${T.caravan.tip} (${c.owner === -1 ? T.nobodys : c.owner === PLAYER ? T.hover.yours : T.hover.enemy}): ${cargo}`;
     }
     for (const p of this.world.points) {
       if (Math.hypot(x - p.x, z - p.z) > POINTS.radiusM) continue;

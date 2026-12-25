@@ -265,7 +265,7 @@ describe('a living town', () => {
     const wood = town.stock.wood;
     expect(cmdTrade(world, PLAYER, 'wood', false)).toBe('ok');
     expect(town.stock.wood).toBe(wood - MARKET.lot);
-    expect(town.stock.gold).toBe(gold + lotPrice('wood', false));
+    expect(town.stock.gold).toBe(gold + lotPrice(world, 'wood', false));
     expect(cmdTrade(world, PLAYER, 'wood', true)).toBe('ok');
     expect(town.stock.wood).toBe(wood);
     // A round trip always loses gold.

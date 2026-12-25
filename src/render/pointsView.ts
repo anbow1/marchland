@@ -1,6 +1,6 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicNodeMaterial, type MeshStandardNodeMaterial, PlaneGeometry, RingGeometry, type Scene } from 'three/webgpu';
-import { POINTS } from '../config.ts';
+import { CARAVAN, POINTS } from '../config.ts';
 import type { Point } from '../sim/points.ts';
 import { LAYOUT } from '../sim/layout.ts';
 import { heightAtM, SIDE_X, SIDE_Z } from '../sim/terrain.ts';
@@ -16,6 +16,7 @@ import { surfaceMaterial, type SurfaceLibrary } from './surfaces.ts';
 
 const NEUTRAL = new Color(0xd8d0b8);
 const MAST_M = 9;
+const CARAVAN_POLE_M = 5.2;
 
 /** The buildings at each kind of place: model, and its spot as (along the side axis, along the forward axis) from the place; doors face the place. */
 const DRESSING: Record<Point['kind'], { model: string; at: [number, number] }[]> = {
@@ -42,7 +43,40 @@ const DRESSING_RIVER: Record<Point['kind'], { model: string; at: [number, number
   ],
 };
 
+/** The merchants' mark (sim/caravans.ts): a pennant on a pole by the first wagon, pale or in their guard's colour, and a ring where a regiment must stand. */
+class CaravanMark {
+  private readonly group = new Group();
+  private readonly pennant: Mesh;
+  private readonly colour: MeshBasicNodeMaterial;
+
+  constructor(scene: Scene) {
+    const pole = new Mesh(new CylinderGeometry(0.05, 0.06, CARAVAN_POLE_M, 5), new MeshBasicNodeMaterial({ name: 'caravan pole', color: 0x4a3b30 }));
+    pole.position.y = CARAVAN_POLE_M / 2;
+    this.colour = new MeshBasicNodeMaterial({ name: 'caravan pennant', color: NEUTRAL.clone(), side: DoubleSide });
+    this.pennant = new Mesh(new PlaneGeometry(1.9, 1.05), this.colour);
+    this.pennant.position.set(0.95, CARAVAN_POLE_M - 0.6, 0);
+    const ring = new Mesh(new RingGeometry(CARAVAN.takeM - 0.35, CARAVAN.takeM, 48).rotateX(-Math.PI / 2), new MeshBasicNodeMaterial({ name: 'caravan ring', color: 0xf2e6a0, transparent: true, opacity: 0.35, depthWrite: false }));
+    ring.position.y = 0.2;
+    ring.renderOrder = 2;
+    this.group.add(pole, this.pennant, ring);
+    this.group.visible = false;
+    scene.add(this.group);
+  }
+
+  update(world: World, nowS: number): void {
+    const c = world.trade?.caravan;
+    this.group.visible = !!c;
+    if (!c) return;
+    this.group.position.set(c.x, heightAtM(c.x, c.z), c.z);
+    const shown = c.taker !== -1 && Math.sin(nowS * 6) > 0 ? c.taker : c.owner;
+    if (shown === -1) this.colour.color.copy(NEUTRAL);
+    else this.colour.color.set(TEAM_HEX[shown]);
+    this.pennant.rotation.y = Math.sin(nowS * 1.7) * 0.25;
+  }
+}
+
 export class PointsView {
+  private readonly caravan: CaravanMark;
   private readonly banners: { mesh: Mesh; material: MeshBasicNodeMaterial }[] = [];
   /** Masts, banners and rings: gone in a game without places to hold (a quick battle); the houses stay. */
   private readonly marks = new Group();
@@ -54,6 +88,7 @@ export class PointsView {
     private readonly places: readonly Point[],
   ) {
     this.material = surfaceMaterial(lib, 'building');
+    this.caravan = new CaravanMark(scene);
     const mastMaterial = new MeshBasicNodeMaterial({ name: 'mast', color: 0x4a3b30 });
     for (const p of places) {
       const y = heightAtM(p.x, p.z);
@@ -112,6 +147,7 @@ export class PointsView {
 
   /** Banners in the holder's colours; a place being taken flickers towards the taker's. */
   update(world: World, nowS: number): void {
+    this.caravan.update(world, nowS);
     this.marks.visible = world.points.length > 0;
     world.points.forEach((p, i) => {
       const banner = this.banners[i];
