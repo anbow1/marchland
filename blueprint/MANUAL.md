@@ -18,7 +18,7 @@ urządzeniu (grafika) albo przez adres strony (mapa, zamek).
 | Wiersz | Wybory | Co zmienia |
 |---|---|---|
 | **Poziom** | Łatwy · Normalny · Trudny | tempo pracy miasta komputera (×0,7 / ×1 / ×1,35) i wielkość jego fal ataku |
-| **Grafika** | Wysoka · Niska · Bardzo niska | patrz niżej; wybór z menu wygrywa z `q=` w adresie i jest zapamiętany |
+| **Grafika** | Ultra (tylko komputer) · Wysoka · Niska · Bardzo niska | patrz niżej; wybór z menu wygrywa z `q=` w adresie i jest zapamiętany |
 | **Tryb** | Potyczka · Szybka bitwa · Obrona · Samouczek · Kampania | rodzaj gry (§1.1) |
 | **Przeciwnik gra** | z umiarem · jak budowniczy · jak najeźdźca | charakter komputera: budowniczy atakuje później większymi falami (×1,5 ludzi, ×1,35 czasu), najeźdźca wcześniej mniejszymi i co 150 s wysyła oddział palić budynki na skraju miasta |
 | **Epoka na start** | Średniowiecze · Wczesna nowożytność · XIX wiek | potyczka od razu w późniejszej epoce: zamek 4 albo 5, gotowe koszary epoki i zapas na rusznikarnię, muszkiety i proch (§7.6); komputer też |
@@ -32,15 +32,20 @@ i numer wersji.
 
 **Grafika — co robi każdy poziom:**
 
-| | Wysoka | Niska | Bardzo niska |
-|---|---|---|---|
-| gęstość pikseli | do 2 × | do 1,5 × | 1 × |
-| cienie | tak (mapa 2048) | tak (1024) | nie |
-| trawa przy kamerze | gęsta | rzadsza | nie |
-| kępy trawy i kwiaty na łące | do 260 m od kamery | do 200 m, rzadsze | do 170 m, najrzadsze |
-| wygładzanie | czasowe (TRAA, tylko WebGPU) | zwykłe | nie |
-| las i drobiazgi | pełne | ok. połowa | ok. połowa |
-| teren | pełne powierzchnie | pełne | lekki shader (słabe tablety) |
+| | Ultra | Wysoka | Niska | Bardzo niska |
+|---|---|---|---|---|
+| gęstość pikseli | do 2 ×, co najmniej 1,25 × | do 2 × | do 1,5 × | 1 × |
+| cienie | tak (mapa 4096) | tak (mapa 2048) | tak (1024) | nie |
+| trawa przy kamerze | najgęstsza, do 82 m | gęsta, do 52 m | rzadsza, do 34 m | nie |
+| kępy trawy i kwiaty na łące | do 400 m od kamery, gęstsze | do 260 m | do 200 m, rzadsze | do 170 m, najrzadsze |
+| cień w zakamarkach (tylko WebGPU) | dokładniejszy | tak | nie | nie |
+| wygładzanie | czasowe (TRAA, tylko WebGPU) | czasowe (TRAA, tylko WebGPU) | zwykłe | nie |
+| las i drobiazgi | pełniejsze korony, więcej krzaków | pełne | ok. połowa | ok. połowa |
+| ludzie i domy z daleka | pełne modele dwa razy dalej | pełne z bliska | pełne z bliska | pełne z bliska |
+| teren | pełne powierzchnie, gęstsza siatka | pełne powierzchnie | pełne | lekki shader (słabe tablety) |
+
+„Ultra” jest dla komputera z mocną kartą graficzną: rysuje około dwóch razy więcej niż „Wysoka”. Menu nie pokazuje jej na tablecie
+ani telefonie, a na komputerze domyślna zostaje „Wysoka”.
 
 Niezależnie od wyboru „regulator klatek” obniża rozdzielczość, gdy klatki się spóźniają. Gdy WebGPU nie
 ruszy, gra sama przechodzi na WebGL2 i pokazuje okno z raportem grafiki do wysłania.
@@ -107,10 +112,14 @@ W adresie: `&events=on|off`.
 
 ### 1.3 Szybka bitwa
 
-W menu wybierasz wielkość (mała 500, średnia 900, duża 1500 złota na armię), epokę, mapę (każdą poza Trzema
+W menu wybierasz wielkość (mała 500, średnia 900, duża 1500, ogromna 3000 złota na armię), epokę, mapę (każdą poza Trzema
 panami), styl armii wroga i własną armię: gotową (mieszana, piechota, strzelcy, jazda) albo złożoną po oddziale
 przyciskami **+** i **−**. Najwyżej 16 oddziałów i 200 ludzi. Jazda i działa kosztują tu mniej niż w mieście,
 strzelcy więcej (w równej walce o tyle różni się ich wartość). Poziom trudności zmienia złoto wroga (×0,8 / ×1 / ×1,25).
+
+**Ogromna bitwa** (w menu tylko na komputerze): około 300 ludzi po każdej stronie. Oddziały są dwa razy liczniejsze (24 pieszych, 16 konnych)
+i dwa razy droższe, działa bez zmian, więc dowodzi się tak samo wieloma oddziałami co w dużej. W późniejszych epokach złota jest więcej
+(×1,2 i ×1,6), bo ich broń jest droższa. Trudny wróg ma do 20 oddziałów i 375 ludzi.
 
 1. **Ustawianie.** Zegar stoi. Zaznacz oddział i wskaż miejsce po swojej stronie pola: staje tam od razu (przeciągnięcie
    prawym przyciskiem ustawia linię i jej przód, jak zawsze). Szyk, szeregi i postawę też można już wybrać. Rozkaz ataku czeka
@@ -124,7 +133,7 @@ Nie ma towarów, żołdu, głodu, punktów ani zamków. Generał, morale, zmęcz
 
 ### 1.4 Adres strony (dla zaawansowanych)
 
-`?map=field|river|forest|valley|fortress`, `&start=0|1|2`, `&mode=campaign&mission=N`, `&mode=battle&size=small|medium|large&army=pikemen.2-archers.3&foe=any|balanced|foot|shot|horse&age=1|2|3`, `&q=high|low|minimal`,
+`?map=field|river|forest|valley|fortress`, `&start=0|1|2`, `&mode=campaign&mission=N`, `&mode=battle&size=small|medium|large|huge&army=pikemen.2-archers.3&foe=any|balanced|foot|shot|horse&age=1|2|3`, `&q=ultra|high|low|minimal`,
 `&lang=pl|en`, `&gl` (wymusza WebGL2), `&seed=N` (te same losowania), `&hour=0–24` (stała pora dnia), `&autostart` (bez menu), `&debug`
 (okno `window.__debug` do pomiarów), `&scene=battle|town` (gotowa sytuacja do zrzutów).
 
@@ -141,8 +150,12 @@ robi adres `?bench`, np. `?autostart&scene=battle&q=low&bench`), a w ustawieniac
 | **Głośność** | 0 · 30% · 60% · 100% (całość) |
 | **Odgłosy okolicy** | 0 · 30% · 60% · 100% (wiatr, deszcz, ptaki, miasto; §8.4) |
 | **Muzyka** | 0 · 30% · 60% · 100% |
+| **Limit klatek na sekundę** | Bez limitu · 30 · 60 · 120. Limit oszczędza prąd i ucisza wentylator; gra liczy się tak samo szybko. „Test wydajności” zawsze mierzy bez limitu |
+| **Pełny ekran** | Tak · Nie (tylko w `Marchland.exe`; to samo robi F11, wybór zostaje na następny raz) |
 | **Krawędź ekranu** | przesuwa · nie (czy mapa jedzie, gdy mysz dotknie brzegu ekranu; na dotyku zawsze wyłączone) |
 | **Pora dnia** | Zmienna · Rano · Południe · Popołudnie · Wieczór · Noc. „Zmienna”: dzień mija razem z grą (45 min dnia, 4 min nocy, liczone w czasie gry). Zmienia tylko obraz, nie zasady |
+
+W `Marchland.exe` jest też przycisk **Wyjdź z gry** (tu i w menu głównym). Niezapisana gra przepada.
 
 Na dole: wersja, czas wczytania i bieżąca grafika. Ustawienia zostają w przeglądarce.
 
@@ -751,6 +764,11 @@ pobieranie dokończy się samo, gdy wróci internet (zainstaluj z przeglądarki 
 pobiera się w tle i włącza przy następnym uruchomieniu albo od razu z paska „Uruchom teraz”. Na słabym
 tablecie wybierz grafikę „Bardzo niska”. Gdy coś pójdzie źle, przy następnym uruchomieniu pojawia się przycisk
 „Błędy z poprzedniego uruchomienia” z tekstem do skopiowania.
+
+**Windows (`Marchland.exe`):** cała gra jest w pliku (ok. 150 MB), więc działa bez internetu od pierwszego uruchomienia. Startuje na pełnym
+ekranie, na mocniejszej z dwóch kart graficznych. Z internetem sama pobiera nową wersję (tylko zmienione pliki) i włącza ją przy następnym
+uruchomieniu. Zapis i ustawienia z wcześniejszego `Marchland.exe` zostają. Plik nie jest podpisany: Windows przy pierwszym razie pyta
+(*Więcej informacji* → *Uruchom mimo to*).
 
 ## 12. Zastosowane techniki — gdzie są opisane
 

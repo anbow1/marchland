@@ -1,10 +1,11 @@
 {
   "name": "marchland-desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Marchland for Windows: a window onto the web game that keeps it on the disk for offline play.",
+  "description": "Marchland for Windows: the web game in a window of its own, packed whole for offline play.",
   "main": "main.cjs",
   "scripts": {
+    "game": "node pack-game.cjs",
     "start": "electron .",
     "dist": "electron-builder --win portable --publish never"
   },
@@ -17,7 +18,9 @@
     "productName": "Marchland",
     "files": [
       "main.cjs",
-      "offline.html",
+      "bundle.cjs",
+      "preload.cjs",
+      "game/**",
       "icon.png"
     ],
     "win": {

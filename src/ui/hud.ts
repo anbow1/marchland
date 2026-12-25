@@ -1246,7 +1246,7 @@ export class Hud {
       this.foodChip.textContent = `${rations} / ${perMinute.toFixed(0)} ${T.rations}`;
       this.foodChip.classList.toggle('alarm', town.starving);
       this.peopleChip.textContent = `${T.people} ${people} (${T.free} ${freePeople(world, PLAYER)})`;
-      this.armyChip.textContent = `${T.army} ${men}/${town.armyCap}`;
+      this.armyChip.textContent = `${T.army} ${men}/${world.battle ? world.battle.startMen[0] : town.armyCap}`;
       const minutes = Math.floor(world.timeS / 60);
       this.clock.textContent = `${minutes}:${String(Math.floor(world.timeS % 60)).padStart(2, '0')}`;
       const sky = world.weather && world.weather.strength > 0.15 && world.weather.kind !== 'clear' ? world.weather.kind : null;

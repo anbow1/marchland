@@ -10,14 +10,14 @@ import { T } from './ui/strings.ts';
 import { Game } from './app/game.ts';
 import { GraphicsLostError, WorldView } from './app/worldView.ts';
 import { BATTLE, BATTLE_STYLES, type BattleSize, SIM } from './config.ts';
-import { armyFromText, armyOf, armyToText } from './sim/battle.ts';
+import { armyFromText, armyOf, armyToText, battleTerms } from './sim/battle.ts';
 import { cmdAttackRegiment, cmdBuild, cmdBuildGate, cmdBuildRoad, cmdBuildWall } from './sim/commands.ts';
 import { doorX, doorZ, KEEP } from './sim/people.ts';
 import { cmdManWall, cmdStorm } from './sim/siege.ts';
 import { planSite } from './sim/sitePlanner.ts';
 import { BUILDING_KINDS, type BuildingKind, COMPUTER, type Difficulty, PLAYER, UNIT_KINDS } from './sim/types.ts';
 import { spawnRegiment, stepWorld, type World } from './sim/world.ts';
-import type { Quality } from './render/stage.ts';
+import { type Quality, qualityOf } from './render/quality.ts';
 import { type BattleChoice, Menu } from './ui/menu.ts';
 import { Sound } from './ui/sound.ts';
 import { startOffline } from './ui/offline.ts';
@@ -87,11 +87,10 @@ function startHourOf(world: World): number {
 let presetInUse: Quality = 'high';
 
 function askedQuality(): Quality | null {
-  const q = params.get('q');
-  return q === 'high' || q === 'low' || q === 'minimal' ? q : null;
+  return qualityOf(params.get('q'));
 }
 
-/** Phones and tablets start on Low (Minimal on a weak GPU); a desktop on High. */
+/** Phones and tablets start on Low (Minimal on a weak GPU); a desktop on High (Ultra is the player's own choice). */
 function defaultQuality(): Quality {
   if (!matchMedia('(pointer: coarse)').matches) return 'high';
   return weakGpu() ? 'minimal' : 'low';
@@ -234,12 +233,12 @@ async function run(): Promise<void> {
   let age = Math.min(3, Math.max(1, Number(params.get('age') ?? 1) || 1));
   // The quick battle's size and armies, kept in the address too (a battle once more is a reload).
   const askedSize = params.get('size');
-  const battleSize: BattleSize = askedSize === 'small' || askedSize === 'large' ? askedSize : 'medium';
+  const battleSize: BattleSize = askedSize === 'small' || askedSize === 'large' || askedSize === 'huge' ? askedSize : 'medium';
   const askedFoe = params.get('foe');
-  const askedArmy = armyFromText(params.get('army') ?? '', age, BATTLE.budget[battleSize]);
+  const askedArmy = armyFromText(params.get('army') ?? '', age, battleTerms(battleSize, age));
   let battle: BattleChoice = {
     size: battleSize,
-    army: askedArmy.length > 0 ? askedArmy : armyOf('balanced', age, BATTLE.budget[battleSize]),
+    army: askedArmy.length > 0 ? askedArmy : armyOf('balanced', age, battleTerms(battleSize, age)),
     foe: BATTLE_STYLES.find((s) => s === askedFoe) ?? 'any',
   };
   const settings = loadSettings();
@@ -340,7 +339,7 @@ async function run(): Promise<void> {
     weather: mode === 'tutorial' || mode === 'campaign' ? 'clear' : weather,
     happenings: happenings && (mode === 'skirmish' || mode === 'defence'),
     startAge: mode === 'skirmish' || mode === 'battle' ? age : 1,
-    battle: mode === 'battle' ? { player: battle.army, enemy: armyOf(battle.foe === 'any' ? (BATTLE_STYLES[Math.floor(Math.random() * BATTLE_STYLES.length)] ?? 'balanced') : battle.foe, age, Math.round(BATTLE.budget[battle.size] * BATTLE.foeBudget[difficulty])) } : undefined,
+    battle: mode === 'battle' ? { size: battle.size, player: battle.army, enemy: armyOf(battle.foe === 'any' ? (BATTLE_STYLES[Math.floor(Math.random() * BATTLE_STYLES.length)] ?? 'balanced') : battle.foe, age, battleTerms(battle.size, age, BATTLE.foeBudget[difficulty])) } : undefined,
     // A mission starts from what the one before it carried out (none when it is played anew from the list).
     campaign: mode === 'campaign' ? { mission, carried: loadProgress().carryInto[mission]?.carried ?? [], gold: loadProgress().carryInto[mission]?.gold ?? 0 } : undefined,
     // Measurements want the full picture at a fixed scale, and no map sliding under a parked cursor.
@@ -392,6 +391,7 @@ async function run(): Promise<void> {
     go();
   };
   game.setEdgeScroll(settings.edgeScroll && !autostart);
+  if (!autostart) game.loop.pace.maxFps = settings.maxFps;
   menu.hide();
   window.clearTimeout(loadWatch);
   document.querySelector('.lastErrorsButton')?.remove();
@@ -410,7 +410,7 @@ async function run(): Promise<void> {
     if (game.world.winner !== -1) return;
     game.loop.paused = true;
     menu.pause(loadedSeconds, {
-      graphics: `${quality === 'high' ? T.qualityHigh : quality === 'low' ? T.qualityLow : T.qualityMinimal} (${view.stage.backendName})`,
+      graphics: `${T.qualities[quality]} (${view.stage.backendName})`,
       resume: () => {
         game.loop.paused = false;
         menu.hide();
@@ -426,6 +426,7 @@ async function run(): Promise<void> {
         sound.setLevels(settings.ambience, settings.music);
         game.setEdgeScroll(settings.edgeScroll);
         view.lightChoice = settings.light;
+        game.loop.pace.maxFps = settings.maxFps;
       },
     });
   };

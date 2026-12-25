@@ -21,6 +21,9 @@ export class ViewCull {
   private pxPerM = Number.POSITIVE_INFINITY;
   private looking = false;
 
+  /** `finer`: how many times further off than usual a thing is still drawn in full (Ultra). */
+  constructor(private readonly finer = 1) {}
+
   /** Call once a frame, when the camera stands where it will draw from. */
   set(camera: PerspectiveCamera, viewportHeightPx: number, shadows: boolean): void {
     this.looking = true;
@@ -46,7 +49,7 @@ export class ViewCull {
 
   /** How far from the camera a detail of this size (m) is as small as `px` pixels, squared. */
   smallFromSq(detailM: number, px: number): number {
-    return ((this.pxPerM * detailM) / px) ** 2;
+    return ((this.pxPerM * detailM * this.finer) / px) ** 2;
   }
 
   distanceSq(x: number, y: number, z: number): number {

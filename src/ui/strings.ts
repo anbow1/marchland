@@ -1,3 +1,5 @@
+import type { BattleSize } from '../config.ts';
+import type { Quality } from '../render/quality.ts';
 import type { WorkState } from '../sim/economy.ts';
 import type { BuildingKind, CommandResult, Difficulty, ResourceId, UnitKind } from '../sim/types.ts';
 
@@ -53,6 +55,8 @@ interface Strings {
   updateReady: string;
   offlineReady: string;
   offlineLoading: string;
+  /** The same in the Windows shell, which has the files in itself. */
+  offlineUnpacking: string;
   offlineUpdating: string;
   offlineFailed: string;
   updateNow: string;
@@ -60,9 +64,7 @@ interface Strings {
   restart: string;
   paused: string;
   quality: string;
-  qualityHigh: string;
-  qualityLow: string;
-  qualityMinimal: string;
+  qualities: Record<Quality, string>;
   difficultyLabel: string;
   /** The start menu's choice of the age a skirmish begins in. */
   ageLabel: string;
@@ -74,7 +76,7 @@ interface Strings {
   battle: {
     about: string;
     size: string;
-    sizes: Record<'small' | 'medium' | 'large', string>;
+    sizes: Record<BattleSize, string>;
     age: string;
     army: string;
     styles: Record<'balanced' | 'foot' | 'shot' | 'horse', string>;
@@ -312,6 +314,10 @@ interface Strings {
   volumeLabel: string;
   ambienceLabel: string;
   musicLabel: string;
+  fpsLabel: string;
+  fpsNone: string;
+  fullScreenLabel: string;
+  quitGame: string;
   edgeScrollLabel: string;
   lightLabel: string;
   lights: Record<'passing' | 'morning' | 'noon' | 'afternoon' | 'evening' | 'night', string>;
@@ -558,9 +564,7 @@ const pl: Strings = {
   restart: 'Nowa gra',
   paused: 'Pauza',
   quality: 'Grafika',
-  qualityHigh: 'Wysoka',
-  qualityLow: 'Niska',
-  qualityMinimal: 'Bardzo niska',
+  qualities: { ultra: 'Ultra (mocny PC)', high: 'Wysoka', low: 'Niska', minimal: 'Bardzo niska' },
   difficultyLabel: 'Przeciwnik',
   ageLabel: 'Epoka na start',
   startLabel: 'Zamek',
@@ -569,7 +573,7 @@ const pl: Strings = {
   battle: {
     about: 'Bez miasta i budowania: dwie armie, ustawienie i walka. Trwa kilka minut.',
     size: 'Wielkość',
-    sizes: { small: 'Mała', medium: 'Średnia', large: 'Duża' },
+    sizes: { small: 'Mała', medium: 'Średnia', large: 'Duża', huge: 'Ogromna' },
     age: 'Epoka',
     army: 'Twoja armia',
     styles: { balanced: 'Mieszana', foot: 'Piechota', shot: 'Strzelcy', horse: 'Jazda' },
@@ -893,6 +897,10 @@ const pl: Strings = {
   volumeLabel: 'Głośność',
   ambienceLabel: 'Odgłosy okolicy',
   musicLabel: 'Muzyka',
+  fpsLabel: 'Limit klatek na sekundę',
+  fpsNone: 'Bez limitu',
+  fullScreenLabel: 'Pełny ekran',
+  quitGame: 'Wyjdź z gry',
   edgeScrollLabel: 'Krawędź ekranu',
   lightLabel: 'Pora dnia',
   lights: { passing: 'Zmienna', morning: 'Rano', noon: 'Południe', afternoon: 'Popołudnie', evening: 'Wieczór', night: 'Noc' },
@@ -931,6 +939,7 @@ const pl: Strings = {
   updateReady: 'Pobrano nową wersję gry — włączy się przy następnym uruchomieniu.',
   offlineReady: 'Offline: gotowe — gra działa bez internetu',
   offlineLoading: 'Offline: pobieranie gry na urządzenie {p}% — zostaw ją otwartą z internetem',
+  offlineUnpacking: 'Zapisywanie gry na dysku: {p}%',
   offlineUpdating: 'Offline: gotowe · pobieranie nowej wersji {p}%',
   offlineFailed: 'Offline: pobieranie przerwane — dokończy się, gdy wróci internet',
   updateNow: 'Uruchom teraz',
@@ -1180,9 +1189,7 @@ const en: Strings = {
   restart: 'New game',
   paused: 'Paused',
   quality: 'Graphics',
-  qualityHigh: 'High',
-  qualityLow: 'Low',
-  qualityMinimal: 'Minimal',
+  qualities: { ultra: 'Ultra (strong PC)', high: 'High', low: 'Low', minimal: 'Minimal' },
   difficultyLabel: 'Opponent',
   ageLabel: 'Starting age',
   startLabel: 'Keep',
@@ -1191,7 +1198,7 @@ const en: Strings = {
   battle: {
     about: 'No town and no building: two armies, setting out and the fight. A few minutes long.',
     size: 'Size',
-    sizes: { small: 'Small', medium: 'Medium', large: 'Large' },
+    sizes: { small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge' },
     age: 'Age',
     army: 'Your army',
     styles: { balanced: 'Mixed', foot: 'Foot', shot: 'Shooters', horse: 'Horse' },
@@ -1515,6 +1522,10 @@ const en: Strings = {
   volumeLabel: 'Volume',
   ambienceLabel: 'Sounds of the land',
   musicLabel: 'Music',
+  fpsLabel: 'Frames a second, at most',
+  fpsNone: 'No limit',
+  fullScreenLabel: 'Full screen',
+  quitGame: 'Quit the game',
   edgeScrollLabel: 'Screen edge',
   lightLabel: 'Time of day',
   lights: { passing: 'Passing', morning: 'Morning', noon: 'Noon', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' },
@@ -1553,6 +1564,7 @@ const en: Strings = {
   updateReady: 'A new version of the game is downloaded — it starts next time.',
   offlineReady: 'Offline: ready — the game plays without the internet',
   offlineLoading: 'Offline: downloading the game to this device {p}% — keep it open online',
+  offlineUnpacking: 'Saving the game to the disk: {p}%',
   offlineUpdating: 'Offline: ready · downloading the new version {p}%',
   offlineFailed: 'Offline: download interrupted — it will finish when the internet is back',
   updateNow: 'Restart now',

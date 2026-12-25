@@ -105,7 +105,9 @@ export class WorldView {
   private contact: ContactShadows | null = null;
   /** The shade under men, horses and carts, on Very low only (it has no shadow maps). */
   private shades: FigureShadows | null = null;
-  private readonly cull = new ViewCull();
+  private readonly cull: ViewCull;
+  /** How many times further off than on High men and houses are drawn in full (Ultra). */
+  private readonly finer: number;
   private grass!: GrassView;
   private meadow: InstancedMesh[] = [];
   private clockS = 0;
@@ -128,7 +130,10 @@ export class WorldView {
     // Phones render at 2× device pixels and let the governor lower the scale (rules §9).
     // Low (tablets, phones): one and a half pixels per CSS pixel, about half a Retina screen's (one pixel
     // was too soft on an iPad); the governor may take it down to one, no further.
-    this.stage = new Stage(canvas, { quality, maxPixelRatio: quality === 'minimal' ? 1 : quality === 'low' ? 1.5 : 2 });
+    // Ultra: on an ordinary screen a quarter more pixels each way than it shows, for a sharper picture.
+    this.stage = new Stage(canvas, { quality, maxPixelRatio: quality === 'minimal' ? 1 : quality === 'low' ? 1.5 : 2, minPixelRatio: quality === 'ultra' ? 1.25 : 0 });
+    this.finer = quality === 'ultra' ? 2 : 1;
+    this.cull = new ViewCull(this.finer);
   }
 
   async load(onProgress: (share: number) => void): Promise<void> {
@@ -143,7 +148,7 @@ export class WorldView {
     this.rain = new RainView(scene, quality, this.lighting.skyRadiance);
     const surfaces = await loadSurfaces(this.stage.renderer, quality, (share) => onProgress(0.15 + share * 0.25));
     t = logStage('textures', t);
-    const terrain = buildTerrain(surfaces, this.works.texture, quality === 'minimal');
+    const terrain = buildTerrain(surfaces, this.works.texture, quality === 'minimal', quality === 'ultra' ? 1.6 : 1);
     scene.add(terrain);
     this.grass = new GrassView(terrain.userData['grid'] as TerrainGrid, this.works.texture, quality);
     // Minimal: no blades at all (the ground's own colour reads as grass from above).
@@ -160,7 +165,7 @@ export class WorldView {
     for (const mesh of this.meadow) scene.add(mesh);
     t = logStage('forest', t);
     onProgress(0.55);
-    this.town = new TownView(scene, surfaces);
+    this.town = new TownView(scene, surfaces, this.finer);
     this.mounds = new Mounds(scene, terrain.material as Material);
     if (quality === 'minimal') {
       const away = this.lighting.away;

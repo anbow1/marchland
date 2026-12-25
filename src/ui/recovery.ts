@@ -1,4 +1,4 @@
-import type { Quality } from '../render/stage.ts';
+import { QUALITIES, type Quality } from '../render/quality.ts';
 
 // The graphics lost in play. A tablet short of memory (an iPad above all, on coming back from another app)
 // takes the picture's GPU context away; nothing in the renderer survives that, and the view stays black.
@@ -33,7 +33,7 @@ export function planAfterLoss(earlier: readonly number[], nowMs: number, quality
   const losses = [...earlier.filter((t) => nowMs - t < LOSSES_WITHIN_MS && t <= nowMs), nowMs];
   if (losses.length < LOSSES_LIMIT) return { losses, quality, stop: false };
   if (quality === 'minimal') return { losses: [], quality, stop: true };
-  return { losses: [], quality: quality === 'high' ? 'low' : 'minimal', stop: false };
+  return { losses: [], quality: QUALITIES[QUALITIES.indexOf(quality) + 1] ?? 'minimal', stop: false };
 }
 
 /** The losses this device has had lately (ms). */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GUNS, SIM, UNITS } from '../src/config.ts';
 import { cmdMove } from '../src/sim/commands.ts';
-import { fillRegiment } from '../src/sim/campaign.ts';
+import { fillRegiment } from '../src/sim/regiment.ts';
 import { COMPUTER, PLAYER } from '../src/sim/types.ts';
 import { createWorld, spawnRegiment, stepWorld, type World } from '../src/sim/world.ts';
 

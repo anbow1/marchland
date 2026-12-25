@@ -11,6 +11,7 @@ describe('what to do when the device takes the graphics away', () => {
 
   it('comes back lighter after three losses in ten minutes, and counts anew', () => {
     const recent = [NOW - 8 * MINUTE, NOW - 2 * MINUTE];
+    expect(planAfterLoss(recent, NOW, 'ultra')).toEqual({ losses: [], quality: 'high', stop: false });
     expect(planAfterLoss(recent, NOW, 'high')).toEqual({ losses: [], quality: 'low', stop: false });
     expect(planAfterLoss(recent, NOW, 'low')).toEqual({ losses: [], quality: 'minimal', stop: false });
   });

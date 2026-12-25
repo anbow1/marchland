@@ -9,7 +9,7 @@
 | `soldiers/` | 19 | 19.6 MB | żołnierze, jeźdźcy, konie (JSON: szkielet z klipami albo części) |
 | `people/` | 9 | 14.5 MB | mieszczanie i rzemieślnicy (JSON ze szkieletem i klipami pracy) |
 | `props/` | 30 | 4.2 MB | działa, wozy, zwierzęta, towary, broń (JSON: bryła) |
-| `buildings/` | 293 | 31.5 MB | budynki na każdy poziom (glTF .glb, z wersją z daleka `_far`), mur, brama, `index.json` |
+| `buildings/` | 293 | 31.8 MB | budynki na każdy poziom (glTF .glb, z wersją z daleka `_far`), mur, brama, `index.json` |
 | `surfaces/` | 60 | 33.2 MB | tekstury powierzchni KTX2 (kolor, normalne, ORM) |
 | `sounds/` | 24 | 95 kB | odgłosy walki i pracy (mp3) |
 | `icons/` | 5 | 92 kB | ikony aplikacji (PWA) |
@@ -103,7 +103,7 @@ bryły poziomu 3: „przód”). Do tego `wall.glb` (odcinek muru) i `gate.glb` 
 | `hunter` | 1: 944 / 300 · 2: 1332 / 300 · 3: 2600 / 572 · 4: 492 (przód) · 5: 532 (przód) |
 | `ironMine` | 1: 2628 / 578 · 2: 2788 / 613 · 3: 3396 / 747 · 4: 644 (przód) · 5: 900 (przód) |
 | `keep` | 1: 21790 |
-| `keepkit` | 1: 3316 · 2: 2952 · 4: 1816 · 5: 3204 |
+| `keepkit` | 1: 7676 · 2: 3860 · 4: 1816 · 5: 3204 |
 | `manufactory` | 1: 4644 / 982 · 2: 6224 / 1330 · 3: 7344 / 1576 · 4: 648 (przód) · 5: 688 (przód) |
 | `market` | 1: 3964 / 872 · 2: 4408 / 969 · 3: 4872 / 1071 · 4: 492 (przód) · 5: 532 (przód) |
 | `pigFarm` | 1: 756 / 300 · 2: 888 / 300 · 3: 2520 / 554 · 4: 864 (przód) · 5: 872 (przód) |

@@ -5,7 +5,7 @@ import { fbm2 } from '../core/noise.ts';
 import { Rng } from '../core/rng.ts';
 import { HAS_RIVER, heightAtM, LAKE_SIDES, lakeShare, lakeX, lakeZ, RIVER_CROSSINGS, RIVER_REACH_M, riverPoint, WATER_LEVEL_M } from '../sim/terrain.ts';
 import { cardTuft, flatGeometry, layTufts, sheetMaterial, squareOff, type Tuft } from './meadowView.ts';
-import type { Quality } from './stage.ts';
+import type { Quality } from './quality.ts';
 import { gale } from './wind.ts';
 
 // What grows at the water's edge: beds of reeds and bulrushes standing in the shallows, sedge on the wet bank, and
@@ -22,9 +22,9 @@ const COLUMN_PX = 128;
 const TALL_PX = 256;
 
 /** Metres between the places a plant is tried at, by preset. */
-const PITCH_M: Record<Quality, number> = { high: 0.95, low: 1.2, minimal: 1.5 };
+const PITCH_M: Record<Quality, number> = { ultra: 0.8, high: 0.95, low: 1.2, minimal: 1.5 };
 /** They thin out between these distances from the camera (m): taller than the meadow's tufts, seen from further off. */
-const FADE_M: Record<Quality, readonly [number, number]> = { high: [260, 380], low: [200, 300], minimal: [160, 240] };
+const FADE_M: Record<Quality, readonly [number, number]> = { ultra: [400, 560], high: [260, 380], low: [200, 300], minimal: [160, 240] };
 /** Reeds stand in water up to so deep, and so far up the bank; the pads float where it is between these depths (m). */
 const REED_DEEP_M = 0.42;
 const REED_DRY_M = 0.16;

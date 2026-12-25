@@ -190,7 +190,7 @@ function coverTexture(extentM: number): DataTexture {
  * two, no photograph: about 18 texture reads a pixel instead of 45 (an Adreno 510 stuttered
  * on the full shader and may have refused it).
  */
-export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false): Mesh {
+export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false, finer = 1): Mesh {
   const extentM = MAP.sizeM + 2 * TERRAIN_MARGIN_M;
   const cells = Math.round(extentM / CELL_M);
   const geometry = new PlaneGeometry(extentM, extentM, cells, cells).rotateX(-Math.PI / 2);
@@ -297,7 +297,7 @@ export function buildTerrain(lib: SurfaceLibrary, works: Texture, cheap = false)
   const weeds = smoothstep(0.66, 0.78, small.a).mul(smoothstep(0.45, 0.6, coarse)).mul(float(1).sub(smoothstep(30, 120, positionWorld.sub(cameraPosition).length())));
   const grassTint = mix(mix(vec3(1), vec3(0.72, 0.9, 0.62), lush.mul(0.4)), vec3(1.22, 1.12, 0.7), sere.mul(float(1).sub(lush)).mul(0.12)).mul(mix(vec3(1), vec3(1.2, 1.16, 0.82), weeds.mul(0.08)));
   /** How much the grain of the scans adds to the colour of the land: all of it near, nothing from a height. */
-  const detailShare = float(1).sub(smoothstep(DETAIL_NEAR_M, DETAIL_FAR_M, distanceM));
+  const detailShare = float(1).sub(smoothstep(DETAIL_NEAR_M * finer, DETAIL_FAR_M * finer, distanceM));
   const luminance = vec3(0.2126, 0.7152, 0.0722);
   /** One reading of a scan as a ratio round 1: the scan over its own average close by, so only blades and clumps are left. */
   const grainOf = (id: SurfaceId, uv: Node<'vec2'>): Node<'vec3'> => {

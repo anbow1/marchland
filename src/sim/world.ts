@@ -1,10 +1,10 @@
 import { type Ladder, stepSiege } from './siege.ts';
 import { SIDE_COUNT } from './layout.ts';
 import { doorOfX, doorOfZ } from './placement.ts';
-import { AI, type AiCharacter, AI_TUNING, ARMS_GOODS, ARMY, BATTLE, BUILDINGS, CAMPAIGN, ERAS, MAP, PAY, PEOPLE, SIM, START_AGE, TOWER, TOWN, UNITS } from '../config.ts';
+import { AI, type AiCharacter, AI_TUNING, ARMS_GOODS, ARMY, BUILDINGS, ERAS, MAP, MOST_MEN_A_SIDE, PAY, PEOPLE, SIM, START_AGE, TOWER, TOWN, UNITS } from '../config.ts';
 import { Rng } from '../core/rng.ts';
 import { type AiState, createAiState, createDefence, type DefenceState, stepAi, stepDefence } from './ai.ts';
-import { armyOf, type BattleSetup, type BattleState, setupBattle, stepBattle, stepDeployment } from './battle.ts';
+import { armyOf, type BattleSetup, type BattleState, battleTerms, setupBattle, stepBattle, stepDeployment } from './battle.ts';
 import { campaignRegiment, type CampaignSetup, type CampaignState, setupCampaign, stepCampaign } from './campaign.ts';
 import { stepGenerals, stepMelee, stepMorale } from './combat.ts';
 import { createTown, keepRules, stepEconomy, towerPlaces, type Town } from './economy.ts';
@@ -161,8 +161,8 @@ export function createWorld(options: WorldOptions): World {
     ais: options.computerPlays && (options.mode ?? 'skirmish') === 'skirmish' ? (SIDE_COUNT === 3 ? [createAiState(COMPUTER, options.character ?? 'balanced'), createAiState(2, options.character ?? 'balanced')] : [createAiState(COMPUTER, options.character ?? 'balanced')]) : [],
     defence: options.mode === 'defence' ? createDefence() : null,
     campaign: null,
-    // Room for the campaign's larger armies (CAMPAIGN.maxSoldiersPerSide) in any game.
-    grid: new SpatialGrid(MAP.halfM + 40, 2, 2 * Math.max(ARMY.maxSoldiersPerSide, CAMPAIGN.maxSoldiersPerSide) + 64),
+    // Room for the largest armies in any game.
+    grid: new SpatialGrid(MAP.halfM + 40, 2, 2 * MOST_MEN_A_SIDE + 64),
     keepShotCooldownS: [0, 0, 0],
     difficulty: options.difficulty,
     kills: [0, 0, 0],
@@ -198,7 +198,7 @@ export function createWorld(options: WorldOptions): World {
   if (world.mode === 'battle') {
     // No keeps, no people, nothing built: only the two armies.
     world.startAge = age;
-    world.battle = setupBattle(world, options.battle ?? { player: armyOf('balanced', age, BATTLE.budget.medium), enemy: armyOf('balanced', age, BATTLE.budget.medium) });
+    world.battle = setupBattle(world, options.battle ?? { player: armyOf('balanced', age, battleTerms('medium', age)), enemy: armyOf('balanced', age, battleTerms('medium', age)) });
     return world;
   }
   // The player's arms workshops wait for an order; the computer's work as long as there is room.

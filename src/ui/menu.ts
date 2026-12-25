@@ -2,7 +2,7 @@ import { BUILD } from '../version.ts';
 import type { Difficulty, Side } from '../sim/types.ts';
 import { PLAYER } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
-import type { Quality } from '../render/stage.ts';
+import { QUALITIES, type Quality, qualityOf } from '../render/quality.ts';
 import { offlineText } from './offline.ts';
 import { T } from './strings.ts';
 import { MAP } from '../config.ts';
@@ -13,12 +13,13 @@ import { WEATHER_CHOICES, type WeatherChoice } from '../sim/weather.ts';
 import type { GameMode, Goal } from '../sim/world.ts';
 import type { AiCharacter } from '../config.ts';
 import { LIGHT_CHOICES, type LightChoice } from '../render/daylight.ts';
-import type { Settings } from './settings.ts';
+import { FPS_LIMITS, type Settings } from './settings.ts';
+import { shell } from './shell.ts';
 import { TEAM_CSS } from '../render/palette.ts';
 import { MISSIONS } from '../sim/campaign.ts';
 import type { CampaignProgress } from './campaignStore.ts';
-import { BATTLE, BATTLE_STYLES, type BattleSize, type BattleStyle } from '../config.ts';
-import { armyOf, armyPrice, battlePrice, fitsArmy, kindsOfAge } from '../sim/battle.ts';
+import { BATTLE_STYLES, type BattleSize, type BattleStyle } from '../config.ts';
+import { armyMen, armyOf, armyPrice, battlePrice, battleTerms, fitsArmy, kindsOfAge } from '../sim/battle.ts';
 import type { UnitKind } from '../sim/types.ts';
 import { UNIT_GLYPH } from './hud.ts';
 
@@ -57,24 +58,24 @@ export interface BattleChoice {
 /** The quick battle's part of the menu: size, age and map, the player's army bought regiment by regiment, the enemy's style. */
 function battleHtml(choice: StartChoice): string {
   const b = choice.battle;
-  const budget = BATTLE.budget[b.size];
+  const terms = battleTerms(b.size, choice.age);
   const kinds = kindsOfAge(choice.age);
   const maps = SKIRMISH_LAYOUTS.filter((l) => l !== 'triangle');
   const t = T.battle;
   let list = '';
   for (const kind of kinds) {
     const n = b.army.filter((k) => k === kind).length;
-    list += `<div class="buy${n === 0 ? ' none' : ''}" title="${T.units[kind].about} ${T.counters[kind]}"><span class="glyph">${UNIT_GLYPH[kind]}</span><span class="name">${T.units[kind].name}</span><span class="small">${battlePrice(kind)}</span><button data-name="btake" data-value="${kind}" aria-label="${t.fewer}: ${T.units[kind].name}"${n === 0 ? ' disabled' : ''}>−</button><b>${n}</b><button data-name="badd" data-value="${kind}" aria-label="${t.more}: ${T.units[kind].name}"${fitsArmy(b.army, kind, budget) ? '' : ' disabled'}>+</button></div>`;
+    list += `<div class="buy${n === 0 ? ' none' : ''}" title="${T.units[kind].about} ${T.counters[kind]}"><span class="glyph">${UNIT_GLYPH[kind]}</span><span class="name">${T.units[kind].name}</span><span class="small">${battlePrice(kind, terms.strength)}</span><button data-name="btake" data-value="${kind}" aria-label="${t.fewer}: ${T.units[kind].name}"${n === 0 ? ' disabled' : ''}>−</button><b>${n}</b><button data-name="badd" data-value="${kind}" aria-label="${t.more}: ${T.units[kind].name}"${fitsArmy(b.army, kind, terms) ? '' : ' disabled'}>+</button></div>`;
   }
   return (
     `<p class="small">${t.about}</p>` +
-    choiceRow(t.size, 'bsize', (['small', 'medium', 'large'] as const).map((s) => [s, t.sizes[s]] as const), b.size) +
+    choiceRow(t.size, 'bsize', offeredSizes(b.size).map((s) => [s, t.sizes[s]] as const), b.size) +
     choiceRow(t.age, 'bage', T.eras.map((name, i) => [String(i + 1), name] as const), String(choice.age)) +
     choiceRow(T.mapLabel, 'bmap', maps.map((l) => [l, T.layouts[l]] as const), choice.map) +
     choiceRow(T.weatherLabel, 'bweather', WEATHER_CHOICES.map((w) => [w, T.weathers[w]] as const), choice.weather) +
     choiceRow(t.foe, 'bfoe', [['any', t.foeAny] as const, ...BATTLE_STYLES.map((s) => [s, t.styles[s]] as const)], b.foe) +
     choiceRow(t.army, 'bstyle', [...BATTLE_STYLES.map((s) => [s, t.styles[s]] as const), ['', t.clear] as const], '-') +
-    `<div class="armyList">${list}</div><p class="small">${b.army.length === 0 ? t.empty : `${b.army.length} ${t.regiments} · ${budget - armyPrice(b.army)} ${t.goldLeft}`}</p>`
+    `<div class="armyList">${list}</div><p class="small">${b.army.length === 0 ? t.empty : `${b.army.length} ${t.regiments} · ${armyMen(b.army, terms.strength)} ${T.men} · ${terms.gold - armyPrice(b.army, terms.strength)} ${t.goldLeft}`}</p>`
   );
 }
 
@@ -86,11 +87,11 @@ function battlePress(choice: StartChoice, name: string, value: string): void {
   if (name === 'bage') choice.age = Number(value);
   if (name === 'bmap') choice.map = value as Layout;
   if (name === 'bfoe') b.foe = value as BattleStyle | 'any';
-  const budget = BATTLE.budget[b.size];
+  const terms = battleTerms(b.size, choice.age);
   // Another size or age: a ready army for it.
-  if (name === 'bsize' || name === 'bage') b.army = armyOf('balanced', choice.age, budget);
-  if (name === 'bstyle') b.army = value === '' ? [] : armyOf(value as BattleStyle, choice.age, budget);
-  if (name === 'badd' && fitsArmy(b.army, value as UnitKind, budget)) b.army = [...b.army, value as UnitKind];
+  if (name === 'bsize' || name === 'bage') b.army = armyOf('balanced', choice.age, terms);
+  if (name === 'bstyle') b.army = value === '' ? [] : armyOf(value as BattleStyle, choice.age, terms);
+  if (name === 'badd' && fitsArmy(b.army, value as UnitKind, terms)) b.army = [...b.army, value as UnitKind];
   if (name === 'btake') {
     const i = b.army.lastIndexOf(value as UnitKind);
     if (i >= 0) b.army = b.army.filter((_, k) => k !== i);
@@ -125,7 +126,24 @@ export interface PauseActions {
   bench(): Promise<string>;
 }
 
+/** The presets the menu offers. Ultra is for a computer: a tablet or a phone is not offered it (unless it is on it already). */
+function offeredQualities(now: Quality): Quality[] {
+  return QUALITIES.filter((q) => q !== 'ultra' || !onTouch() || now === 'ultra');
+}
+
+/** The sizes of quick battle the menu offers: six hundred men on the field are for a computer. */
+function offeredSizes(now: BattleSize): BattleSize[] {
+  return (['small', 'medium', 'large', 'huge'] as const).filter((s) => s !== 'huge' || !onTouch() || now === 'huge');
+}
+
+/** A tablet or a phone. */
+const onTouch = (): boolean => matchMedia('(pointer: coarse)').matches;
+
 const LOUDNESS = [['0', '0'], ['0.3', '30%'], ['0.6', '60%'], ['1', '100%']] as const;
+
+/** In the Windows shell only: whether the window fills the screen (shown right once the shell has answered), and the way out. */
+const fullScreenRow = (): string => (shell ? choiceRow(T.fullScreenLabel, 'full', [['1', T.on], ['0', T.off]], '') : '');
+const quitButton = (): string => (shell ? `<button data-do="quit">${T.quitGame}</button>` : '');
 
 function settingsRows(settings: Settings): string {
   return (
@@ -133,6 +151,7 @@ function settingsRows(settings: Settings): string {
     choiceRow(T.ambienceLabel, 'ambience', LOUDNESS, String(settings.ambience)) +
     choiceRow(T.musicLabel, 'music', LOUDNESS, String(settings.music)) +
     choiceRow(T.edgeScrollLabel, 'edge', [['1', T.on], ['0', T.off]], settings.edgeScroll ? '1' : '0') +
+    choiceRow(T.fpsLabel, 'fps', FPS_LIMITS.map((n) => [String(n), n === 0 ? T.fpsNone : String(n)] as const), String(settings.maxFps)) +
     choiceRow(T.lightLabel, 'light', LIGHT_CHOICES.map((c) => [c, T.lights[c]] as const), settings.light)
   );
 }
@@ -213,7 +232,7 @@ export class Menu {
     const sheet = this.show(
       `<h1>${T.title}</h1><p class="sub">${T.subtitle}</p><p class="offlineState" id="offline-state">${offlineText()}</p>` +
         choiceRow(T.difficultyLabel, 'difficulty', [['easy', T.difficulty.easy], ['normal', T.difficulty.normal], ['hard', T.difficulty.hard]], choice.difficulty) +
-        choiceRow(T.quality, 'quality', [['high', T.qualityHigh], ['low', T.qualityLow], ['minimal', T.qualityMinimal]], choice.quality) +
+        choiceRow(T.quality, 'quality', offeredQualities(choice.quality).map((q) => [q, T.qualities[q]] as const), choice.quality) +
         choiceRow(T.modeLabel, 'mode', (['skirmish', 'battle', 'defence', 'tutorial', 'campaign'] as const).map((m) => [m, T.modes[m]] as const), choice.mode) +
         `<div class="skirmishOnly"${campaign || choice.mode === 'battle' ? ' style="display:none"' : ''}>` +
         choiceRow(T.characterLabel, 'character', (['balanced', 'builder', 'raider'] as const).map((c) => [c, T.characters[c]] as const), choice.character) +
@@ -228,14 +247,16 @@ export class Menu {
         `<div class="battleBox"${choice.mode === 'battle' ? '' : ' style="display:none"'}>${battleHtml(choice)}</div>` +
         `<button class="primary" data-go="1">${T.play}</button>` +
         (saved ? `<button data-load="1">${T.loadGame} <span class="small">(${T.layouts[saved.layout as Layout] ?? saved.layout}, ${Math.floor(saved.timeS / 60)} min)</span></button>` : '') +
+        quitButton() +
         `${helpHtml()}<p class="small">${T.version} ${BUILD}</p>`,
     );
     return new Promise((resolve) => {
       sheet.addEventListener('click', (e) => {
         const target = e.target as HTMLElement;
         const name = target.dataset['name'];
+        if (target.dataset['do'] === 'quit') shell?.quit();
         if (name === 'difficulty') choice.difficulty = target.dataset['value'] as Difficulty;
-        if (name === 'quality') choice.quality = target.dataset['value'] as Quality;
+        if (name === 'quality') choice.quality = qualityOf(target.dataset['value']) ?? choice.quality;
         if (name === 'start') choice.start = Number(target.dataset['value']);
         if (name === 'map') choice.map = target.dataset['value'] as Layout;
         if (name === 'happenings') choice.happenings = target.dataset['value'] === 'on';
@@ -303,13 +324,17 @@ export class Menu {
     const sheet = this.show(
       `<h2>${T.paused}</h2><button class="primary" data-do="resume">${T.resume}</button><button data-do="save">${T.saveGame}</button><p class="small saveNote"></p><button data-do="restart">${T.restart}</button><button data-do="bench">${T.benchmark}</button>` +
         settingsRows(settings) +
+        fullScreenRow() +
+        quitButton() +
         `${helpHtml()}<p class="small">${T.version} ${BUILD} · ${loadedSeconds.toFixed(1)} s · ${T.quality}: ${actions.graphics}</p>`,
     );
+    void shell?.isFullScreen().then((full) => sheet.querySelector(`[data-name="full"][data-value="${full ? '1' : '0'}"]`)?.classList.add('on'));
     sheet.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
       const what = target.dataset['do'];
       if (what === 'resume') actions.resume();
       if (what === 'restart') actions.restart();
+      if (what === 'quit') shell?.quit();
       if (what === 'bench') {
         this.hide();
         void actions.bench().then((table) => this.benchResult(table, () => this.pause(loadedSeconds, actions)));
@@ -319,6 +344,8 @@ export class Menu {
       if (name === 'volume') settings.volume = Number(target.dataset['value']);
       if (name === 'ambience') settings.ambience = Number(target.dataset['value']);
       if (name === 'music') settings.music = Number(target.dataset['value']);
+      if (name === 'full') shell?.setFullScreen(target.dataset['value'] === '1');
+      if (name === 'fps') settings.maxFps = Number(target.dataset['value']);
       if (name === 'edge') settings.edgeScroll = target.dataset['value'] === '1';
       if (name === 'light') settings.light = target.dataset['value'] as LightChoice;
       if (name) {

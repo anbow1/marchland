@@ -1,3 +1,4 @@
+import { shell } from './shell.ts';
 import { T } from './strings.ts';
 
 // Offline play: the service worker (tools/pwa/sw-template.js, filled in by the build with every file
@@ -27,14 +28,15 @@ export function startOffline(): void {
   const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (local && !new URLSearchParams(location.search).has('sw')) return;
   // Already kept on the device (a controlling worker has every file), or still to come.
-  setOfflineState(navigator.serviceWorker.controller ? T.offlineReady : T.offlineLoading.replace('{p}', '0'));
+  const loading = shell ? T.offlineUnpacking : T.offlineLoading;
+  setOfflineState(navigator.serviceWorker.controller ? T.offlineReady : loading.replace('{p}', '0'));
   navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
     const data = event.data as { type?: string; done?: number; total?: number } | null;
     if (!data || typeof data.type !== 'string') return;
     const update = navigator.serviceWorker.controller !== null;
     if (data.type === 'offline-progress') {
       const p = String(Math.floor(((data.done ?? 0) / Math.max(1, data.total ?? 1)) * 100));
-      setOfflineState((update ? T.offlineUpdating : T.offlineLoading).replace('{p}', p));
+      setOfflineState((update ? T.offlineUpdating : loading).replace('{p}', p));
     } else if (data.type === 'offline-ready') setOfflineState(T.offlineReady);
     else if (data.type === 'offline-failed') setOfflineState(update ? T.offlineReady : T.offlineFailed);
   });

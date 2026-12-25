@@ -8,7 +8,7 @@ import { cellX, cellZ, gateCells, layGate, layWall, stampBuilding } from './nav.
 import { fortressFrame, fortressPoint, INNER, insideRing, OUTER, ringCorners } from './fortress.ts';
 import type { Point } from './points.ts';
 import { doorX, doorZ, KEEP } from './people.ts';
-import { assignSlots, newSoldier, type Regiment } from './regiment.ts';
+import { assignSlots, fillRegiment, type Regiment } from './regiment.ts';
 import { planSite } from './sitePlanner.ts';
 import { facingToEnemy, isImpassable, isWater, rallyX, rallyZ, townX, townZ } from './terrain.ts';
 import { type BuildingKind, COMPUTER, type CommandResult, PLAYER, RESOURCE_IDS, type ResourceId, type Side, type UnitKind } from './types.ts';
@@ -109,23 +109,6 @@ export interface CampaignState {
   noArmyS?: number;
   /** Stars earned when the mission ends: 1 for winning, 2 with its extra goal. */
   stars: number;
-}
-
-/** Fills a regiment to `men` (its formation's places grow as needed): the campaign's full regiments. */
-export function fillRegiment(r: Regiment, men: number): void {
-  r.maxMen = Math.max(r.maxMen, men);
-  while (r.soldiers.length < men) r.soldiers.push(newSoldier(r, r.soldiers.length));
-  for (const s of r.soldiers) {
-    if (r.aliveMen >= men) break;
-    if (s.alive) continue;
-    s.alive = true;
-    s.hp = r.def.hp;
-    s.deadS = 0;
-    r.aliveMen += 1;
-  }
-  r.aliveMen = r.soldiers.filter((s) => s.alive).length;
-  r.initialMen = Math.max(r.initialMen, r.soldiers.length);
-  assignSlots(r);
 }
 
 /** Every regiment a side raises in the campaign may grow to CAMPAIGN.regimentMaxMen (engines keep their crews). */

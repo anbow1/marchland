@@ -10,7 +10,7 @@ import { LAYOUT } from '../sim/layout.ts';
 import { CHUNK_M } from './chunks.ts';
 import { markStaticInstances } from './instancing.ts';
 import { MeshBuilder, type Paint } from './meshBuilder.ts';
-import type { Quality } from './stage.ts';
+import { isFull, type Quality } from './quality.ts';
 import { layerOf, surfaceMaterial, type SurfaceLibrary } from './surfaces.ts';
 
 // Trees, from the simulation's own list (sim/trees.ts), planted where its cover function says there is
@@ -80,6 +80,10 @@ export interface Forest {
 
 /** Most stumps shown at once (a woodcutter fells about two trees a minute). */
 const MAX_STUMPS = 1500;
+/** Leaf cards in a crown, against High's. */
+const CROWN_DETAIL: Record<Quality, number> = { ultra: 1.5, high: 1, low: 0.6, minimal: 0.6 };
+/** Bushes against High's, at the woods' edges, in their undergrowth and in the meadows' thickets. */
+const BUSH_KEEP: Record<Quality, number> = { ultra: 1.7, high: 1, low: 0.5, minimal: 0.5 };
 /** Bushes are tried on a grid this many metres apart. */
 const BUSH_PITCH_M = 6;
 /** Lone trees are tried on a grid this many metres apart. */
@@ -92,10 +96,10 @@ export function buildForest(quality: Quality, lib: SurfaceLibrary): Forest {
   const leaves = foliageMaterial(false);
   const needles = foliageMaterial(true);
   const paints = paintsFor(lib);
-  const detail = quality === 'high' ? 1 : 0.6;
+  const detail = CROWN_DETAIL[quality];
   // Low: every other tree outside the playable square, where nobody fights.
   // The road through the forest has three times the trees: half as many outside the square there.
-  const decorKeep = (quality === 'high' ? 1 : 0.5) * (LAYOUT === 'forest' ? 0.5 : 1);
+  const decorKeep = (isFull(quality) ? 1 : 0.5) * (LAYOUT === 'forest' ? 0.5 : 1);
   const trunks = new Map<CrownKind, BufferGeometry>();
   const crowns = new Map<CrownKind, BufferGeometry>();
   KINDS.forEach((kind, k) => {
@@ -242,7 +246,7 @@ function buildLoneTrees(quality: Quality, trunks: ReadonlyMap<CrownKind, BufferG
     group.at.push([x, z, size, rng.range(0, Math.PI * 2), rng.range(0.85, 1.1), rng.range(0.9, 1.15)]);
     byKind.set(key, group);
   };
-  const pitch = quality === 'high' ? LONE_PITCH_M : LONE_PITCH_M * 1.25;
+  const pitch = isFull(quality) ? LONE_PITCH_M : LONE_PITCH_M * 1.25;
   for (let gz = -half; gz < half; gz += pitch) {
     for (let gx = -half; gx < half; gx += pitch) {
       const x = gx + rng.next() * pitch;
@@ -295,7 +299,7 @@ function buildLoneTrees(quality: Quality, trunks: ReadonlyMap<CrownKind, BufferG
 function buildBushes(quality: Quality, geometry: BufferGeometry, material: MeshStandardNodeMaterial): InstancedMesh[] {
   const rng = new Rng(MAP.terrainSeed + 211);
   const half = MAP.halfM + 60;
-  const keep = quality === 'high' ? 1 : 0.5;
+  const keep = BUSH_KEEP[quality];
   const byChunk = new Map<string, number[]>();
   let n = 0;
   for (let gz = -half; gz < half; gz += BUSH_PITCH_M) {

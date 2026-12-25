@@ -7,6 +7,7 @@ import { dot, float, max, mix, mrt, output, pass, pow, screenUV, smoothstep, vec
 import { HalfFloatType, NeutralToneMapping, type Node, PerspectiveCamera, RenderPipeline, Scene, SRGBColorSpace, WebGPURenderer } from 'three/webgpu';
 import { CAMERA } from '../config.ts';
 import { FrameGovernor, FrameWatch, PassTimer } from './perf.ts';
+import { isFull, type Quality } from './quality.ts';
 import { installWebGpuCompat } from './webgpuCompat.ts';
 
 // Renderer and post chain (rules §2). One code path: WebGPURenderer falls back
@@ -19,13 +20,14 @@ import { installWebGpuCompat } from './webgpuCompat.ts';
 // its warm shift suits sunlit grass and thatch; AgX stays an option for later
 // (rules §2.1 asks for the choice to be written down).
 
-/** 'minimal': weak tablet GPUs (an Adreno 510) — no shadows, no grass, no anti-aliasing pass, a pixel per CSS pixel. */
-export type Quality = 'high' | 'low' | 'minimal';
+export type { Quality } from './quality.ts';
 
 export interface StageSettings {
   quality: Quality;
   /** Ceiling on device pixels per CSS pixel before the governor's scale. */
   maxPixelRatio: number;
+  /** And a floor: more pixels than an ordinary screen shows, brought down as it is drawn (Ultra). */
+  minPixelRatio?: number;
 }
 
 interface GovernorStep {
@@ -62,6 +64,9 @@ const LIGHT_TINT = [1.03, 1.0, 0.95] as const;
  */
 const AO_RADIUS_M = 1.6;
 const AO_SAMPLES = 8;
+/** Ultra: at three quarters of the resolution, with more samples: finer shade under eaves and between cobbles. */
+const AO_SCALE_ULTRA = 0.75;
+const AO_SAMPLES_ULTRA = 12;
 const AO_LIT = [0.35, 1.1] as const;
 const AO_FADE_M = [140, 320] as const;
 
@@ -169,7 +174,8 @@ export class Stage {
     // Temporal anti-aliasing wants a velocity target, and for an instanced mesh that means last frame's
     // instance matrix too: four more vertex attributes, past the 16 WebGL2 allows (iPad Safari refused the
     // skinned figures at 19). On WebGL2, and on Low, FXAA without velocity.
-    const temporal = this.settings.quality === 'high' && this.backendName === 'WebGPU';
+    const temporal = isFull(this.settings.quality) && this.backendName === 'WebGPU';
+    const ultra = this.settings.quality === 'ultra';
     const scenePass = pass(this.scene, this.camera, { type: HalfFloatType });
     if (temporal) scenePass.setMRT(mrt({ output, velocity }));
     const colour = scenePass.getTextureNode('output');
@@ -180,10 +186,10 @@ export class Stage {
       let shaded = colour as unknown as Node<'vec4'>;
       if (this.occlusion) {
         const shade = ao(depth, null as unknown as Node<'vec3'>, this.camera);
-        shade.resolutionScale = 0.5;
+        shade.resolutionScale = ultra ? AO_SCALE_ULTRA : 0.5;
         shade.useTemporalFiltering = true;
         shade.radius.value = AO_RADIUS_M;
-        shade.samples.value = AO_SAMPLES;
+        shade.samples.value = ultra ? AO_SAMPLES_ULTRA : AO_SAMPLES;
         const eyeM = scenePass.getViewZNode().negate();
         const lit = smoothstep(AO_LIT[0], AO_LIT[1], dot(colour.rgb, vec3(0.2126, 0.7152, 0.0722)));
         const open = max(lit, smoothstep(AO_FADE_M[0], AO_FADE_M[1], eyeM));
@@ -206,7 +212,7 @@ export class Stage {
   /** A frame of play took this long (s): once they are too slow on average, the occlusion goes for good (the governor's
    * lower resolutions come sooner and are taken back; this is the last thing left to give up). */
   watchFrames(frameSeconds: number): void {
-    if (!this.occlusion || this.keepOcclusion || !this.governor.enabled || this.settings.quality !== 'high' || this.backendName !== 'WebGPU') return;
+    if (!this.occlusion || this.keepOcclusion || !this.governor.enabled || !isFull(this.settings.quality) || this.backendName !== 'WebGPU') return;
     if (!this.watch.add(frameSeconds * 1000)) return;
     this.occlusion = false;
     this.buildPipeline();
@@ -224,7 +230,8 @@ export class Stage {
     const h = this.canvas.clientHeight || window.innerHeight;
     this.sizedW = w;
     this.sizedH = h;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.settings.maxPixelRatio) * this.dynamicScale);
+    const { maxPixelRatio, minPixelRatio = 0 } = this.settings;
+    this.renderer.setPixelRatio(Math.max(minPixelRatio, Math.min(window.devicePixelRatio, maxPixelRatio)) * this.dynamicScale);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();

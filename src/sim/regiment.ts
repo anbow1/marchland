@@ -484,3 +484,20 @@ export function isEngaged(r: Regiment): boolean {
 export function isArcher(r: Regiment): boolean {
   return r.def.missileRangeM > 0;
 }
+
+/** Fills a regiment to `men` (its formation's places grow as needed): the campaign's full regiments, a huge battle's. */
+export function fillRegiment(r: Regiment, men: number): void {
+  r.maxMen = Math.max(r.maxMen, men);
+  while (r.soldiers.length < men) r.soldiers.push(newSoldier(r, r.soldiers.length));
+  for (const s of r.soldiers) {
+    if (r.aliveMen >= men) break;
+    if (s.alive) continue;
+    s.alive = true;
+    s.hp = r.def.hp;
+    s.deadS = 0;
+    r.aliveMen += 1;
+  }
+  r.aliveMen = r.soldiers.filter((s) => s.alive).length;
+  r.initialMen = Math.max(r.initialMen, r.soldiers.length);
+  assignSlots(r);
+}

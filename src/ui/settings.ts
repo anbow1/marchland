@@ -4,6 +4,7 @@
 
 import { WEATHER_CHOICES, type WeatherChoice } from '../sim/weather.ts';
 import type { Goal } from '../sim/world.ts';
+import { type Quality, qualityOf } from '../render/quality.ts';
 import { LIGHT_CHOICES, type LightChoice } from '../render/daylight.ts';
 
 export interface Settings {
@@ -13,7 +14,9 @@ export interface Settings {
   music: number;
   edgeScroll: boolean;
   /** The graphics preset last chosen in the menu on this device (null: none chosen yet). */
-  quality: 'high' | 'low' | 'minimal' | null;
+  quality: Quality | null;
+  /** Pictures a second at most; 0 as many as the display shows. */
+  maxFps: number;
   /** The time of day the picture shows: passing with the game, or held at one. */
   light: LightChoice;
   /** What the last skirmish was played for. */
@@ -24,13 +27,18 @@ export interface Settings {
   happenings: boolean;
 }
 
+/** The limits on pictures a second the menu offers (0: none). */
+export const FPS_LIMITS: readonly number[] = [0, 30, 60, 120];
+
 const KEY = 'marchland.settings';
-const DEFAULTS: Settings = { volume: 0.6, ambience: 0.6, music: 0.6, edgeScroll: true, quality: null, light: 'passing', goal: 'keep', weather: 'changing', happenings: true };
+const DEFAULTS: Settings = { volume: 0.6, ambience: 0.6, music: 0.6, edgeScroll: true, quality: null, maxFps: 0, light: 'passing', goal: 'keep', weather: 'changing', happenings: true };
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     const kept = raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) } : { ...DEFAULTS };
+    kept.quality = qualityOf(kept.quality);
+    if (!FPS_LIMITS.includes(kept.maxFps)) kept.maxFps = DEFAULTS.maxFps;
     if (!LIGHT_CHOICES.includes(kept.light)) kept.light = DEFAULTS.light;
     if (typeof kept.happenings !== 'boolean') kept.happenings = DEFAULTS.happenings;
     if (!WEATHER_CHOICES.includes(kept.weather)) kept.weather = DEFAULTS.weather;

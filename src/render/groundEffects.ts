@@ -5,7 +5,7 @@ import { heightAtM, isWater } from '../sim/terrain.ts';
 import type { World } from '../sim/world.ts';
 import { nearFade } from './atmosphere.ts';
 import { sendUsed } from './instancing.ts';
-import type { Quality } from './stage.ts';
+import type { Quality } from './quality.ts';
 import type { ViewCull } from './viewCull.ts';
 import { WIND_X, WIND_Z } from './wind.ts';
 
@@ -15,6 +15,7 @@ import { WIND_X, WIND_Z } from './wind.ts';
 
 /** How much of each a preset has. Very low has only the thrown earth: its see-through layers cost it most. */
 const BUDGET: Record<Quality, { puffs: number; marks: number }> = {
+  ultra: { puffs: 480, marks: 192 },
   high: { puffs: 260, marks: 96 },
   low: { puffs: 120, marks: 48 },
   minimal: { puffs: 0, marks: 0 },

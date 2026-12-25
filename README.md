@@ -32,9 +32,10 @@ that changed, and starts next time (or at once from the note at the top of the s
   Screen*. Start it from the icon: full screen, offline.
 - **Android:** Chrome → *Install app*.
 - **Windows:** `Marchland.exe` from the *marchland-windows* release (`desktop/`, built by
-  `.github/workflows/desktop.yml`): a window onto the same address that keeps the game on
-  the disk. The first start needs the internet; after that it plays offline and updates itself. Not
-  code-signed: Windows asks on the first start (*More info* → *Run anyway*). F11: full screen.
+  `.github/workflows/desktop.yml`): the whole game in one file, played without the internet from the
+  first start, in full screen (F11 or the pause menu: a window). With the internet it updates itself from
+  the same address. Not code-signed: Windows asks on the first start (*More info* → *Run anyway*).
+  To run it from the sources: `npm run build`, then in `desktop/` `npm ci && npm run game && npm start`.
 
 Status: playable from the first building to the fall of a keep, in skirmish (two or three sides, any
 starting age) and in a six-mission campaign. The ground, walls and roofs are scanned CC0 surfaces;
@@ -109,7 +110,7 @@ Prices, equipment, statistics, ranges, re-arming paths and the guns' limbering a
 
 ## Measuring
 
-`?autostart` skips the menu, `&q=high|low` picks the preset, `&debug` exposes
+`?autostart` skips the menu, `&q=ultra|high|low|minimal` picks the preset, `&debug` exposes
 `window.__debug.place({x, z, distance, yaw})` and `.spot('town' | 'rally' |
 'field' | 'close' | 'enemy' | 'overview')`, `&scene=battle|town` starts in a
 prepared situation, `&seed=` fixes the random numbers. The scripts in

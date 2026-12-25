@@ -1,8 +1,8 @@
-import { AI, BATTLE, type BattleStyle, CAMPAIGN, MAP, UNITS } from '../config.ts';
+import { AI, BATTLE, type BattleSize, type BattleStyle, CAMPAIGN, MAP, MOST_MEN_A_SIDE, UNITS } from '../config.ts';
 import { hypot2 } from '../core/hypot.ts';
 import { adjustStances, bestTarget, fight } from './ai.ts';
 import { battleLineSpots, cmdAttackRegiment, cmdMove } from './commands.ts';
-import { assignSlots, isEngaged, type Regiment, slotX, slotZ, updateCentre } from './regiment.ts';
+import { assignSlots, fillRegiment, isEngaged, type Regiment, slotX, slotZ, updateCentre } from './regiment.ts';
 import { facingToEnemy, isImpassable } from './terrain.ts';
 import { COMPUTER, type CommandResult, PLAYER, type Side, type UnitKind } from './types.ts';
 import { spawnRegiment, type World } from './world.ts';
@@ -15,6 +15,24 @@ import { spawnRegiment, type World } from './world.ts';
 export interface BattleSetup {
   player: readonly UnitKind[];
   enemy: readonly UnitKind[];
+  /** Medium when left out. Only the huge one matters here: its regiments are twice as strong. */
+  size?: BattleSize;
+}
+
+/** What an army may be: its gold, how many regiments and men, and how many times stronger than usual its regiments are. */
+export interface BattleTerms {
+  gold: number;
+  regiments: number;
+  men: number;
+  strength: number;
+}
+
+/** The terms of a size of battle in an age; `share` of the gold for the computer's, by the difficulty. */
+export function battleTerms(size: BattleSize, age: number, share = 1): BattleTerms {
+  const gold = Math.round(BATTLE.budget[size] * share);
+  if (size !== 'huge') return { gold, regiments: BATTLE.maxRegiments, men: CAMPAIGN.maxSoldiersPerSide, strength: 1 };
+  const { goldByAge, maxRegiments, maxMen, men } = BATTLE.huge;
+  return { gold: Math.round(gold * (goldByAge[age - 1] ?? 1)), regiments: Math.round(maxRegiments * share), men: Math.round(maxMen * share), strength: men };
 }
 
 export interface BattleState {
@@ -34,27 +52,29 @@ export interface BattleState {
   secondS: number;
 }
 
-/** What a regiment costs in a quick battle (whole tens). */
-export function battlePrice(kind: UnitKind): number {
+/** What a regiment costs in a quick battle (whole tens); one of twice the men twice as much, guns the same. */
+export function battlePrice(kind: UnitKind, strength = 1): number {
   const def = UNITS[kind];
   const share = def.engine ? BATTLE.priceShare.engine : (def.cavalry ? BATTLE.priceShare.cavalry : 1) * (def.missileRangeM > 0 ? BATTLE.priceShare.shooter : 1);
-  return Math.round((def.goldCost * share) / 10) * 10;
+  return Math.round((def.goldCost * share) / 10) * 10 * (def.engine ? 1 : strength);
 }
-export const armyPrice = (kinds: readonly UnitKind[]): number => kinds.reduce((sum, kind) => sum + battlePrice(kind), 0);
-const armyMen = (kinds: readonly UnitKind[]): number => kinds.reduce((sum, kind) => sum + UNITS[kind].men, 0);
+/** Men (or guns) in a regiment of the battle. */
+const menOf = (kind: UnitKind, strength: number): number => UNITS[kind].men * (UNITS[kind].engine ? 1 : strength);
+export const armyPrice = (kinds: readonly UnitKind[], strength = 1): number => kinds.reduce((sum, kind) => sum + battlePrice(kind, strength), 0);
+export const armyMen = (kinds: readonly UnitKind[], strength = 1): number => kinds.reduce((sum, kind) => sum + menOf(kind, strength), 0);
 
 /** True when one more regiment of `kind` fits the gold, the number of regiments and the men a side may field. */
-export function fitsArmy(army: readonly UnitKind[], kind: UnitKind, budget: number): boolean {
-  return army.length < BATTLE.maxRegiments && armyPrice(army) + battlePrice(kind) <= budget && armyMen(army) + UNITS[kind].men <= CAMPAIGN.maxSoldiersPerSide;
+export function fitsArmy(army: readonly UnitKind[], kind: UnitKind, { gold, regiments, men, strength }: BattleTerms): boolean {
+  return army.length < regiments && armyPrice(army, strength) + battlePrice(kind, strength) <= gold && armyMen(army, strength) + menOf(kind, strength) <= men;
 }
 
 /** An army of a style for its gold: the style's list bought in turn, over and over, what no longer fits passed by. */
-export function armyOf(style: BattleStyle, age: number, budget: number): UnitKind[] {
+export function armyOf(style: BattleStyle, age: number, terms: BattleTerms): UnitKind[] {
   const list = (BATTLE.styles[age - 1] ?? BATTLE.styles[0])?.[style] ?? [];
   const army: UnitKind[] = [];
   for (let missed = 0, i = 0; missed < list.length; i++) {
     const kind = list[i % list.length] as UnitKind;
-    if (fitsArmy(army, kind, budget)) {
+    if (fitsArmy(army, kind, terms)) {
       army.push(kind);
       missed = 0;
     } else missed++;
@@ -72,13 +92,13 @@ export function armyToText(army: readonly UnitKind[]): string {
   return [...counts].map(([kind, n]) => `${kind}.${n}`).join('-');
 }
 
-export function armyFromText(text: string, age: number, budget: number): UnitKind[] {
+export function armyFromText(text: string, age: number, terms: BattleTerms): UnitKind[] {
   const army: UnitKind[] = [];
   for (const part of text.split('-')) {
     const [name, n] = part.split('.');
     const kind = kindsOfAge(age).find((k) => k === name);
     if (!kind) continue;
-    for (let i = 0; i < Math.min(BATTLE.maxRegiments, Number(n) || 0); i++) if (fitsArmy(army, kind, budget)) army.push(kind);
+    for (let i = 0; i < Math.min(terms.regiments, Number(n) || 0); i++) if (fitsArmy(army, kind, terms)) army.push(kind);
   }
   return army;
 }
@@ -138,7 +158,7 @@ export function setupBattle(world: World, setup: BattleSetup): BattleState {
   for (const town of world.towns) {
     town.absent = true;
     town.keepHp = 0;
-    town.armyCap = CAMPAIGN.maxSoldiersPerSide;
+    town.armyCap = MOST_MEN_A_SIDE;
   }
   world.people = [];
   // Nothing to hold but the field.
@@ -149,7 +169,15 @@ export function setupBattle(world: World, setup: BattleSetup): BattleState {
     const [fx, fz] = ahead(side);
     const facing = facingToEnemy(side);
     const [x, z] = [-fx * BATTLE.lineM, -fz * BATTLE.lineM];
-    const ids = (side === PLAYER ? setup.player : setup.enemy).map((kind) => spawnRegiment(world, side, kind, x, z, facing).id);
+    const ids = (side === PLAYER ? setup.player : setup.enemy).map((kind) => {
+      const r = spawnRegiment(world, side, kind, x, z, facing);
+      if (setup.size === 'huge' && !r.def.engine) {
+        const men = r.def.men * BATTLE.huge.men;
+        r.files = Math.ceil(men / (Math.ceil(r.def.men / r.def.files) + BATTLE.huge.extraRanks));
+        fillRegiment(r, men);
+      }
+      return r.id;
+    });
     battleLineSpots(world, ids, x, z, facing, spots);
     for (let i = 0; i < spots.length; i += 4) {
       const r = world.regiments.find((other) => other.id === spots[i]) as Regiment;

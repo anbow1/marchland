@@ -5,6 +5,30 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-25 · Gród: dworek wystawał za ostrokół
+
+- **Dworek w pierwszym zamku** przebijał ostrokół (róg dachu 9,55 m od środka, paliki 7,8 m). Teraz stoi w całości na dziedzińcu (7,45 m), obok wieży,
+  z drzwiami od strony bramy i oknami. Jego drewniana rama stała osobno, w środku wieży; w zamku 2 tak samo.
+- **Ostrokół** to teraz pnie jeden przy drugim, zaostrzone, 2,5 m nad wałem (dotąd rzadkie paliki po metrze), a w bramie nic nie stoi.
+- **Dachy czterospadowe** (zamek 1 i 2, strażnica 3, ratusz): belki szczytowe wisiały w powietrzu, a boczne połacie miały deski zamiast gontu
+  czy dachówki (`roof` w `tools/blender/parts.py`). Kryte strzechą też liczyły się odwrotnie, ale tego nie widać, więc ich modeli nie ruszałem.
+- **Strażnica 3** poprawiona w gotowym pliku: jej źródła nie ma w repozytorium. `walls.py` zbudowałby ją teraz tak samo.
+
+## 2026-12-25 · Komputer: grafika „Ultra”, ogromna bitwa, gra w jednym pliku
+
+- **„Ultra”** (`src/render/quality.ts`, MANUAL §1): czwarte ustawienie, dla mocnego komputera. Cienie 4096, trawa gęstsza i o 30 m dalej, pełniejsze
+  korony, więcej krzaków, pełne modele ludzi i domów dwa razy dalej, dokładniejszy cień w zakamarkach. Na tablecie i telefonie menu go nie pokazuje;
+  domyślna zostaje „Wysoka”. Gdy karta traci obraz trzy razy, gra schodzi o jeden stopień.
+- **Zmierzone przeciw „Wysokiej”** (1,56 × więcej pikseli): trójkąty z bliska 4,5 mln (1,9), miasto 4,9 mln (2,1), cała okolica 1,4 mln (1,1), bitwa
+  5,4–7,1 mln (2,6–2,9); wywołań prawie tyle samo. Ile klatek daje prawdziwa karta, pokaże „Test wydajności” na komputerze.
+- **Ogromna bitwa** (`BATTLE.huge`, MANUAL §1.3): około 300 ludzi na stronę w oddziałach dwa razy liczniejszych, więc dowodzi się tak samo jak w dużej.
+  Najwolniejsza sekunda kosztuje 4,0–5,4 ms na krok przy 626–668 ludziach (klatka ma 16 ms), bitwa trwa 3–6 minut. Menu proponuje ją na komputerze.
+- **Limit klatek** (`FramePace` w `src/core/loop.ts`): 30, 60, 120 albo bez limitu. Regulator rozdzielczości wie o limicie i nie bierze go za wolny sprzęt.
+- **`Marchland.exe`** (`desktop/`): cała gra w pliku, bez internetu od pierwszego uruchomienia; pełny ekran od startu, przycisk wyjścia, mocniejsza karta
+  graficzna, jedno okno naraz. Sprawdzone w Electronie na Linuksie: menu po 1,2 s bez sieci, nowa wersja z sieci pobiera tylko zmienione
+  pliki, starsza z exe nie wypiera nowszej z dysku. Na samym Windowsie jeszcze nie uruchomiona.
+- **Testy:** 14 nowych (`framePace`, `desktop`, `battle`).
+
 ## 2026-12-25 · Odgłosy okolicy i muzyka
 
 - **Odgłosy okolicy** (`src/ui/ambience.ts`, MANUAL §8.4): wiatr, deszcz, woda, ptaki, świerszcze i sowa, młot w mieście, trzask pożaru.

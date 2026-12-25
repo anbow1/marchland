@@ -830,6 +830,7 @@ export class Game implements ControlTarget {
     this.timer.lap('hud');
     if (this.hud.debugVisible) this.hud.setDebugText(this.debugText());
     if (!this.loop.paused && this.world.winner === -1) {
+      this.view.stage.governor.onTimeS = this.loop.pace.onTimeS;
       this.view.stage.governor.update(frameSeconds);
       this.view.stage.watchFrames(frameSeconds);
     }
@@ -853,6 +854,9 @@ export class Game implements ControlTarget {
     const wasEnabled = governor.enabled;
     governor.enabled = false;
     governor.reset();
+    // Nor any limit on the frames: what the device can do, not what it was asked to.
+    const { maxFps } = this.loop.pace;
+    this.loop.pace.maxFps = 0;
     const paused = this.loop.paused;
     this.loop.paused = false;
     const waitS = (seconds: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, seconds * 1000));
@@ -881,6 +885,7 @@ export class Game implements ControlTarget {
       this.view.stage.setScale(1);
     }
     governor.enabled = wasEnabled;
+    this.loop.pace.maxFps = maxFps;
     this.loop.paused = paused;
     const stage = this.view.stage;
     return formatBench(`Marchland ${stage.settings.quality} · ${stage.backendName} · ${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}`, rows);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGN, WALLS, TOWN } from '../src/config.ts';
-import { canPayTribute, carryOut, fillRegiment, payTribute, settlement } from '../src/sim/campaign.ts';
+import { canPayTribute, carryOut, payTribute, settlement } from '../src/sim/campaign.ts';
+import { fillRegiment } from '../src/sim/regiment.ts';
 import { cmdBuild, cmdBuildWall, cmdMerge, cmdMove, cmdRebuild, cmdReinforce, missingMen } from '../src/sim/commands.ts';
 import { fight } from '../src/sim/ai.ts';
 import { fortressPoint, INNER, insideRing, OUTER } from '../src/sim/fortress.ts';

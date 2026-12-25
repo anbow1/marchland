@@ -3,7 +3,7 @@ import { type Node, type Texture, Vector2, type Vector3 } from 'three/webgpu';
 import { MAP } from '../config.ts';
 import { GrassField } from './grassField.ts';
 import { gale, wetness } from './wind.ts';
-import type { Quality } from './stage.ts';
+import type { Quality } from './quality.ts';
 import type { TerrainGrid } from './terrainView.ts';
 
 // Grass blades round the camera when it is down near the ground, from the field the FPS games share
@@ -14,15 +14,26 @@ import type { TerrainGrid } from './terrainView.ts';
 // road is bare at once. From the usual strategy height a blade is under a pixel: the field is off there.
 
 /** Camera height above the ground it looks at (m) below which the field is drawn. */
-const VISIBLE_BELOW_M = 95;
+const VISIBLE_BELOW_M: Record<Quality, number> = { ultra: 125, high: 95, low: 95, minimal: 95 };
+/**
+ * Dense close to the camera (RING_KEEP thins the outer rings): on High 1200 blades a 4 m tile near, about 360 and 145
+ * further; on Low 340 near and the outer ones thinner, for tablets. And how far from the camera they grow (m).
+ */
+const FIELD: Record<Quality, { bladesPerTile: number; radiusM: number }> = {
+  ultra: { bladesPerTile: 1600, radiusM: 82 },
+  high: { bladesPerTile: 1200, radiusM: 52 },
+  low: { bladesPerTile: 340, radiusM: 34 },
+  minimal: { bladesPerTile: 340, radiusM: 34 },
+};
 
 export class GrassView {
   readonly field: GrassField;
   private readonly time = uniform(0);
   private visible = true;
+  private readonly visibleBelowM: number;
 
   constructor(grid: TerrainGrid, works: Texture, quality: Quality) {
-    const high = quality === 'high';
+    this.visibleBelowM = VISIBLE_BELOW_M[quality];
     const wind = uniform(new Vector2(1.6, 0.7));
     const { cover, extentM } = grid;
     this.field = new GrassField(
@@ -45,10 +56,7 @@ export class GrassView {
       },
       {
         tileM: 4,
-        // Dense close to the camera (RING_KEEP thins the outer rings): on High 1200 a 4 m tile near, about 360 and 145
-        // further; on Low 340 near and the outer ones thinner, for tablets.
-        bladesPerTile: high ? 1200 : 340,
-        radiusM: high ? 52 : 34,
+        ...FIELD[quality],
         wind: wind.mul(gale.mul(2.4).add(1)),
         time: this.time,
         // Seen from a strategy camera tens of metres up: fewer, broader, leaning blades read as tufts of
@@ -75,7 +83,7 @@ export class GrassView {
 
   /** Per frame: on near the ground only; tiles follow the camera, the wind blows. */
   update(camera: Vector3, groundY: number, timeS: number, dtS: number, fovDeg: number, viewportHeightPx: number): void {
-    const on = camera.y - groundY < VISIBLE_BELOW_M;
+    const on = camera.y - groundY < this.visibleBelowM;
     if (on !== this.visible) {
       this.visible = on;
       this.field.group.visible = on;

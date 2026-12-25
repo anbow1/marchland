@@ -8,7 +8,7 @@ import { checkSite } from '../src/sim/placement.ts';
 import { townX, townZ } from '../src/sim/terrain.ts';
 import { COMPUTER, PLAYER, RESOURCE_IDS, type UnitKind } from '../src/sim/types.ts';
 import { createWorld, spawnRegiment, stepWorld, type World } from '../src/sim/world.ts';
-import { fillRegiment } from '../src/sim/campaign.ts';
+import { fillRegiment } from '../src/sim/regiment.ts';
 import { run } from './helpers.ts';
 
 // The later ages: keep levels 4 and 5, buildings at levels 4 and 5, the firearms and the great buildings.

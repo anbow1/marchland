@@ -3,7 +3,7 @@ import { wetness } from './wind.ts';
 import { abs, attribute, float, fract, int, mix, modelWorldMatrix, normalLocal, positionLocal, positionWorld, select, sin, smoothstep, step, texture, transformNormalToView, vec2, vec3, vec4 } from 'three/tsl';
 import { CompressedArrayTexture, type CompressedTexture, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, type Node, NoColorSpace, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, type WebGPURenderer } from 'three/webgpu';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import type { Quality } from './stage.ts';
+import { isFull, type Quality } from './quality.ts';
 
 // The scanned surfaces (src/assets/photo/LICENSE.md, compressed to public/surfaces): every ground, wall and roof
 // in the game is one of these twenty, kept as layers of three array textures
@@ -107,7 +107,7 @@ function finish<T extends CompressedArrayTexture | DataArrayTexture>(t: T, srgb:
 
 /** Loads every surface. High keeps the scans at 1024 px; Low takes them from 512 px and leaves out normal and ORM. */
 export async function loadSurfaces(renderer: WebGPURenderer, quality: Quality, onProgress: (share: number) => void): Promise<SurfaceLibrary> {
-  const detailed = quality === 'high';
+  const detailed = isFull(quality);
   const loader = loaderFor(renderer);
   const maps = detailed ? (['color', 'normal', 'orm'] as const) : (['color'] as const);
   let done = 0;

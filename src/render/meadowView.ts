@@ -7,7 +7,7 @@ import { THREE_TOWNS } from '../sim/setting.ts';
 import { DEPOSITS, forestCoverAt, heapShare, heightAtM, isImpassable, lakeShare, pointX, pointZ, townX, townZ, WATER_LEVEL_M } from '../sim/terrain.ts';
 import { CHUNK_M } from './chunks.ts';
 import { markStaticInstances } from './instancing.ts';
-import type { Quality } from './stage.ts';
+import type { Quality } from './quality.ts';
 
 // What stands up out of the meadow, so open land is not one green sheet from a strategy camera: tussocks of long
 // grass, and drifts of flowers (yarrow, buttercups, clover), each a few cards painted in code, leaning out from one root. The blades
@@ -23,9 +23,9 @@ const GRASS: Kind = 0;
 const COLUMN_PX = 128;
 
 /** Metres between the places a tuft is tried at, by preset (a fifth of them take one): the drifts are as wide on each, only thinner. */
-const PITCH_M: Record<Quality, number> = { high: 2.3, low: 3, minimal: 4 };
+const PITCH_M: Record<Quality, number> = { ultra: 1.75, high: 2.3, low: 3, minimal: 4 };
 /** The tufts thin out between these distances from the camera (m). */
-const FADE_M: Record<Quality, readonly [number, number]> = { high: [170, 260], low: [130, 200], minimal: [110, 170] };
+const FADE_M: Record<Quality, readonly [number, number]> = { ultra: [280, 400], high: [170, 260], low: [130, 200], minimal: [110, 170] };
 /** A card's cut-out: alpha above this is drawn near, nothing at all past the fade. */
 const CUT = 0.38;
 const TUFT_WIDE_M = 1.7;

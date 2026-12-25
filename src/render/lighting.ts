@@ -2,7 +2,7 @@ import { cameraPosition, float, fog, max, mix, normalize, pmremTexture, position
 import { BackSide, CircleGeometry, Color, DirectionalLight, Mesh, MeshBasicNodeMaterial, type Node, type PerspectiveCamera, PMREMGenerator, Scene, SphereGeometry, Vector3, type WebGPURenderer } from 'three/webgpu';
 import { Clouds, haze, lamps, shadowBias, sunHaze } from './atmosphere.ts';
 import { AFTERNOON, CLEAR, type LightPreset, lightAt, type SkyWeather } from './daylight.ts';
-import type { Quality } from './stage.ts';
+import type { Quality } from './quality.ts';
 
 // Sun, sky, haze and the environment probe in physical units (rules §2.2–2.3,
 // NUMBERS.md "Light"). Everything is multiplied by the pre-exposure before it
@@ -27,6 +27,8 @@ function skyColours(preset: LightPreset, mean: number, overcast = 0): [Vector3, 
 /** Mean reflectance of grassland for the ground half of the probe. */
 const GROUND_ALBEDO: readonly [number, number, number] = [0.16, 0.18, 0.09];
 const SUN_DISTANCE_M = 400;
+/** Texels along a side of the sun's shadow map. */
+const SHADOW_PX: Record<Quality, number> = { ultra: 4096, high: 2048, low: 1024, minimal: 1024 };
 /** The depth the shadow map covers, from the sun's side (m). */
 const SHADOW_NEAR_M = 1;
 const SHADOW_FAR_M = SUN_DISTANCE_M * 2;
@@ -77,8 +79,7 @@ export class Lighting {
     quality: Quality,
   ) {
     this.sun.castShadow = quality !== 'minimal';
-    const px = quality === 'high' ? 2048 : 1024;
-    this.sun.shadow.mapSize.set(px, px);
+    this.sun.shadow.mapSize.setScalar(SHADOW_PX[quality]);
     this.sun.shadow.camera.near = SHADOW_NEAR_M;
     this.sun.shadow.camera.far = SHADOW_FAR_M;
     // The sun as it comes through the clouds. A light's colour node takes the place of its colour and

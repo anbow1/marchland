@@ -96,7 +96,7 @@ trudności to jeden mnożnik szybkości jego produkcji.
 | F10 | HUD | zapasy, panel działki / budynku / oddziału, minimapa, karty oddziałów nad wojskiem, komunikaty; polski i angielski |
 | F11 | Koniec gry | ekran zwycięstwa i porażki, restart |
 | F12 | Dźwięk | budowa, werbunek, zwarcie, salwa, ucieczka, zwycięstwo; głośność zależna od odległości kamery |
-| F13 | Kontrakt pomiarowy | `?autostart`, `&q=high|low`, `window.__ready`, `window.__debug.place/spot`, linie `[load]` |
+| F13 | Kontrakt pomiarowy | `?autostart`, `&q=ultra|high|low|minimal`, `window.__ready`, `window.__debug.place/spot`, linie `[load]` |
 | F14 | Dotyk | jeden palec przesuwa, szczypanie przybliża, stuknięcie zaznacza i rozkazuje |
 
 ## 7. Twarde reguły

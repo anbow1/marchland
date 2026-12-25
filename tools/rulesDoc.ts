@@ -32,8 +32,9 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
   ${KEEP_LEVELS.map((l) => `${l.shotIntervalS}`).join(' / ')} s (poziom zamku ${KEEP_LEVELS.map((_, i) => i + 1).join(' / ')}), za ${TOWN.keepArrowDamage} obrażeń.
 - **Obrona:** ${sec(DEFENCE.lengthS)} przeciw falom; pierwsza po ${sec(DEFENCE.firstWaveS)}, kolejne co
   ${sec(DEFENCE.waveEveryS)}; fale rosną. Przetrwanie do końca to wygrana, upadek zamku — przegrana.
-- **Szybka bitwa:** dwie armie bez miast, kupione za ${BATTLE.budget.small} / ${BATTLE.budget.medium} / ${BATTLE.budget.large} złota (wróg ma ×${BATTLE.foeBudget.easy} / ×${BATTLE.foeBudget.normal} / ×${BATTLE.foeBudget.hard} według
-  trudności), najwyżej ${BATTLE.maxRegiments} oddziałów i ${CAMPAIGN.maxSoldiersPerSide} ludzi. Cena to udział ceny werbunku: jazda ×${BATTLE.priceShare.cavalry}, działa ×${BATTLE.priceShare.engine}, strzelcy
+- **Szybka bitwa:** dwie armie bez miast, kupione za ${BATTLE.budget.small} / ${BATTLE.budget.medium} / ${BATTLE.budget.large} / ${BATTLE.budget.huge} złota (wróg ma ×${BATTLE.foeBudget.easy} / ×${BATTLE.foeBudget.normal} / ×${BATTLE.foeBudget.hard} według
+  trudności), najwyżej ${BATTLE.maxRegiments} oddziałów i ${CAMPAIGN.maxSoldiersPerSide} ludzi.
+  W ogromnej oddziały są ×${BATTLE.huge.men} liczniejsze i droższe (działa bez zmian), ludzi najwyżej ${BATTLE.huge.maxMen}, a złoto rośnie z epoką (×${BATTLE.huge.goldByAge.join(' / ×')}); dla wroga te granice też mnoży trudność. Cena to udział ceny werbunku: jazda ×${BATTLE.priceShare.cavalry}, działa ×${BATTLE.priceShare.engine}, strzelcy
   ×${BATTLE.priceShare.shooter} (konni strzelcy liczą się podwójnie). Przed znakiem oddziały stają od razu tam, gdzie je wyślesz: od ${BATTLE.frontM} do
   ${BATTLE.backM} m od środka pola, do ${BATTLE.wideM} m w bok. Przegrywa strona, w której przez ${BATTLE.routWinS} s nic nie stoi w szyku.
 - **Samouczek:** kroki od drwala do koszar; bez przeciwnika.

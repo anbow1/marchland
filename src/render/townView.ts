@@ -108,7 +108,8 @@ export class TownView {
   private readonly farModels = new Map<string, BufferGeometry>();
   /** Their level-3 scenes, to dress for the later ages when first needed. */
   private readonly farScenes = new Map<string, Object3D>();
-  /** Where the camera stands (set each frame by the world view): buildings beyond FAR_FROM_M of it are drawn thinned. */
+  private readonly farFromM: number;
+  /** Where the camera stands (set each frame by the world view): buildings beyond farFromM of it are drawn thinned. */
   private readonly viewer = new Vector3();
   /** The free places for goods, by the building's geometry (worked out once for each). */
   private readonly spots = new WeakMap<BufferGeometry, readonly YardSpot[]>();
@@ -131,7 +132,10 @@ export class TownView {
   constructor(
     private readonly scene: Scene,
     private readonly lib: SurfaceLibrary,
+    /** How many times further off than FAR_FROM_M houses are still drawn in full (Ultra). */
+    finer = 1,
   ) {
+    this.farFromM = FAR_FROM_M * finer;
     this.material = surfaceMaterial(lib, 'building', true);
     this.siteMaterial = surfaceMaterial(lib, 'building site', true);
     const cut = uniform(UNCUT).onObjectUpdate((frame) => (frame.object?.userData['cutY'] as number | undefined) ?? UNCUT);
@@ -660,7 +664,7 @@ export class TownView {
           if (far) {
             const d = Math.hypot(b.x - this.viewer.x, b.z - this.viewer.z, (mesh.position.y - this.viewer.y) * 0.5);
             const wasFar = mesh.userData['isFar'] === true;
-            const wantFar = !site && !b.ruin && (wasFar ? d > FAR_FROM_M - FAR_HYSTERESIS_M : d > FAR_FROM_M);
+            const wantFar = !site && !b.ruin && (wasFar ? d > this.farFromM - FAR_HYSTERESIS_M : d > this.farFromM);
             if (wantFar !== wasFar) {
               mesh.geometry = wantFar ? far : (mesh.userData['near'] as BufferGeometry);
               mesh.userData['isFar'] = wantFar;

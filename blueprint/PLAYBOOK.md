@@ -17,7 +17,7 @@ iPada i Windows. Każdy punkt wskazuje plik, w którym jest kod. Lista assetów 
 | Interfejs | `src/ui/` | HTML nad płótnem: menu, HUD, minimapa, teksty PL/EN (`strings.ts`), zapis, tryb offline. |
 | Liczby | `src/config.ts` | Wszystkie stałe gry (jednostki, budynki, czasy) w jednym miejscu; `blueprint/UNITS.md`, `BUILDINGS.md`, `ECONOMY.md` są z nich generowane (`npm run docs`). |
 
-Przełączniki w adresie do pomiarów i zrzutów: `?autostart` (bez menu), `&q=high|low`, `&debug`
+Przełączniki w adresie do pomiarów i zrzutów: `?autostart` (bez menu), `&q=ultra|high|low|minimal`, `&debug`
 (`window.__debug`: `place()` kamera, `step(s)` przewinięcie symulacji, `game`), `&scene=town|battle`
 (gotowe miasto albo bitwa), `&lang=pl|en`, `&sw` (tryb offline także na localhost).
 
@@ -447,9 +447,12 @@ Pełna lista z autorami i licencjami jest w `ASSETS.md`, a podpisy w `public/*/C
   jednym commitem na gałąź `gh-pages` (artefakty Actions na koncie są pełne, a gałąź z nich nie korzysta).
   Adres: https://anbow1.github.io/marchland/.
 - **Windows**: najprościej Edge albo Chrome → „Zainstaluj aplikację” na stronie gry (ikona, offline,
-  aktualizacje). `desktop/` to okno Electron na ten sam adres (`Marchland.exe`, przenośny, ok. 102 MB, bez
+  aktualizacje). `desktop/` to okno Electron z całą grą w środku (`Marchland.exe`, przenośny, ok. 150 MB, bez
   podpisu); proces `.github/workflows/desktop.yml` buduje go na Linuksie bez Wine, a do
   publikacji w wydaniu potrzebuje zgody na zapis dla Actions w ustawieniach repozytorium.
+  Okno podaje pliki z exe **pod adresem strony gry** (`desktop/bundle.cjs`, `protocol.handle`), więc zapisy, service worker i
+  aktualizacje są te same co w przeglądarce. Najpierw pyta sieć o jej `sw.js`: plik o tym samym skrócie bierze z exe, inny
+  pobiera, dwóch wersji nigdy nie miesza. Bez sieci podaje swoją wersję, ale nie w miejsce nowszej, już zapisanej na dysku.
 
 ## 9. Pułapki, na które już wpadliśmy
 

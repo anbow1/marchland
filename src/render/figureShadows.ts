@@ -1,14 +1,14 @@
 import { throughHaze } from './atmosphere.ts';
 import { float, length, smoothstep, uv, vec3 } from 'three/tsl';
 import { DynamicDrawUsage, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry, type Scene } from 'three/webgpu';
-import { ARMY, CAMPAIGN, PEOPLE } from '../config.ts';
+import { MOST_MEN_A_SIDE, PEOPLE } from '../config.ts';
 import { heightAtM } from '../sim/terrain.ts';
 
 // The soft shade under a man, a horse or a gun where there are no shadow maps (Very low). Without it the
 // ranks float over the grass. One quad each, laid on the slope and drawn in one call. After Żelazna Kurtyna's
 // blobs under its tanks.
 
-const CAPACITY = 2 * Math.max(ARMY.maxSoldiersPerSide, CAMPAIGN.maxSoldiersPerSide) + 2 * PEOPLE.maxPerSide + 256;
+const CAPACITY = 2 * MOST_MEN_A_SIDE + 2 * PEOPLE.maxPerSide + 256;
 /** How dark the ground is under the middle of a figure. */
 const STRENGTH = 0.5;
 /** The shade lies this high over the ground (m), and this far off from the sun, in heights of a man's waist: his shadow starts at his feet and falls away. */

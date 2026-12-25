@@ -157,6 +157,8 @@ export class FrameGovernor<S> {
   level = 0;
   /** False: stay at level 0 (benchmarks, or the player turned it off). */
   enabled = true;
+  /** Frames held back by a limit the player set are on time up to this long (s); 0 without one. */
+  onTimeS = 0;
   private samples = new Float32Array(512);
   private n = 0;
   private window = 0;
@@ -235,7 +237,7 @@ export class FrameGovernor<S> {
       }
     }
     const deepest = Math.min(this.steps.length - 1, this.floorT > 0 ? this.floor : Number.POSITIVE_INFINITY);
-    if (p70 > SLOW_S && this.level < deepest) {
+    if (p70 > Math.max(SLOW_S, this.onTimeS) && this.level < deepest) {
       if (this.goodFor < 3) this.ceiling = this.level; // we just came up and it failed
       this.ceilingT = 60;
       this.descent ??= { from: this.level, p70 };
@@ -244,7 +246,7 @@ export class FrameGovernor<S> {
       this.goodFor = 0;
       return;
     }
-    if (p90 < FAST_S) this.goodFor++;
+    if (p90 < Math.max(FAST_S, this.onTimeS)) this.goodFor++;
     else this.goodFor = 0;
     const blocked = this.ceilingT > 0 && this.level - 1 <= this.ceiling;
     if (this.goodFor >= 8 && this.level > 0 && !blocked) {

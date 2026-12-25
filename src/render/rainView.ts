@@ -1,14 +1,14 @@
 import { attribute, cameraPosition, cross, float, mod, mix, normalize, renderGroup, uniform, varying, vec3 } from 'three/tsl';
 import { DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, type Node, type Scene, Vector3 } from 'three/webgpu';
 import { Rng } from '../core/rng.ts';
-import type { Quality } from './stage.ts';
+import type { Quality } from './quality.ts';
 import { WIND_X, WIND_Z } from './wind.ts';
 
 // The rain (sim/weather.ts): streaks in a box of air that goes with the camera, each falling where it is in the world
 // (the box wraps round them), slanted by the wind. All on the GPU, in one draw call; nothing is drawn when it is dry.
 // Each streak is lit as the air is, by the sky, and thins out towards the far side of the box.
 
-const DROPS: Record<Quality, number> = { high: 5200, low: 3000, minimal: 1900 };
+const DROPS: Record<Quality, number> = { ultra: 9000, high: 5200, low: 3000, minimal: 1900 };
 /** The box of air (m): across and along, and up and down. */
 const BOX_M = 54;
 const BOX_HIGH_M = 40;

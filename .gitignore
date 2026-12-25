@@ -10,3 +10,5 @@ __pycache__/
 *.pyc
 # Marchland asset pack, built by tools/pack-assets.mjs
 asset-pack-out/
+# The built game copied into the Windows shell by desktop/pack-game.cjs
+desktop/game/

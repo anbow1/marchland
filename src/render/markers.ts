@@ -1,6 +1,6 @@
 import { Color, DoubleSide, DynamicDrawUsage, InstancedMesh, Matrix4, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, RingGeometry, type Scene, Vector3 } from 'three/webgpu';
 import { abs, cos, faceDirection, float, instanceIndex, max, mix, normalize, normalLocal, positionGeometry, positionLocal, sin, step, time, transformNormalToView, uniform, vec3 } from 'three/tsl';
-import { GUNS, MAP, TOWN } from '../config.ts';
+import { GUNS, MAP, MOST_MEN_A_SIDE, TOWN } from '../config.ts';
 import { reachOf } from '../sim/placement.ts';
 import { placeX, placeZ, type Regiment } from '../sim/regiment.ts';
 import { heightAtM, townX, townZ } from '../sim/terrain.ts';
@@ -18,7 +18,7 @@ import { TEAM_HEX } from './palette.ts';
 const MAX_BANNERS = 64;
 /** Where the flag's hoist meets the pole (m from its middle); the cloth waves more the further from it. */
 const FLAG_HOIST_X = 0.05;
-const MAX_RINGS = 260;
+const MAX_RINGS = MOST_MEN_A_SIDE + 20;
 /**
  * A building's flag (keep, watchtower): a plain pole with a knob, the cloth laced to the pole along its hoist and flying
  * free downwind: every flag of the map the same way, the wind's (as the chimneys' smoke), swinging a little in the gusts.

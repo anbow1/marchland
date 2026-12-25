@@ -3,11 +3,11 @@ import { CAPTAIN, ELEVATION, MAP, MISSILE, MORALE, POINTS, SIM, UNITS, VETERANS 
 import { cmdAttackBuilding, cmdAttackRegiment, cmdBuild, cmdFireAtWill, cmdFormation, cmdHalt, cmdMove, cmdMoveGroup, cmdPace, cmdQueue, cmdRanks, cmdStance } from '../src/sim/commands.ts';
 import { launchElevationRad, reachM } from '../src/sim/missiles.ts';
 import { kill, topMorale } from '../src/sim/combat.ts';
-import { frontageM, hasCaptain, isEngaged, type Regiment, slotX, slotZ, veteranRank } from '../src/sim/regiment.ts';
+import { fillRegiment, frontageM, hasCaptain, isEngaged, type Regiment, slotX, slotZ, veteranRank } from '../src/sim/regiment.ts';
 import { heightAtM, SIDE_X, SIDE_Z, townX, townZ } from '../src/sim/terrain.ts';
 import { COMPUTER, PLAYER, type UnitKind } from '../src/sim/types.ts';
 import { createWorld, spawnRegiment, stepWorld, type World } from '../src/sim/world.ts';
-import { campaignRegiment, fillRegiment } from '../src/sim/campaign.ts';
+import { campaignRegiment } from '../src/sim/campaign.ts';
 import { run, runUntil } from './helpers.ts';
 
 // All fights happen on the level ground of the open field near the map's centre.

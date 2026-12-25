@@ -12,8 +12,9 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
   1 / 0.75 / 0.5 / 0.4 / 0.3 s (poziom zamku 1 / 2 / 3 / 4 / 5), za 9 obrażeń.
 - **Obrona:** 30 min przeciw falom; pierwsza po 7 min, kolejne co
   4 min; fale rosną. Przetrwanie do końca to wygrana, upadek zamku — przegrana.
-- **Szybka bitwa:** dwie armie bez miast, kupione za 500 / 900 / 1500 złota (wróg ma ×0.8 / ×1 / ×1.25 według
-  trudności), najwyżej 16 oddziałów i 200 ludzi. Cena to udział ceny werbunku: jazda ×0.62, działa ×0.7, strzelcy
+- **Szybka bitwa:** dwie armie bez miast, kupione za 500 / 900 / 1500 / 3000 złota (wróg ma ×0.8 / ×1 / ×1.25 według
+  trudności), najwyżej 16 oddziałów i 200 ludzi.
+  W ogromnej oddziały są ×2 liczniejsze i droższe (działa bez zmian), ludzi najwyżej 300, a złoto rośnie z epoką (×1 / ×1.2 / ×1.6); dla wroga te granice też mnoży trudność. Cena to udział ceny werbunku: jazda ×0.62, działa ×0.7, strzelcy
   ×1.7 (konni strzelcy liczą się podwójnie). Przed znakiem oddziały stają od razu tam, gdzie je wyślesz: od 50 do
   170 m od środka pola, do 150 m w bok. Przegrywa strona, w której przez 10 s nic nie stoi w szyku.
 - **Samouczek:** kroki od drwala do koszar; bez przeciwnika.

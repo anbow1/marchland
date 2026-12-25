@@ -1076,7 +1076,7 @@ export const CAMPAIGN = {
 /** Which kinds a side buys its army from, by the age (index 0 the middle ages), and the armies the computer (or a hurried player) fills by, in the order they are bought. */
 export type BattleStyle = 'balanced' | 'foot' | 'shot' | 'horse';
 export const BATTLE_STYLES: readonly BattleStyle[] = ['balanced', 'foot', 'shot', 'horse'];
-export type BattleSize = 'small' | 'medium' | 'large';
+export type BattleSize = 'small' | 'medium' | 'large' | 'huge';
 
 /** The quick battle: two bought armies, no towns; won when nothing of the other side stands in formation (sim/battle.ts). */
 export const BATTLE = {
@@ -1087,8 +1087,16 @@ export const BATTLE = {
    * shooters won every time.
    */
   priceShare: { cavalry: 0.62, engine: 0.7, shooter: 1.7 },
-  /** Gold an army may cost: about 6, 10 and 16 regiments. */
-  budget: { small: 500, medium: 900, large: 1500 } as Record<BattleSize, number>,
+  /** Gold an army may cost: about 6, 10 and 16 regiments; the huge battle's are twice as strong and cost twice as much. */
+  budget: { small: 500, medium: 900, large: 1500, huge: 3000 } as Record<BattleSize, number>,
+  /**
+   * The huge battle (offered on computers): regiments of `men` times their usual strength (guns are as many as ever),
+   * drawn up `extraRanks` deeper than usual and the rest broader (or the men at the back would never fight), so that
+   * three hundred men a side are no harder to lead than half as many; more gold in the later ages, whose arms
+   * are dearer (by age), and its own limits. The computer's share of the gold (`foeBudget`) moves the limits too, or a
+   * richer enemy would have nothing to spend it on.
+   */
+  huge: { men: 2, extraRanks: 1, goldByAge: [1, 1.2, 1.6], maxRegiments: 16, maxMen: 300 },
   /** The computer's gold as a share of the player's. */
   foeBudget: { easy: 0.8, normal: 1, hard: 1.25 } as Record<Difficulty, number>,
   maxRegiments: 16,
@@ -1133,6 +1141,9 @@ export const BATTLE = {
     },
   ] as readonly Record<BattleStyle, readonly UnitKind[]>[],
 };
+
+/** Most men a side can ever have on the field, in any game (the hardest huge battle's enemy): what the lists of men are made for. */
+export const MOST_MEN_A_SIDE = Math.max(ARMY.maxSoldiersPerSide, CAMPAIGN.maxSoldiersPerSide, Math.round(BATTLE.huge.maxMen * Math.max(...Object.values(BATTLE.foeBudget))));
 
 export const DEFENCE = {
   firstWaveS: 420,

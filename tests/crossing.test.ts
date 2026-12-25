@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fillRegiment } from '../src/sim/campaign.ts';
+import { fillRegiment } from '../src/sim/regiment.ts';
 import { cmdBuildGate, cmdBuildWall, cmdMove } from '../src/sim/commands.ts';
 import { FORWARD_X, FORWARD_Z, HAS_RIVER, isWater, SIDE_X, SIDE_Z, townX, townZ } from '../src/sim/terrain.ts';
 import { PLAYER, type UnitKind } from '../src/sim/types.ts';
