@@ -2,7 +2,7 @@ import { WorkersView } from '../render/workersView.ts';
 import { AnimalsView } from '../render/animalsView.ts';
 import { GroundEffects } from '../render/groundEffects.ts';
 import { ShotSmokeView } from '../render/shotSmokeView.ts';
-import { type InstancedMesh, Vector3 } from 'three/webgpu';
+import { type InstancedMesh, type Material, Vector3 } from 'three/webgpu';
 import { heightAtM, townX, townZ } from '../sim/terrain.ts';
 import { CAMERA, TOWN } from '../config.ts';
 import type { BuildingKind } from '../sim/types.ts';
@@ -10,11 +10,17 @@ import type { World } from '../sim/world.ts';
 import { ArmyView } from '../render/armyView.ts';
 import { buildForest, type Forest } from '../render/forestView.ts';
 import { buildMeadow, cullMeadow } from '../render/meadowView.ts';
+import { buildReeds } from '../render/reedsView.ts';
 import { PointsView } from '../render/pointsView.ts';
 import { createPoints } from '../sim/points.ts';
 import { addHorizon } from '../render/horizonView.ts';
 import { shareStaticInstanceShaders } from '../render/instancing.ts';
-import { AFTERNOON, Lighting } from '../render/lighting.ts';
+import { Lighting } from '../render/lighting.ts';
+import { FlamesView } from '../render/flamesView.ts';
+import { RainView } from '../render/rainView.ts';
+import { gale, wetness } from '../render/wind.ts';
+import { strengthOf } from '../sim/weather.ts';
+import { hourOf, type LightChoice, type SkyWeather } from '../render/daylight.ts';
 import { Clearings } from '../render/clearings.ts';
 import { GroundWorks } from '../render/groundWorks.ts';
 import { ContactShadows } from '../render/contactShadows.ts';
@@ -31,6 +37,7 @@ import { loadSurfaces, releaseCpuCopies } from '../render/surfaces.ts';
 import { buildTerrain, type TerrainGrid } from '../render/terrainView.ts';
 import { GrassView } from '../render/grassView.ts';
 import { TownView } from '../render/townView.ts';
+import { Mounds } from '../render/mounds.ts';
 import { warmAllPipelines } from '../render/warmup.ts';
 import { FigureShadows } from '../render/figureShadows.ts';
 import { ViewCull } from '../render/viewCull.ts';
@@ -71,6 +78,8 @@ export class WorldView {
   readonly stage: Stage;
   private lighting!: Lighting;
   private town!: TownView;
+  /** The earth banked up under the buildings on slopes (mounds.ts). */
+  private mounds!: Mounds;
   private army!: ArmyView;
   private workers!: WorkersView;
   private animals!: AnimalsView;
@@ -100,6 +109,15 @@ export class WorldView {
   private grass!: GrassView;
   private meadow: InstancedMesh[] = [];
   private clockS = 0;
+  private flames!: FlamesView;
+  private rain!: RainView;
+  /** The sky's state for the light, as the weather has it. */
+  private readonly sky: SkyWeather = { overcast: 0, mist: 0 };
+  private readonly forward = new Vector3();
+  /** The hour of the day (daylight.ts): as the player chose it, from the hour this game began at; or held at one (captures). */
+  lightChoice: LightChoice = 'passing';
+  startHour = 16;
+  fixedHour: number | null = null;
   private readonly clearings = new Clearings();
   private readonly offset = { x: 0, y: 0, z: 0 };
   private readonly ndc = new Vector3();
@@ -119,7 +137,8 @@ export class WorldView {
     onProgress(0.15);
     const scene = this.stage.scene;
     const quality = this.stage.settings.quality;
-    this.lighting = new Lighting(this.stage.renderer, scene, AFTERNOON, quality);
+    this.lighting = new Lighting(this.stage.renderer, scene, quality);
+    this.rain = new RainView(scene, quality, this.lighting.skyRadiance);
     const surfaces = await loadSurfaces(this.stage.renderer, quality, (share) => onProgress(0.15 + share * 0.25));
     t = logStage('textures', t);
     const terrain = buildTerrain(surfaces, this.works.texture, quality === 'minimal');
@@ -128,21 +147,21 @@ export class WorldView {
     // Minimal: no blades at all (the ground's own colour reads as grass from above).
     this.grass.field.group.visible = quality !== 'minimal';
     scene.add(this.grass.field.group);
-    const land = buildLand(surfaces, (AFTERNOON.skyIlluminanceLux / Math.PI) * this.lighting.exposure, quality === 'minimal');
+    const land = buildLand(surfaces, this.lighting.skyRadiance, quality === 'minimal');
     for (const part of land.parts) scene.add(part);
     addHorizon(scene);
     t = logStage('terrain', t);
     onProgress(0.45);
     this.forest = buildForest(quality, surfaces);
     for (const mesh of this.forest.meshes) scene.add(mesh);
-    this.meadow = buildMeadow(quality);
+    this.meadow = [...buildMeadow(quality), ...buildReeds(quality)];
     for (const mesh of this.meadow) scene.add(mesh);
     t = logStage('forest', t);
     onProgress(0.55);
     this.town = new TownView(scene, surfaces);
+    this.mounds = new Mounds(scene, terrain.material as Material);
     if (quality === 'minimal') {
-      const flat = Math.hypot(this.lighting.sunDir.x, this.lighting.sunDir.z);
-      const away = { x: -this.lighting.sunDir.x / flat, z: -this.lighting.sunDir.z / flat };
+      const away = this.lighting.away;
       this.contact = new ContactShadows(scene, away);
       this.shades = new FigureShadows(scene, away.x, away.z);
     } else {
@@ -160,6 +179,7 @@ export class WorldView {
     this.vines = new VinesView(scene, surfaces);
     this.crops = new CropsView(scene);
     this.smoke = new SmokeView(scene);
+    this.flames = new FlamesView(scene);
     this.points = new PointsView(scene, surfaces, createPoints());
     await this.points.load(import.meta.env.BASE_URL);
     this.walls = new WallView(scene, surfaces);
@@ -174,6 +194,7 @@ export class WorldView {
     this.army = new ArmyView(scene);
     await this.army.loadBodies(import.meta.env.BASE_URL);
     this.markers = new Markers(scene);
+    for (const view of [this.people, this.army, this.contact, this.shades]) if (view) view.groundAt = this.mounds.groundAt;
     shareStaticInstanceShaders(this.stage.renderer, scene);
     for (const s of land.scattered) this.clearings.add(s.mesh, s.reachM);
     for (const mesh of this.forest.meshes) if (mesh.name !== 'stumps') this.clearings.add(mesh, 2.4);
@@ -201,6 +222,19 @@ export class WorldView {
   }
 
   /** Draws a frame of the world as it is now. `ghost` is the building being placed and `tiles` the road or fields being laid, if any. */
+  /** The weather in the picture: the light's sky, the rain, how wet it is and how it blows. */
+  private showWeather(world: World, frameSeconds: number): void {
+    const rain = strengthOf(world, 'rain');
+    const fog = strengthOf(world, 'fog');
+    gale.value = strengthOf(world, 'gale');
+    this.sky.overcast = Math.max(rain, 0.55 * fog, 0.35 * gale.value);
+    this.sky.mist = Math.max(fog, 0.07 * rain);
+    // Soaked within half a minute of rain; it takes minutes to dry.
+    const wet = wetness.value;
+    wetness.value = rain > wet ? Math.min(rain, wet + frameSeconds / 25) : Math.max(rain, wet - frameSeconds / 150);
+    this.rain.update(rain, this.stage.camera.getWorldDirection(this.forward), frameSeconds);
+  }
+
   render(world: World, camera: RtsCamera, selected: ReadonlySet<number>, selectedPlot: number, ghost: Ghost | null, tiles: GroundTiles | null, frameSeconds: number): void {
     const pose = camera.shown;
     const targetY = heightAtM(pose.targetX, pose.targetZ);
@@ -216,12 +250,21 @@ export class WorldView {
     // The view reaches further along the ground the flatter the camera looks.
     const reachM = (pose.distanceM * 0.75) / Math.sin(camera.pitch());
     this.clockS += frameSeconds;
+    this.showWeather(world, frameSeconds);
+    this.lighting.setHour(this.fixedHour ?? hourOf(this.lightChoice, world.timeS, this.startHour), this.sky);
+    if (this.shades) {
+      const away = this.lighting.away;
+      this.shades.awayX = away.x;
+      this.shades.awayZ = away.z;
+      this.contact?.setAway(away.x, away.z);
+    }
     this.lighting.update(cam, pose.targetX, targetY, pose.targetZ, reachM, this.clockS);
     this.works.update(world, frameSeconds);
     this.grass.update(cam.position, targetY, this.clockS, frameSeconds, cam.fov, this.stage.renderer.domElement.height);
     cullMeadow(this.meadow, cam.position);
     this.clearings.update(world);
     this.town.setViewer(cam.position.x, cam.position.y, cam.position.z);
+    this.mounds.update(world);
     this.town.update(world, frameSeconds);
     this.contact?.update(world);
     this.town.setGhost(ghost ? ghost.kind : null, ghost?.x ?? 0, ghost?.z ?? 0, ghost?.yawRad ?? 0, ghost?.allowed ?? false);
@@ -235,6 +278,7 @@ export class WorldView {
     this.forest.update(world.stand, world.timeS);
     this.points.update(world, world.timeS);
     this.smoke.update(this.smokeSources, this.town.smokeSources(world, this.smokeSources), frameSeconds, this.fires, this.town.burning(world, this.fires));
+    this.flames.update((visit) => this.town.alight(world, visit), this.clockS);
     this.army.update(world, this.cull, this.shades);
     this.workers.update(world, this.cull, this.shades);
     this.animals.update(world, this.people.harnessed, this.people.harnessedCount, this.cull, this.shades);

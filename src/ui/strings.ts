@@ -148,6 +148,17 @@ interface Strings {
   nextWave: string;
   startSites: readonly [string, string, string];
   mapLabel: string;
+  goalLabel: string;
+  goals: Record<'keep' | 'land', string>;
+  goalAbout: string;
+  weatherLabel: string;
+  /** The menu's choices, and the sky's names on the chip at the top. */
+  weathers: Record<'changing' | 'clear' | 'rain' | 'fog' | 'gale', string>;
+  weatherAbout: Record<'clear' | 'rain' | 'fog' | 'gale', string>;
+  weatherOver: string;
+  fire: { broke: string; out: string; burns: string; fight: Record<'rain' | 'enemy' | 'well' | 'none', string>; strength: string };
+  /** The reign's line at the top (played for the land), its messages and the end's words. */
+  reign: { title: string; ours: string; theirs: string; held: string; begun: string; begunFoe: string; ended: string; endedFoe: string; near: string; nearFoe: string; won: string; lost: string };
   /** A computer's town fell in a game of three. */
   townFell: string;
   layouts: Record<'field' | 'river' | 'forest' | 'valley' | 'fortress' | 'triangle', string>;
@@ -295,6 +306,8 @@ interface Strings {
   saveFailed: string;
   volumeLabel: string;
   edgeScrollLabel: string;
+  lightLabel: string;
+  lights: Record<'passing' | 'morning' | 'noon' | 'afternoon' | 'evening' | 'night', string>;
   on: string;
   off: string;
   viewKept: string;
@@ -422,7 +435,7 @@ const pl: Strings = {
     foundry: { name: 'Ludwisarnia', about: 'Odlewa działa z żelaza: armaty (poziom 1) i moździerze (poziom 2). Obsługa przychodzi z miasta jak rekruci.' },
     tavern: { name: 'Karczma', about: 'Karczmarz sprzedaje piwo z browaru: złoto poza podatkiem (1 piwo → 2 złota).' },
     chapel: { name: 'Kaplica', about: 'Dopóki stoi, każdy oddział strony walczy z większym sercem (+6 morale).' },
-    well: { name: 'Studnia', about: 'Do chat w promieniu 40 m nowi ludzie wprowadzają się o czwartą część szybciej.' },
+    well: { name: 'Studnia', about: 'Gasi pożary w promieniu 40 m, a do chat w tym zasięgu nowi ludzie wprowadzają się o czwartą część szybciej.' },
     brewery: { name: 'Browar', about: 'Warzy piwo ze zboża (2 zboża → 2 piwa) dla karczmy.' },
     market: { name: 'Targ', about: 'Sprzedaje nadwyżki za złoto i kupuje braki — drogo: sprzedaż za 60% wartości, zakup za 160%. Wyjście z zatoru, nie sposób na bogactwo.' },
     storehouse: { name: 'Skład', about: 'Drugi magazyn miasta: tragarze odnoszą towary do najbliższego magazynu i stamtąd je biorą. Postaw przy oddalonej wsi.' },
@@ -660,6 +673,39 @@ const pl: Strings = {
   nextWave: 'następna za',
   startSites: ['Róg', 'Zachód', 'Południe'],
   mapLabel: 'Mapa',
+  goalLabel: 'Cel',
+  weatherLabel: 'Pogoda',
+  weathers: { changing: 'Zmienna', clear: 'Pogodnie', rain: 'Deszcz', fog: 'Mgła', gale: 'Wichura' },
+  weatherAbout: {
+    clear: 'Pogodnie: nic nie przeszkadza.',
+    rain: 'Deszcz: łuki niosą bliżej (−15%) i mniej celnie, broń palna i działa ładują o połowę dłużej, poza drogami wszyscy idą wolniej (błoto), szarża jest słabsza o 40%, a pożary gasną szybciej.',
+    fog: 'Mgła: strzela się tylko na 60% zasięgu (działa na 75%). Dobra chwila, żeby podejść pod strzelców.',
+    gale: 'Wichura: strzały lecą dużo mniej celnie, z wiatrem o 15% dalej, pod wiatr o 15% bliżej. Wiatraki mielą o 35% szybciej, ale ogień łatwiej się przenosi.',
+  },
+  weatherOver: 'Przejaśnia się.',
+  fire: {
+    broke: 'Pożar w mieście!',
+    out: 'Pożar ugaszony.',
+    burns: 'Płonie',
+    fight: { rain: 'deszcz go gasi', enemy: 'wróg stoi obok i nikt nie gasi', well: 'ludzie gaszą wodą ze studni', none: 'nie ma studni w zasięgu, nikt nie gasi' },
+    strength: 'Stan budynku',
+  },
+  goals: { keep: 'Zamek', land: 'Zamek lub ziemie' },
+  goalAbout: '„Zamek lub ziemie”: wygrywa też ten, kto łącznie przez 12 minut trzyma co najmniej 2 z 3 miejsc na środku mapy (kopalnię, kamieniołom, wioskę). Wszystkie 3 liczą się podwójnie.',
+  reign: {
+    title: 'Władza nad ziemiami',
+    ours: 'Ty',
+    theirs: 'Wróg',
+    held: 'Miejsca w twoich rękach i u wroga. Dwa z trzech wystarczą, żeby zegar biegł; trzy przyspieszają go dwa razy.',
+    begun: 'Władasz ziemiami: trzymaj co najmniej dwa miejsca.',
+    begunFoe: 'Wróg włada ziemiami! Odbij mu jedno z miejsc.',
+    ended: 'Straciłeś władzę nad ziemiami.',
+    endedFoe: 'Wróg stracił władzę nad ziemiami.',
+    near: 'Do twojej wygranej zostało:',
+    nearFoe: 'Do wygranej wroga zostało:',
+    won: 'Ziemie pośrodku są twoje. Wróg uznał twoją władzę.',
+    lost: 'Wróg zbyt długo władał ziemiami pośrodku.',
+  },
   townFell: 'Zamek jednego z panów padł: jego ludzie się rozeszli, miasto spalone.',
   layouts: { field: 'Otwarte pole', river: 'Przeprawa', forest: 'Bór', valley: 'Dolina', fortress: 'Twierdza', triangle: 'Trzech panów' },
   loading: 'Wczytywanie',
@@ -818,6 +864,8 @@ const pl: Strings = {
   saveFailed: 'Przeglądarka nie przyjęła zapisu',
   volumeLabel: 'Głośność',
   edgeScrollLabel: 'Krawędź ekranu',
+  lightLabel: 'Pora dnia',
+  lights: { passing: 'Zmienna', morning: 'Rano', noon: 'Południe', afternoon: 'Popołudnie', evening: 'Wieczór', night: 'Noc' },
   on: 'przesuwa',
   off: 'nie',
   viewKept: 'Zapamiętano widok',
@@ -986,7 +1034,7 @@ const en: Strings = {
     foundry: { name: 'Gun Foundry', about: 'Casts guns from iron: cannon (level 1) and mortars (level 2). Their crews come from the town like recruits.' },
     tavern: { name: 'Tavern', about: 'The innkeeper sells the ale from the brewery: gold besides the tax (1 ale → 2 gold).' },
     chapel: { name: 'Chapel', about: 'While it stands every regiment of the side fights with more heart (+6 morale).' },
-    well: { name: 'Well', about: 'Houses within 40 m take in newcomers a quarter sooner.' },
+    well: { name: 'Well', about: 'Puts out fires within 40 m, and houses in that reach take in newcomers a quarter sooner.' },
     brewery: { name: 'Brewery', about: 'Brews ale from grain (2 grain → 2 ale) for the tavern.' },
     market: { name: 'Market', about: 'Sells surplus for gold and buys what is short — at a poor rate: sold for 60% of worth, bought for 160%. A way out of a stalled chain, not a way to get rich.' },
     storehouse: { name: 'Storehouse', about: "A second store of the town's goods: carriers bring to and fetch from the nearest store. Build it by a far village." },
@@ -1224,6 +1272,39 @@ const en: Strings = {
   nextWave: 'next in',
   startSites: ['Corner', 'West', 'South'],
   mapLabel: 'Map',
+  goalLabel: 'Goal',
+  weatherLabel: 'Weather',
+  weathers: { changing: 'Changing', clear: 'Clear', rain: 'Rain', fog: 'Fog', gale: 'Gale' },
+  weatherAbout: {
+    clear: 'Clear: nothing in the way.',
+    rain: 'Rain: bows carry less (−15%) and shoot wider, firearms and guns take half as long again to load, everyone is slower off the roads (mud), a charge is 40% weaker, and fires die sooner.',
+    fog: 'Fog: shots carry only 60% as far (guns 75%). A good time to close with shooters.',
+    gale: 'Gale: arrows fly much wider, 15% farther downwind and 15% shorter upwind. Windmills grind 35% faster, but fire spreads more easily.',
+  },
+  weatherOver: 'The sky is clearing.',
+  fire: {
+    broke: 'Fire in the town!',
+    out: 'The fire is out.',
+    burns: 'On fire',
+    fight: { rain: 'the rain is putting it out', enemy: 'the enemy stands beside it and nobody fights it', well: 'people are fighting it with water from the well', none: 'no well in reach, nobody can fight it' },
+    strength: 'Condition',
+  },
+  goals: { keep: 'The keep', land: 'Keep or land' },
+  goalAbout: '“Keep or land”: whoever holds at least 2 of the 3 places in the middle (mine, quarry, village) for 12 minutes in all wins too. All 3 count double.',
+  reign: {
+    title: 'Hold on the land',
+    ours: 'You',
+    theirs: 'Enemy',
+    held: 'Places in your hands and the enemy’s. Two of three keep the clock running; all three run it twice as fast.',
+    begun: 'The land is yours: keep at least two places.',
+    begunFoe: 'The enemy holds the land! Take one of the places back.',
+    ended: 'You have lost hold of the land.',
+    endedFoe: 'The enemy has lost hold of the land.',
+    near: 'Until you win:',
+    nearFoe: 'Until the enemy wins:',
+    won: 'The land in the middle is yours. The enemy has bowed to it.',
+    lost: 'The enemy held the land in the middle too long.',
+  },
   townFell: 'One lord\'s keep has fallen: his men have scattered, his town is burnt.',
   layouts: { field: 'Open field', river: 'Crossing', forest: 'Forest road', valley: 'The valley', fortress: 'The fortress', triangle: 'Three lords' },
   loading: 'Loading',
@@ -1382,6 +1463,8 @@ const en: Strings = {
   saveFailed: 'The browser would not take the save',
   volumeLabel: 'Volume',
   edgeScrollLabel: 'Screen edge',
+  lightLabel: 'Time of day',
+  lights: { passing: 'Passing', morning: 'Morning', noon: 'Noon', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' },
   on: 'moves',
   off: 'no',
   viewKept: 'View kept',

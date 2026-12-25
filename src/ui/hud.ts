@@ -3,7 +3,8 @@ import { canMakeGear, mayCarry } from '../sim/siege.ts';
 import { BUILDINGS, CHAPEL, FIELDS, FOOD, FORMATION, GATE, GREAT, KEEP_LEVELS, KEEP_UPGRADE_SECONDS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MAX_LEVEL, MEDIEVAL_MAX_LEVEL, PAY, PEOPLE, REARM, ROADS, SIEGE, type SiegeGear, STOREHOUSE, TOWER, TRANSPORT, UNITS, WALLS, WELL, MARKET } from '../config.ts';
 import { resourceIcon } from './icons.ts';
 import { canRearm, canReinforce, missingMen, orderedGoodsFor, rearmCost, reinforceCost, lotPrice } from '../sim/commands.ts';
-import { trainingLevel, type Building, buildingCost, canAffordBuilding, eraOf, rebuildCost, canAffordUnit, emptyStock, flowRates, keepNeededToUpgrade, keepRules, lackingInput, peopleFor, rationsIn, type Town, towerPlaces, bestLevel, workState } from '../sim/economy.ts';
+import { trainingLevel, buildingMaxHp, isBuilt, type Building, buildingCost, canAffordBuilding, eraOf, rebuildCost, canAffordUnit, emptyStock, flowRates, keepNeededToUpgrade, keepRules, lackingInput, peopleFor, rationsIn, type Town, towerPlaces, bestLevel, workState } from '../sim/economy.ts';
+import { fireFight, isBurning } from '../sim/fires.ts';
 import { freePeople } from '../sim/people.ts';
 import { hasCaptain, isEngaged, isOnWall, type Regiment, veteranRank } from '../sim/regiment.ts';
 import { type BuildingKind, BUILDING_KINDS, KEEP, NOWHERE, PLAYER, type ResourceId, RESOURCE_IDS, type UnitKind, UNIT_KINDS, WORKLESS } from '../sim/types.ts';
@@ -114,6 +115,8 @@ const GROUP_OF = new Map<BuildingKind, BuildGroup>(Object.entries(BUILD_GROUPS).
 const FOLD_KEY = 'marchland.panelFolded';
 const COMPACT_KEY = 'marchland.compactBar';
 
+const WEATHER_GLYPH = { rain: '🌧', fog: '🌫', gale: '🌬' } as const;
+
 export const UNIT_GLYPH: Record<UnitKind, string> = { militia: '⛨', pikemen: '↟', archers: '➶', swordsmen: '⚔', landsknechts: '⇞', crossbowmen: '⌖', lightCavalry: '♞', heavyCavalry: '♛', cannon: '⇶', mortar: '☄', musketeers: '⁍', cuirassiers: '♜', dragoons: '♘', lineInfantry: '⦿', riflemen: '⊕', hussars: '♝', falconets: '⇢', culverins: '⇉', horseGuns: '⇝', fieldGuns: '⇛' };
 
 const MAX_CARDS = 48;
@@ -182,6 +185,8 @@ export class Hud {
   private readonly armyChip: HTMLElement;
   private readonly peopleChip: HTMLElement;
   private readonly foodChip: HTMLElement;
+  /** The sky and what it does (a press tells it, for touch); gone while it is clear. */
+  private readonly weatherChip: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly pauseButton: HTMLButtonElement;
   private readonly pausedBanner: HTMLElement;
@@ -271,6 +276,8 @@ export class Hud {
     this.foodChip = el('span', 'chip townOnly', right);
     this.armyChip = el('span', 'chip', right);
     this.clock = el('span', 'chip', right);
+    this.weatherChip = el('button', 'chip weather', right);
+    this.weatherChip.addEventListener('click', () => this.toast(this.weatherChip.title));
     this.pauseButton = el('button', 'speed', right) as HTMLButtonElement;
     this.pauseButton.textContent = '⏸';
     this.pauseButton.title = T.pauseTip;
@@ -878,6 +885,9 @@ export class Hud {
     } else if (b.kind === 'barracks') status = `${T.trains} ${T.level} ${b.level}`;
     else if (b.kind === 'house') status = `${b.residents}/${PEOPLE.houseResidents[b.level - 1]} ${T.residents}${b.starving ? ` · ${T.starving}` : ''}`;
     let html = `<div class="heading">${T.buildings[b.kind].name} · ${T.level} ${b.level}/${MAX_LEVEL} <span class="status${state === 'noWorker' || state === 'yardFull' || state === 'noTrees' || b.starving ? ' alarm' : ''}">${status}</span></div>`;
+    const left = b.hp / buildingMaxHp(b.kind, b.level);
+    if (isBurning(b)) html += `<div class="status alarm">${T.fire.burns} (${Math.round((b.fire ?? 0) * 100)}%): ${T.fire.fight[fireFight(world, town.side, b)]} · ${T.fire.strength}: ${Math.ceil(left * 100)}%</div>`;
+    else if (left < 0.995 && isBuilt(b)) html += `<div class="status">${T.fire.strength}: ${Math.ceil(left * 100)}%</div>`;
     html += `<div class="status">${T.buildings[b.kind].about} ${recipeText(b.kind)}</div>`;
     if (b.kind === 'house') html += `<div class="status">${T.stores}: ${this.stockText(b.inp)}</div>`;
     else if (b.kind !== 'barracks') {
@@ -1235,6 +1245,12 @@ export class Hud {
       this.armyChip.textContent = `${T.army} ${men}/${town.armyCap}`;
       const minutes = Math.floor(world.timeS / 60);
       this.clock.textContent = `${minutes}:${String(Math.floor(world.timeS % 60)).padStart(2, '0')}`;
+      const sky = world.weather && world.weather.strength > 0.15 && world.weather.kind !== 'clear' ? world.weather.kind : null;
+      this.weatherChip.style.display = sky ? '' : 'none';
+      if (sky) {
+        this.weatherChip.textContent = `${WEATHER_GLYPH[sky]} ${T.weathers[sky]}`;
+        this.weatherChip.title = T.weatherAbout[sky];
+      }
       this.plotInPanel = selection.plot;
       let html: string;
       if (selection.regiments.size > 0) html = this.armyHtml(world, selection.regiments);

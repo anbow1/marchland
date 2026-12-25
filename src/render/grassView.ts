@@ -1,7 +1,8 @@
-import { float, max, smoothstep, texture, uniform, vec2, vec4 } from 'three/tsl';
-import { type Texture, Vector2, type Vector3 } from 'three/webgpu';
+import { float, max, smoothstep, texture, uniform, vec4 } from 'three/tsl';
+import { type Node, type Texture, Vector2, type Vector3 } from 'three/webgpu';
 import { MAP } from '../config.ts';
 import { GrassField } from './grassField.ts';
+import { gale, wetness } from './wind.ts';
 import type { Quality } from './stage.ts';
 import type { TerrainGrid } from './terrainView.ts';
 
@@ -48,7 +49,7 @@ export class GrassView {
         // further; on Low 340 near and the outer ones thinner, for tablets.
         bladesPerTile: high ? 1200 : 340,
         radiusM: high ? 52 : 34,
-        wind: wind.add(vec2(0, 0)),
+        wind: wind.mul(gale.mul(2.4).add(1)),
         time: this.time,
         // Seen from a strategy camera tens of metres up: fewer, broader, leaning blades read as tufts of
         // grass rather than a fine carpet (the Tanks settings, a little stronger again).
@@ -67,6 +68,9 @@ export class GrassView {
       },
     );
     this.field.group.name = 'grass';
+    // Wet with the ground they grow from.
+    const blades = this.field.material;
+    if (blades.colorNode) blades.colorNode = (blades.colorNode as Node<'vec3'>).mul(float(1).sub(wetness.mul(0.3)));
   }
 
   /** Per frame: on near the ground only; tiles follow the camera, the wind blows. */

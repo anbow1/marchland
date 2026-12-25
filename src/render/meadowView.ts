@@ -97,27 +97,32 @@ const CARDS = 5;
 const LEAN_RAD = 0.72;
 
 /** A rosette of cards leaning out from one root, a metre across and one tall; lit as the ground it stands on. */
-function tuftGeometry(): BufferGeometry {
+export function cardTuft(cards = CARDS, leanRad = LEAN_RAD, halfWide = 0.34): BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const uvs: number[] = [];
   const index: number[] = [];
-  const reach = Math.sin(LEAN_RAD) * 0.62;
-  for (let k = 0; k < CARDS; k++) {
-    const a = (k / CARDS) * Math.PI * 2;
+  const reach = Math.sin(leanRad) * 0.62;
+  for (let k = 0; k < cards; k++) {
+    const a = (k / cards) * Math.PI * 2;
     // Out from the middle, and across it.
     const [ox, oz] = [Math.cos(a), Math.sin(a)];
     const base = pos.length / 3;
     for (const [s, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]] as const) {
       // Every other card stands steeper, so the tuft has a middle.
       const out = 0.05 + y * reach * (k % 2 === 0 ? 1 : 0.55);
-      const half = 0.34 + y * 0.08;
+      const half = halfWide + y * 0.08;
       pos.push(ox * out - oz * s * half, y * (k % 2 === 0 ? 0.8 : 1), oz * out + ox * s * half);
       nor.push(0, 1, 0);
       uvs.push((s + 1) / 2, y);
     }
     index.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
+  return flatGeometry(pos, nor, uvs, index);
+}
+
+/** Positions, normals and texture places as a geometry of cards. */
+export function flatGeometry(pos: number[], nor: number[], uvs: number[], index: number[]): BufferGeometry {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
@@ -126,19 +131,20 @@ function tuftGeometry(): BufferGeometry {
   return g;
 }
 
-function tuftMaterial(quality: Quality): MeshStandardNodeMaterial {
-  const sheet = new CanvasTexture(paintSheet());
+/** A material for cards cut out of a painted sheet of `kinds` columns (each instance's `kind` picks one), gone between the two distances. */
+export function sheetMaterial(name: string, canvas: HTMLCanvasElement, kinds: number, fadeM: readonly [number, number], foot = 0.62): MeshStandardNodeMaterial {
+  const sheet = new CanvasTexture(canvas);
   sheet.colorSpace = SRGBColorSpace;
   sheet.minFilter = LinearMipmapLinearFilter;
   sheet.anisotropy = 4;
-  const m = new MeshStandardNodeMaterial({ name: 'meadow', side: DoubleSide, roughness: 0.95, metalness: 0 });
+  const m = new MeshStandardNodeMaterial({ name, side: DoubleSide, roughness: 0.95, metalness: 0 });
   // Kept half a texel off its neighbours in the sheet.
-  const column = uv().x.mul(0.97).add(0.015).add(attribute('kind', 'float')).div(KINDS);
+  const column = uv().x.mul(0.97).add(0.015).add(attribute('kind', 'float')).div(kinds);
   const read = texture(sheet, vec2(column, uv().y));
   // Darker at the foot, where the sward closes over it.
-  m.colorNode = read.rgb.mul(mix(vec3(0.62), vec3(1), smoothstep(0, 0.6, uv().y)));
+  m.colorNode = read.rgb.mul(mix(vec3(foot), vec3(1), smoothstep(0, 0.6, uv().y)));
   m.opacityNode = read.a;
-  const [from, gone] = FADE_M[quality];
+  const [from, gone] = fadeM;
   m.alphaTestNode = mix(float(CUT), float(1.01), smoothstep(from, gone, positionWorld.sub(cameraPosition).length()));
   return m;
 }
@@ -154,7 +160,7 @@ export function buildMeadow(quality: Quality): InstancedMesh[] {
   const rng = new Rng(MAP.terrainSeed + 307);
   const pitch = PITCH_M[quality];
   const half = MAP.halfM + 40;
-  const byChunk = new Map<string, number[]>();
+  const byChunk = new Map<string, Tuft[]>();
   for (let gz = -half; gz < half; gz += pitch) {
     for (let gx = -half; gx < half; gx += pitch) {
       const x = gx + rng.next() * pitch;
@@ -175,14 +181,38 @@ export function buildMeadow(quality: Quality): InstancedMesh[] {
       if (DEPOSITS.some((d) => Math.hypot(x - d.x, z - d.z) < TOWN.depositRadiusM)) continue;
       // Which flower: one kind to a drift.
       const kind = flower * (long + bloom + 0.02) < bloom ? 1 + (Math.floor(drift(x, z, 60, 9.1) * 23) % 3) : GRASS;
-      const key = `${Math.floor(x / CHUNK_M)}:${Math.floor(z / CHUNK_M)}`;
-      const list = byChunk.get(key) ?? [];
-      list.push(x, z, size, yaw, shade, kind);
-      byChunk.set(key, list);
+      squareOff(byChunk, { x, z, size, yaw, shade, kind });
     }
   }
-  const base = tuftGeometry();
-  const material = tuftMaterial(quality);
+  return layTufts('meadow', byChunk, cardTuft(), sheetMaterial('meadow', paintSheet(), KINDS, FADE_M[quality]), FADE_M[quality][1], (t, p, s, colour) => {
+    const low = t.kind === GRASS ? 1 : 0.62;
+    p.set(t.x, heightAtM(t.x, t.z) - 0.05, t.z);
+    s.set(TUFT_WIDE_M * t.size, TUFT_TALL_M * t.size * low, TUFT_WIDE_M * t.size);
+    if (t.kind === GRASS) colour.setRGB(GRASS_TINT[0] * t.shade, GRASS_TINT[1] * t.shade, GRASS_TINT[2] * t.shade);
+    else colour.setRGB(t.shade * 0.8, t.shade * 0.8, t.shade * 0.76);
+  });
+}
+
+/** One plant laid on the land: which column of its sheet it shows, and how it differs from its neighbours. */
+export interface Tuft {
+  x: number;
+  z: number;
+  size: number;
+  yaw: number;
+  shade: number;
+  kind: number;
+}
+
+/** Puts a plant into the square of the map it stands on. */
+export function squareOff(byChunk: Map<string, Tuft[]>, t: Tuft): void {
+  const key = `${Math.floor(t.x / CHUNK_M)}:${Math.floor(t.z / CHUNK_M)}`;
+  const list = byChunk.get(key);
+  if (list) list.push(t);
+  else byChunk.set(key, [t]);
+}
+
+/** One mesh for each square of the map that has any; `write` says where a plant stands, how big it is and its tint. */
+export function layTufts(name: string, byChunk: ReadonlyMap<string, readonly Tuft[]>, base: BufferGeometry, material: MeshStandardNodeMaterial, goneM: number, write: (t: Tuft, p: Vector3, s: Vector3, colour: Color) => void): InstancedMesh[] {
   const m = new Matrix4();
   const p = new Vector3();
   const s = new Vector3();
@@ -191,31 +221,25 @@ export function buildMeadow(quality: Quality): InstancedMesh[] {
   const colour = new Color();
   const out: InstancedMesh[] = [];
   for (const [key, list] of byChunk) {
-    const count = list.length / 6;
     // Each square has its own list of kinds over the one shape.
     const geometry = new BufferGeometry();
-    for (const name of ['position', 'normal', 'uv'] as const) geometry.setAttribute(name, base.getAttribute(name));
+    for (const attribute of ['position', 'normal', 'uv'] as const) geometry.setAttribute(attribute, base.getAttribute(attribute));
     geometry.setIndex(base.getIndex());
-    const kinds = new Float32Array(count);
-    const mesh = new InstancedMesh(geometry, material, count);
-    mesh.name = `meadow ${key}`;
-    for (let k = 0; k < count; k++) {
-      const [x, z, size, yaw, shade, kind] = list.slice(k * 6, k * 6 + 6) as [number, number, number, number, number, number];
-      kinds[k] = kind;
-      const low = kind === GRASS ? 1 : 0.62;
-      p.set(x, heightAtM(x, z) - 0.05, z);
-      s.set(TUFT_WIDE_M * size, TUFT_TALL_M * size * low, TUFT_WIDE_M * size);
-      q.setFromAxisAngle(up, yaw);
+    const kinds = new Float32Array(list.length);
+    const mesh = new InstancedMesh(geometry, material, list.length);
+    mesh.name = `${name} ${key}`;
+    list.forEach((t, k) => {
+      kinds[k] = t.kind;
+      write(t, p, s, colour);
+      q.setFromAxisAngle(up, t.yaw);
       mesh.setMatrixAt(k, m.compose(p, q, s));
-      if (kind === GRASS) colour.setRGB(GRASS_TINT[0] * shade, GRASS_TINT[1] * shade, GRASS_TINT[2] * shade);
-      else colour.setRGB(shade * 0.8, shade * 0.8, shade * 0.76);
       mesh.setColorAt(k, colour);
-    }
+    });
     geometry.setAttribute('kind', new InstancedBufferAttribute(kinds, 1));
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     // Nothing of it is drawn past the fade: the view skips the whole square there (worldView.ts).
-    mesh.userData['goneM'] = FADE_M[quality][1];
+    mesh.userData['goneM'] = goneM;
     out.push(markStaticInstances(mesh));
   }
   return out;

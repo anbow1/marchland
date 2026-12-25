@@ -1,3 +1,4 @@
+import { chargeFactor } from './weather.ts';
 import { ARMY, CAPTAIN, COMBAT, GENERAL, ELEVATION, FATIGUE, FOOD, FORMATION, MORALE, PAY, TOWN, VETERANS, WALLS } from '../config.ts';
 import { cathedralMorale, chapelMorale } from './economy.ts';
 import { buildingRadiusM, buildingStands, buildingX, buildingZ } from './movement.ts';
@@ -113,6 +114,13 @@ export function wound(world: World, victim: Soldier, damage: number, bySide: Sid
 }
 
 /** Damages a building or a keep; clears the plot when it falls. */
+/** An enemy's blow, ball or arrow on a building: what it does, and that it was struck (fires.ts). */
+export function strikeBuilding(world: World, side: Side, plot: number, damage: number): void {
+  const b = plot < 0 ? null : world.towns[side].plots[plot];
+  if (b) b.hitAtS = world.timeS;
+  damageBuilding(world, side, plot, damage);
+}
+
 export function damageBuilding(world: World, side: Side, plot: number, damage: number): void {
   const town = world.towns[side];
   if (plot < 0) {
@@ -139,9 +147,9 @@ function isBraced(target: Regiment, frontal: boolean): boolean {
 }
 
 /** What is left of a charge into the target's front: a pike wall takes it all, braced spears most. */
-function chargeShare(target: Regiment, frontal: boolean): number {
+function chargeShare(world: World, target: Regiment, frontal: boolean): number {
   if (frontal && target.stance === 'pikeWall' && target.state === 'formed') return 0;
-  return isBraced(target, frontal) ? COMBAT.bracedChargeFactor : 1;
+  return (isBraced(target, frontal) ? COMBAT.bracedChargeFactor : 1) * chargeFactor(world);
 }
 
 function strike(world: World, s: Soldier, t: Soldier): void {
@@ -170,7 +178,7 @@ function strike(world: World, s: Soldier, t: Soldier): void {
     a.chargeLeftS = COMBAT.chargeSeconds;
     // A wedge of horse drives its charge home harder.
     const wedge = a.formation === 'wedge' ? FORMATION.wedgeCharge : 1;
-    b.morale -= a.def.chargeShock * wedge * chargeShare(b, frontal);
+    b.morale -= a.def.chargeShock * wedge * chargeShare(world, b, frontal);
     world.events.push('charge', t.x, t.z, a.side);
   }
   a.sinceStrikeS = 0;
@@ -188,13 +196,13 @@ function strike(world: World, s: Soldier, t: Soldier): void {
   attack += VETERANS.attackPerRank * veteranRank(a) - (hasCaptain(a) ? 0 : CAPTAIN.attackWithout);
   let damageFactor = 1;
   if (a.chargeLeftS > 0) {
-    const share = chargeShare(b, frontal) * (a.formation === 'wedge' ? FORMATION.wedgeCharge : 1);
+    const share = chargeShare(world, b, frontal) * (a.formation === 'wedge' ? FORMATION.wedgeCharge : 1);
     attack += a.def.chargeBonus * share;
     damageFactor += (COMBAT.chargeDamageFactor - 1) * share;
   }
   // High ground: a charge down a slope strikes harder, a blow up it is weaker.
   const slope = heightAtM(s.x, s.z) - heightAtM(t.x, t.z);
-  if (a.chargeLeftS > 0 && slope > ELEVATION.slopeM) attack += a.def.chargeBonus * chargeShare(b, frontal) * (ELEVATION.downhillCharge - 1);
+  if (a.chargeLeftS > 0 && slope > ELEVATION.slopeM) attack += a.def.chargeBonus * chargeShare(world, b, frontal) * (ELEVATION.downhillCharge - 1);
   if (slope < -ELEVATION.slopeM) attack -= ELEVATION.uphillAttack;
   let shape = VETERANS.defencePerRank * veteranRank(b);
   if (b.formation === 'loose') shape -= FORMATION.looseDefence;
@@ -242,7 +250,7 @@ export function stepMelee(world: World): void {
       if ((bx - s.x) ** 2 + (bz - s.z) ** 2 > reach * reach) continue;
       s.sinceAttackS = 0;
       s.attackCooldownS = r.def.attackIntervalS * world.rng.range(0.85, 1.15);
-      damageBuilding(world, r.targetSide, r.targetPlot, r.def.damage * COMBAT.siegeDamageFactor);
+      strikeBuilding(world, r.targetSide, r.targetPlot, r.def.damage * COMBAT.siegeDamageFactor);
       world.events.push('meleeHit', s.x, s.z, r.side);
     }
   }

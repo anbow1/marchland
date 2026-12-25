@@ -482,6 +482,8 @@ const CREW_FILES: Record<GunKind, string> = {
 const RIDER_FILES: Partial<Record<UnitKind, string>> = { hussars: 'soldiers/hussar_rider.json', cuirassiers: 'soldiers/cuirassier_rider.json', dragoons: 'soldiers/dragoon_rider.json', heavyCavalry: 'soldiers/knight_rider.json' };
 
 export class ArmyView {
+  /** The ground's height with the banks under the buildings on it (mounds.ts); set by WorldView. */
+  groundAt: (x: number, z: number) => number = heightAtM;
   private readonly kinds = new Map<UnitKind, KindMesh>();
   private readonly scene: Scene;
   /** The guns' crews as modelled townsmen (people/townsman.json), once loaded; the size of each gun's model. */
@@ -858,7 +860,7 @@ export class ArmyView {
           const along = (size ? (size[2] as number) / 2 : 1.5) + LIMBER_AHEAD_M;
           const lx = s.x + dx * along;
           const lz = s.z + dz * along;
-          lp.set(lx, heightAtM(lx, lz), lz);
+          lp.set(lx, this.groundAt(lx, lz), lz);
           if (cull.sees(lx, lp.y, lz, REACH_M)) {
             lq.setFromAxisAngle(up, s.headingRad + Math.PI);
             limber.setMatrixAt(limbers++, lm.compose(lp, lq, one));
@@ -870,7 +872,7 @@ export class ArmyView {
           const across = h % 2 === 0 ? TEAM_ABREAST_M : -TEAM_ABREAST_M;
           const x = s.x + dx * along + dz * across;
           const z = s.z + dz * along - dx * across;
-          const y = heightAtM(x, z);
+          const y = this.groundAt(x, z);
           if (!cull.sees(x, y, z, REACH_M)) continue;
           shades?.add(x, z, s.headingRad, ...SHADE_HORSE);
           p[n * 4] = x;
@@ -927,7 +929,7 @@ export class ArmyView {
           const [x, z, turn] = spots[k] as [number, number, number];
           const wx = s.x + x * c + z * sn;
           const wz = s.z + z * c - x * sn;
-          const wy = heightAtM(wx, wz);
+          const wy = this.groundAt(wx, wz);
           if (!cull.sees(wx, wy, wz, REACH_M)) continue;
           shades?.add(wx, wz, w + turn, ...SHADE_MAN);
           p[n * 4] = wx;
@@ -1136,7 +1138,7 @@ export class ArmyView {
     let fall = 0;
     // On a ladder or on the wall; a man who falls there comes down.
     const lift = (s.liftM ?? 0) * (s.alive ? 1 : Math.max(0, 1 - (s.deadS / 0.6) ** 2));
-    let y = heightAtM(s.x, s.z) + lift;
+    let y = this.groundAt(s.x, s.z) + lift;
     const sk = k.skinned;
     if (!s.alive) {
       // A body with a death clip falls as the clip falls; others topple over whole.

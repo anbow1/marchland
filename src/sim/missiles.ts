@@ -1,8 +1,9 @@
+import { rangeFactor, reloadFactor, spreadFactor } from './weather.ts';
 import { damageWall, wallCellAt } from './nav.ts';
 import { keepRules } from './economy.ts';
 import { woodStands } from './trees.ts';
 import { ELEVATION, FORMATION, GUNS, MISSILE, MORALE, SIEGE, TOWER, TOWN, type UnitDef, UNITS, VETERANS, WALLS } from '../config.ts';
-import { damageBuilding, wound } from './combat.ts';
+import { strikeBuilding, wound } from './combat.ts';
 import { buildingStands, buildingX, buildingZ } from './movement.ts';
 import { angleDelta, filesOf, isArcher, isEngaged, isOnWall, type Regiment, slotRank, type Soldier, veteranRank } from './regiment.ts';
 import { heightAtM, isForest, townX, townZ } from './terrain.ts';
@@ -213,7 +214,7 @@ function land(world: World, a: Arrow): void {
   if (a.buildingPlot !== AT_SOLDIERS) {
     // The keep (plot -1) gives way to heavy shot (GUNS.keepFactor).
     const heavyOnKeep = a.buildingPlot === -1 && a.siegeDamage >= WALLS.breakingShotMin;
-    if (buildingStands(world, a.buildingSide, a.buildingPlot)) damageBuilding(world, a.buildingSide, a.buildingPlot, a.siegeDamage * (heavyOnKeep ? GUNS.keepFactor : 1));
+    if (buildingStands(world, a.buildingSide, a.buildingPlot)) strikeBuilding(world, a.buildingSide, a.buildingPlot, a.siegeDamage * (heavyOnKeep ? GUNS.keepFactor : 1));
     if (a.splashM > 0) world.events.push('stoneFall', a.x0 + a.vx * a.flightS, a.z0 + a.vz * a.flightS, a.side);
     return;
   }
@@ -265,10 +266,10 @@ function land(world: World, a: Arrow): void {
   wound(world, victim, a.damage * (1 - r.def.armour * (1 - a.pierce)), a.side, shooter);
 }
 
-/** How far a regiment's shooters reach at a point: further down onto lower ground (ELEVATION). */
-export function reachM(r: Regiment, x: number, z: number): number {
+/** How far a regiment's shooters reach at a point: further down onto lower ground (ELEVATION), less in rain or fog, more downwind in a gale (weather.ts). */
+export function reachM(world: World, r: Regiment, x: number, z: number): number {
   const rise = heightAtM(r.centreX, r.centreZ) - heightAtM(x, z);
-  return (r.def.missileRangeM + (isOnWall(r) ? SIEGE.rangeBonusM : 0)) * (1 + ELEVATION.rangeBonus * Math.min(1, Math.max(0, rise / ELEVATION.fullRiseM)));
+  return rangeFactor(world, r.def.firearm === true, r.def.engine, r.centreX, r.centreZ, x, z) * (r.def.missileRangeM + (isOnWall(r) ? SIEGE.rangeBonusM : 0)) * (1 + ELEVATION.rangeBonus * Math.min(1, Math.max(0, rise / ELEVATION.fullRiseM)));
 }
 
 /** Nearest enemy regiment whose centre is within range of this one; -1 if none. */
@@ -278,7 +279,7 @@ function nearestInRange(world: World, r: Regiment): number {
   for (const other of world.regiments) {
     if (other.side === r.side || other.aliveMen === 0) continue;
     const d2 = (other.centreX - r.centreX) ** 2 + (other.centreZ - r.centreZ) ** 2;
-    const reach = reachM(r, other.centreX, other.centreZ);
+    const reach = reachM(world, r, other.centreX, other.centreZ);
     if (d2 < bestD2 && d2 < reach * reach && d2 >= r.def.missileMinRangeM ** 2) {
       best = other.id;
       bestD2 = d2;
@@ -320,7 +321,7 @@ function shootAtRegiment(world: World, r: Regiment, target: Regiment): void {
     }
     if (!victim) continue;
     const distanceM = hypot2(victim.x - s.x, victim.z - s.z);
-    if (distanceM > reachM(r, target.centreX, target.centreZ) * 1.05 || distanceM < r.def.missileMinRangeM) {
+    if (distanceM > reachM(world, r, target.centreX, target.centreZ) * 1.05 || distanceM < r.def.missileMinRangeM) {
       s.attackCooldownS = 0.3;
       continue;
     }
@@ -328,7 +329,7 @@ function shootAtRegiment(world: World, r: Regiment, target: Regiment): void {
     // is in the air far longer than its speed over the ground suggests.
     const elevation = launchElevationRad(distanceM, 0, shot.speedMs, MISSILE.gravityMs2, shot.highArc);
     const flightS = Number.isNaN(elevation) ? 0 : distanceM / (shot.speedMs * Math.cos(elevation));
-    const spread = MISSILE.spreadAtRangeM * (r.def.missileSpreadFactor ?? 1) * (1 / 3 + (2 / 3) * Math.min(1, distanceM / r.def.missileRangeM));
+    const spread = spreadFactor(world, r.def.firearm === true || r.def.engine) * MISSILE.spreadAtRangeM * (r.def.missileSpreadFactor ?? 1) * (1 / 3 + (2 / 3) * Math.min(1, distanceM / r.def.missileRangeM));
     const tx = victim.x + victim.vx * flightS + world.rng.gauss() * spread;
     const tz = victim.z + victim.vz * flightS + world.rng.gauss() * spread;
     const y0 = heightAtM(s.x, s.z) + MISSILE.chestHeightM + (s.liftM ?? 0);
@@ -339,7 +340,7 @@ function shootAtRegiment(world: World, r: Regiment, target: Regiment): void {
       fired++;
     }
     // A rank reloads together; loose shooters each at their own pace.
-    s.attackCooldownS = volley ? r.def.reloadS : r.def.reloadS * world.rng.range(0.85, 1.15);
+    s.attackCooldownS = reloadFactor(world, r.def.firearm === true || r.def.engine) * (volley ? r.def.reloadS : r.def.reloadS * world.rng.range(0.85, 1.15));
   }
   if (volley && fired > 0) {
     // The rank has fired: the next gives fire a moment later; each rank again once it has reloaded.
@@ -356,13 +357,13 @@ function shootAtPoint(world: World, r: Regiment, x: number, z: number): void {
   for (const s of r.soldiers) {
     if (!s.alive || s.target || s.attackCooldownS > 0) continue;
     const distanceM = hypot2(x - s.x, z - s.z);
-    if (distanceM > reachM(r, x, z) || distanceM < r.def.missileMinRangeM) continue;
+    if (distanceM > reachM(world, r, x, z) || distanceM < r.def.missileMinRangeM) continue;
     const y0 = heightAtM(s.x, s.z) + MISSILE.chestHeightM;
     if (launch(world, r.side, shot, s.x, y0, s.z, x + world.rng.gauss() * 0.7, heightAtM(x, z) + 1.5, z + world.rng.gauss() * 0.7, r.targetSide, AT_SOLDIERS)) {
       s.sinceAttackS = 0;
       s.headingRad = Math.atan2(x - s.x, z - s.z);
     }
-    s.attackCooldownS = r.def.reloadS * world.rng.range(0.85, 1.15);
+    s.attackCooldownS = reloadFactor(world, r.def.firearm === true || r.def.engine) * r.def.reloadS * world.rng.range(0.85, 1.15);
   }
 }
 
@@ -373,13 +374,13 @@ function shootAtBuilding(world: World, r: Regiment): void {
   for (const s of r.soldiers) {
     if (!s.alive || s.target || s.attackCooldownS > 0) continue;
     const distanceM = hypot2(bx - s.x, bz - s.z);
-    if (distanceM > reachM(r, bx, bz) || distanceM < r.def.missileMinRangeM) continue;
+    if (distanceM > reachM(world, r, bx, bz) || distanceM < r.def.missileMinRangeM) continue;
     const y0 = heightAtM(s.x, s.z) + MISSILE.chestHeightM;
     if (launch(world, r.side, shot, s.x, y0, s.z, bx + world.rng.gauss(), heightAtM(bx, bz) + 3, bz + world.rng.gauss(), r.targetSide, r.targetPlot)) {
       s.sinceAttackS = 0;
       s.headingRad = Math.atan2(bx - s.x, bz - s.z);
     }
-    s.attackCooldownS = r.def.reloadS * world.rng.range(0.85, 1.15);
+    s.attackCooldownS = reloadFactor(world, r.def.firearm === true || r.def.engine) * r.def.reloadS * world.rng.range(0.85, 1.15);
   }
 }
 
@@ -409,7 +410,7 @@ function stepArchers(world: World, r: Regiment, dtSeconds: number): void {
     r.fireSearchS = 0.5;
     // On the wall they shoot at the mark they were given while it is in reach, without coming down after it.
     const marked = r.order === 'attackRegiment' || (r.order === 'man' && r.targetRegimentId >= 0) ? findRegiment(world, r.targetRegimentId) : null;
-    const ordered = marked && r.order === 'man' && hypot2(marked.centreX - r.centreX, marked.centreZ - r.centreZ) > reachM(r, marked.centreX, marked.centreZ) ? null : marked;
+    const ordered = marked && r.order === 'man' && hypot2(marked.centreX - r.centreX, marked.centreZ - r.centreZ) > reachM(world, r, marked.centreX, marked.centreZ) ? null : marked;
     // At will they choose their own mark; held, they shoot only at what they are sent against.
     r.fireTargetId = ordered && ordered.aliveMen > 0 ? ordered.id : r.order === 'attackBuilding' || !r.fireAtWill ? -1 : nearestInRange(world, r);
   }
@@ -461,7 +462,7 @@ function stepTowers(world: World, dtSeconds: number): void {
       b.shotS -= dtSeconds;
       if (b.shotS > 0) continue;
       const def = UNITS[b.garrisonKind];
-      const victim = nearestEnemy(world, town.side, b.x, b.z, def.missileRangeM + TOWER.rangeBonusM + TOWER.rangePerLevelM * (b.level - 1));
+      const victim = nearestEnemy(world, town.side, b.x, b.z, (def.missileRangeM + TOWER.rangeBonusM + TOWER.rangePerLevelM * (b.level - 1)) * rangeFactor(world, def.firearm === true, false, b.x, b.z, b.x, b.z));
       if (!victim) {
         b.shotS = 0.3;
         continue;

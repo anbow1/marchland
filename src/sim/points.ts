@@ -1,4 +1,4 @@
-import { POINTS } from '../config.ts';
+import { POINTS, REIGN } from '../config.ts';
 import { hypot2 } from '../core/hypot.ts';
 import { pointX, pointZ } from './terrain.ts';
 import { RESOURCE_IDS, type Side } from './types.ts';
@@ -26,6 +26,42 @@ export interface Point {
 
 export function createPoints(): Point[] {
   return POINTS.list.map((p, i) => ({ kind: p.kind, x: pointX(i, p.sideM), z: pointZ(i, p.sideM), owner: -1, taker: -1, progressS: 0, owed: {} }));
+}
+
+/** Played for the land (config REIGN): how long each side has reigned in all, and who reigns now (-1 nobody). */
+export interface Reign {
+  s: [number, number, number];
+  lord: Side | -1;
+}
+
+export function createReign(): Reign {
+  return { s: [0, 0, 0], lord: -1 };
+}
+
+/** The side that holds enough of the places to reign, or -1. */
+export function lordOf(points: readonly Point[]): Side | -1 {
+  for (const side of [0, 1, 2] as const) if (points.filter((p) => p.owner === side).length >= REIGN.places) return side;
+  return -1;
+}
+
+/**
+ * One step of the reign: the lord's clock runs. Returns the side that has reigned long enough to win, or -1. Events for
+ * the messages: 'reignBegun' (a side begins, or begins again), 'reignEnded', 'reignNear' (REIGN.warnLeftS).
+ */
+export function stepReign(world: World, reign: Reign, dtSeconds: number): Side | -1 {
+  const lord = lordOf(world.points);
+  if (lord !== reign.lord) {
+    if (lord !== -1) world.events.push('reignBegun', 0, 0, lord);
+    else if (reign.lord !== -1) world.events.push('reignEnded', 0, 0, reign.lord);
+    reign.lord = lord;
+  }
+  if (lord === -1) return -1;
+  const before = REIGN.seconds - reign.s[lord];
+  reign.s[lord] += dtSeconds * (world.points.every((p) => p.owner === lord) ? REIGN.allRate : 1);
+  const left = REIGN.seconds - reign.s[lord];
+  if (left <= 0) return lord;
+  if (REIGN.warnLeftS.some((at) => before > at && left <= at)) world.events.push('reignNear', 0, 0, lord);
+  return -1;
 }
 
 /** Which sides have a formed regiment by the point, and which have any regiment within reach of it. */

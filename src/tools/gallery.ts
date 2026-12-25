@@ -7,7 +7,7 @@ import { buildForest } from '../render/forestView.ts';
 import { GroundWorks } from '../render/groundWorks.ts';
 import { addHorizon } from '../render/horizonView.ts';
 import { buildLand } from '../render/landView.ts';
-import { AFTERNOON, Lighting } from '../render/lighting.ts';
+import { Lighting } from '../render/lighting.ts';
 import { TEAM_HEX } from '../render/palette.ts';
 import { AnimalsView } from '../render/animalsView.ts';
 import { ContactShadows } from '../render/contactShadows.ts';
@@ -60,7 +60,7 @@ names.forEach((kind, i) => {
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const stage = new Stage(canvas, { quality, maxPixelRatio: 1 });
 await stage.init();
-const lighting = new Lighting(stage.renderer, stage.scene, AFTERNOON, quality);
+const lighting = new Lighting(stage.renderer, stage.scene, quality);
 const surfaces = await loadSurfaces(stage.renderer, quality, () => {});
 
 const world = createWorld({ seed: 1, difficulty: 'normal', computerPlays: false });
@@ -75,7 +75,7 @@ const works = new GroundWorks();
 works.update(world, 1);
 stage.scene.add(buildTerrain(surfaces, works.texture, quality === 'minimal'));
 addHorizon(stage.scene);
-const land = buildLand(surfaces, (AFTERNOON.skyIlluminanceLux / Math.PI) * lighting.exposure);
+const land = buildLand(surfaces, lighting.skyRadiance);
 for (const part of land.parts) stage.scene.add(part);
 const trees = buildForest(quality, surfaces).meshes;
 for (const mesh of trees) stage.scene.add(mesh);

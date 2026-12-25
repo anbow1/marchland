@@ -13,6 +13,7 @@ import { dot, mix, positionWorld, uniform, vec3 } from 'three/tsl';
 import { buildingGeometry, keepGeometry } from './buildingGeometry.ts';
 import { type PropModel, setCannonModel, setPigModel, surfacePaint } from './buildingParts.ts';
 import { MeshBuilder } from './meshBuilder.ts';
+import { gale } from './wind.ts';
 import { houseWindows } from './houseWindows.ts';
 import { type SurfaceModel, surfaceModel } from './surfaceModel.ts';
 import { TEAM_HEX } from './palette.ts';
@@ -117,9 +118,6 @@ export class TownView {
   private readonly scenes = new Map<string, Object3D>();
   /** The moving part of each slot's building, shown when its model has one. */
   private readonly movers: Mesh[][] = [[], [], []];
-  /** A rubble-stone plinth under each building, filling the gap where the ground falls away on a slope. */
-  private readonly plinths: Mesh[][] = [[], [], []];
-  private plinthCache: BufferGeometry | null = null;
   /** Building sites: the buildings' own material, cut off above each site's height reached (`userData.cutY`). */
   private readonly siteMaterial: MeshStandardNodeMaterial;
   /** A ruin (the campaign's burnt settlement): its walls cut off low and charred. */
@@ -128,16 +126,6 @@ export class TownView {
   private readonly scaffolds: Mesh[][] = [[], [], []];
   private readonly scaffoldCache = new Map<string, BufferGeometry>();
 
-  /** A rubble-stone block, 8.6 m square and 1 m deep below its top (scaled down to the ground by each building). */
-  private get plinthGeometry(): BufferGeometry {
-    if (!this.plinthCache) {
-      const stone = 0x8a8478;
-      const b = new MeshBuilder(0, new Map([[stone, surfacePaint(this.lib, 'rubble')]]));
-      b.box(0, -1, 0, 8.6, 1, 8.6, stone);
-      this.plinthCache = b.build();
-    }
-    return this.plinthCache;
-  }
   private readonly ghostMaterial: MeshBasicNodeMaterial;
 
   constructor(
@@ -200,13 +188,6 @@ export class TownView {
         scaffold.visible = false;
         mesh.add(scaffold);
         (this.scaffolds[side] as Mesh[]).push(scaffold);
-        const plinth = new Mesh(this.plinthGeometry, this.material);
-        plinth.name = `plinth ${side}/${slot}`;
-        plinth.castShadow = true;
-        plinth.receiveShadow = true;
-        plinth.visible = false;
-        scene.add(plinth);
-        (this.plinths[side] as Mesh[]).push(plinth);
         (this.shown[side] as string[]).push('');
       }
     }
@@ -535,8 +516,8 @@ export class TownView {
   }
 
   /**
-   * Writes x, y, z and how badly it burns (0–1) of every building with less than half its strength left, and of a
-   * battered keep, into `out`; returns how many. An attacker sees which house is about to fall.
+   * Writes x, y, z and how badly it burns (0–1) of every building alight, of one with less than half its strength
+   * left (it smoulders) and of a battered keep, into `out`; returns how many.
    */
   burning(world: World, out: Float32Array): number {
     let n = 0;
@@ -551,11 +532,24 @@ export class TownView {
       town.plots.forEach((b, slot) => {
         if (!b || b.ruin || b.constructionLeftS > 0) return;
         const mesh = (this.slots[town.side] as Mesh[])[slot] as Mesh;
-        add(b.x, mesh.position.y + (mesh.userData['height'] as number) * 0.6, b.z, b.hp / buildingMaxHp(b.kind, b.level));
+        const y = mesh.position.y + (mesh.userData['height'] as number) * 0.6;
+        // Alight (sim/fires.ts), or only battered: that smoulders.
+        if (b.fire) add(b.x, y, b.z, BURNS_BELOW - 0.4 * (0.35 + 0.65 * b.fire));
+        else if (b.hp < BURNS_BELOW * buildingMaxHp(b.kind, b.level)) add(b.x, y, b.z, BURNS_BELOW - 0.03);
       });
     }
     return n;
   }
+
+  /** Each building alight (sim/fires.ts) with its model as it stands. */
+  readonly alight = (world: World, visit: (b: Building, model: Mesh) => void): void => {
+    for (const town of world.towns) {
+      town.plots.forEach((b, slot) => {
+        const model = (this.slots[town.side] as Mesh[])[slot];
+        if (b && b.fire && model) visit(b, model);
+      });
+    }
+  };
 
   /**
    * Writes x, y, z of every point smoke rises from now into `out`; returns how many. A house smokes
@@ -625,7 +619,6 @@ export class TownView {
         if (key !== shown[slot]) {
           shown[slot] = key;
           mesh.visible = b !== null;
-          if (!b) ((this.plinths[side] as Mesh[])[slot] as Mesh).visible = false;
           const mover = (this.movers[side] as Mesh[])[slot] as Mesh;
           mover.visible = false;
           mover.userData['part'] = false;
@@ -638,8 +631,8 @@ export class TownView {
             mesh.userData['height'] = box ? box.max.y : 4;
             ((this.scaffolds[side] as Mesh[])[slot] as Mesh).geometry = this.scaffoldGeometry(body(mesh.geometry));
             // On a slope the building stands on the highest ground under it (no wall sinks into the hill);
-            // a plinth of rubble stone fills in down to the lowest.
-            const [low, high] = groundUnder(b.x, b.z, b.yawRad);
+            // the earth is banked up under it from the lowest (mounds.ts).
+            const high = groundUnder(b.x, b.z, b.yawRad)[1];
             mesh.position.set(b.x, high, b.z);
             mesh.rotation.y = b.yawRad;
             // Each level a size up as well as its own model: a small first building, a grander last one (the
@@ -648,13 +641,6 @@ export class TownView {
             const [wide, high01, deep] = varied(b);
             mesh.scale.set(grow * wide, grow * high01, grow * deep);
             mesh.userData['height'] = (mesh.userData['height'] as number) * grow * high01;
-            const plinth = (this.plinths[side] as Mesh[])[slot] as Mesh;
-            plinth.visible = high - low > 0.4;
-            plinth.position.set(b.x, high + 0.02, b.z);
-            plinth.rotation.y = b.yawRad;
-            // A watchtower stands on a narrower footing than a house.
-            const narrow = b.kind === 'tower' ? 0.62 : 1;
-            plinth.scale.set(narrow, high - low + 0.4, narrow);
             const part = this.modelOf(b.kind, b.level, side, secondLook(b))?.parts[0];
             if (part) {
               mover.geometry = part.geometry;
@@ -666,7 +652,7 @@ export class TownView {
         if (b) {
           // Sails turn while the mill grinds.
           const mover = (this.movers[side] as Mesh[])[slot] as Mesh;
-          if (mover.visible && b.cycleStarted && b.workRate > 0 && b.constructionLeftS <= 0) mover.rotation.z += frameSeconds * SAIL_TURN_RAD_S * b.workRate;
+          if (mover.visible && b.cycleStarted && b.workRate > 0 && b.constructionLeftS <= 0) mover.rotation.z += frameSeconds * SAIL_TURN_RAD_S * b.workRate * (1 + 0.8 * gale.value);
           const built = b.constructionLeftS > 0 && b.constructionTotalS > 0 ? 1 - b.constructionLeftS / b.constructionTotalS : 1;
           const site = built < 1;
           // From afar the thinned body (not for a site or a ruin: they are cut by height, and the near model holds the cut).

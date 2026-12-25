@@ -18,7 +18,9 @@ import { planSite } from './sitePlanner.ts';
 import { layWantedStreets, WANTED_EVERY_S } from './streetNet.ts';
 import { createNav, type Nav, stampBuilding } from './nav.ts';
 import { createStand, type Stand, stepStand } from './trees.ts';
-import { createPoints, type Point, stepPoints } from './points.ts';
+import { stepFires } from './fires.ts';
+import { createWeather, millFactor, stepWeather, type Weather, type WeatherChoice } from './weather.ts';
+import { createPoints, createReign, type Point, type Reign, stepPoints, stepReign } from './points.ts';
 import { facingToEnemy, rallyX, rallyZ, townX, townZ } from './terrain.ts';
 import { COMPUTER, type Difficulty, PLAYER, RESOURCE_IDS, type Side, type UnitKind } from './types.ts';
 import { hypot2 } from '../core/hypot.ts';
@@ -79,6 +81,12 @@ export interface World {
   ladders?: Ladder[];
   /** The places in the middle worth holding (points.ts). */
   points: Point[];
+  /** Played for the land as well as the keep (points.ts): each side's reign. Null (or absent, an older save): the keep alone decides. */
+  reign?: Reign | null;
+  /** The weather (weather.ts); null (or absent, an older save) a clear sky for the whole game. */
+  weather?: Weather | null;
+  /** What won it: absent, a keep's fall. */
+  wonBy?: 'reign';
   mode: GameMode;
   /** The defence's waves; null in other games. */
   defence: DefenceState | null;
@@ -111,7 +119,13 @@ export interface WorldOptions {
   battle?: BattleSetup;
   /** The age a skirmish begins in: 1 the middle ages (the default), 2 or 3 a later one (START_AGE). */
   startAge?: number;
+  /** What a skirmish is played for: the enemy's keep, or a long hold on the places in the middle as well (REIGN). */
+  goal?: Goal;
+  /** The weather it is played in; clear when not said (the campaign, the tutorial, tests). */
+  weather?: WeatherChoice;
 }
+
+export type Goal = 'keep' | 'land';
 
 export type GameMode = 'skirmish' | 'defence' | 'tutorial' | 'campaign' | 'battle';
 
@@ -128,6 +142,8 @@ export function createWorld(options: WorldOptions): World {
     stand: createStand(),
     gates: [],
     points: createPoints(),
+    reign: options.goal === 'land' && (options.mode ?? 'skirmish') === 'skirmish' ? createReign() : null,
+    weather: createWeather(options.weather ?? 'clear', options.seed, options.mode === 'battle'),
     arrows: createArrowPool(),
     events: new EventQueue(),
     winner: -1,
@@ -358,9 +374,10 @@ function payArmy(world: World): void {
 /** The towns' step: people, the economy's stores and clocks, trained regiments taking the field. */
 function stepTowns(world: World, dtSeconds: number): void {
   stepPeople(world, dtSeconds);
+  const millWind = millFactor(world);
   for (const town of world.towns) {
     const wasStarving = town.starving;
-    stepEconomy(town, dtSeconds, menAlive(world, town.side));
+    stepEconomy(town, dtSeconds, menAlive(world, town.side), millWind);
     if (town.starving !== wasStarving) world.events.push(town.starving ? 'starving' : 'fed', 0, 0, town.side);
     fieldTrained(world, town);
     while (town.finishedPlots.length > 0) {
@@ -389,6 +406,7 @@ export function stepWorld(world: World, dtSeconds: number): void {
     return;
   }
   world.timeS += dtSeconds;
+  if (world.weather && world.stepCount % 60 === 0) stepWeather(world, world.weather, 1);
   for (const ai of world.ais) stepAi(world, ai, dtSeconds);
   if (world.defence) stepDefence(world, world.defence, dtSeconds);
   if (world.campaign) stepCampaign(world, world.campaign, dtSeconds);
@@ -401,6 +419,13 @@ export function stepWorld(world: World, dtSeconds: number): void {
     leashHomeGuards(world);
     stepStand(world.stand, world.timeS);
     stepPoints(world, 1);
+    stepFires(world, 1);
+    const lord = world.reign ? stepReign(world, world.reign, 1) : -1;
+    if (lord !== -1 && world.winner === -1) {
+      world.winner = lord;
+      world.wonBy = 'reign';
+      world.events.push('gameOver', 0, 0, lord);
+    }
     payArmy(world);
   }
   // The player's streets that wait for stone (the computer lays its own in ai.ts).
@@ -442,6 +467,8 @@ export function stepWorld(world: World, dtSeconds: number): void {
 export function fallTown(world: World, side: Side): void {
   const town = world.towns[side];
   town.absent = true;
+  // What it held in the middle is anybody's again.
+  for (const p of world.points) if (p.owner === side) p.owner = -1;
   world.ais = world.ais.filter((ai) => ai.side !== side);
   world.regiments = world.regiments.filter((r) => r.side !== side);
   world.people = world.people.filter((p) => p.side !== side);

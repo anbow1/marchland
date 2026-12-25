@@ -9,8 +9,10 @@ import { MAP } from '../config.ts';
 import { HEAPS } from '../sim/terrain.ts';
 import { type Layout, SKIRMISH_LAYOUTS } from '../sim/layout.ts';
 import type { SaveHeader } from '../sim/save.ts';
-import type { GameMode } from '../sim/world.ts';
+import { WEATHER_CHOICES, type WeatherChoice } from '../sim/weather.ts';
+import type { GameMode, Goal } from '../sim/world.ts';
 import type { AiCharacter } from '../config.ts';
+import { LIGHT_CHOICES, type LightChoice } from '../render/daylight.ts';
 import type { Settings } from './settings.ts';
 import { TEAM_CSS } from '../render/palette.ts';
 import { MISSIONS } from '../sim/campaign.ts';
@@ -28,6 +30,10 @@ export interface StartChoice {
   /** Which of MAP.startSites the keeps stand on, and the lie of the land between them. */
   start: number;
   map: Layout;
+  /** What a skirmish is played for. */
+  goal: Goal;
+  /** The weather of a skirmish, a defence or a quick battle. */
+  weather: WeatherChoice;
   mode: GameMode;
   character: AiCharacter;
   /** The age a skirmish begins in: 1 the middle ages, 2 and 3 the later ones. */
@@ -63,6 +69,7 @@ function battleHtml(choice: StartChoice): string {
     choiceRow(t.size, 'bsize', (['small', 'medium', 'large'] as const).map((s) => [s, t.sizes[s]] as const), b.size) +
     choiceRow(t.age, 'bage', T.eras.map((name, i) => [String(i + 1), name] as const), String(choice.age)) +
     choiceRow(T.mapLabel, 'bmap', maps.map((l) => [l, T.layouts[l]] as const), choice.map) +
+    choiceRow(T.weatherLabel, 'bweather', WEATHER_CHOICES.map((w) => [w, T.weathers[w]] as const), choice.weather) +
     choiceRow(t.foe, 'bfoe', [['any', t.foeAny] as const, ...BATTLE_STYLES.map((s) => [s, t.styles[s]] as const)], b.foe) +
     choiceRow(t.army, 'bstyle', [...BATTLE_STYLES.map((s) => [s, t.styles[s]] as const), ['', t.clear] as const], '-') +
     `<div class="armyList">${list}</div><p class="small">${b.army.length === 0 ? t.empty : `${b.army.length} ${t.regiments} · ${budget - armyPrice(b.army)} ${t.goldLeft}`}</p>`
@@ -72,6 +79,7 @@ function battleHtml(choice: StartChoice): string {
 /** A press in the quick battle's part; the choice changed in place. */
 function battlePress(choice: StartChoice, name: string, value: string): void {
   const b = choice.battle;
+  if (name === 'bweather') choice.weather = value as WeatherChoice;
   if (name === 'bsize') b.size = value as BattleSize;
   if (name === 'bage') choice.age = Number(value);
   if (name === 'bmap') choice.map = value as Layout;
@@ -118,7 +126,8 @@ export interface PauseActions {
 function settingsRows(settings: Settings): string {
   return (
     choiceRow(T.volumeLabel, 'volume', [['0', '0'], ['0.3', '30%'], ['0.6', '60%'], ['1', '100%']], String(settings.volume)) +
-    choiceRow(T.edgeScrollLabel, 'edge', [['1', T.on], ['0', T.off]], settings.edgeScroll ? '1' : '0')
+    choiceRow(T.edgeScrollLabel, 'edge', [['1', T.on], ['0', T.off]], settings.edgeScroll ? '1' : '0') +
+    choiceRow(T.lightLabel, 'light', LIGHT_CHOICES.map((c) => [c, T.lights[c]] as const), settings.light)
   );
 }
 
@@ -203,6 +212,8 @@ export class Menu {
         `<div class="skirmishOnly"${campaign || choice.mode === 'battle' ? ' style="display:none"' : ''}>` +
         choiceRow(T.characterLabel, 'character', (['balanced', 'builder', 'raider'] as const).map((c) => [c, T.characters[c]] as const), choice.character) +
         choiceRow(T.ageLabel, 'age', T.eras.map((name, i) => [String(i + 1), name] as const), String(choice.age)) +
+        `<div class="goalRow" title="${T.goalAbout}"${choice.mode === 'skirmish' ? '' : ' style="display:none"'}>${choiceRow(T.goalLabel, 'goal', (['keep', 'land'] as const).map((g) => [g, T.goals[g]] as const), choice.goal)}<p class="small goalAbout"${choice.goal === 'land' ? '' : ' style="display:none"'}>${T.goalAbout}</p></div>` +
+        choiceRow(T.weatherLabel, 'weather', WEATHER_CHOICES.map((w) => [w, T.weathers[w]] as const), choice.weather) +
         choiceRow(T.mapLabel, 'map', SKIRMISH_LAYOUTS.map((l) => [l, T.layouts[l]] as const), choice.map) +
         choiceRow(T.startLabel, 'start', T.startSites.map((name, i) => [String(i), `${i + 1}. ${name}`] as const), String(choice.start)) +
         `<div class="siteMapBox">${siteMap(choice.start, choice.map)}</div></div>` +
@@ -220,19 +231,24 @@ export class Menu {
         if (name === 'quality') choice.quality = target.dataset['value'] as Quality;
         if (name === 'start') choice.start = Number(target.dataset['value']);
         if (name === 'map') choice.map = target.dataset['value'] as Layout;
+        if (name === 'weather') choice.weather = target.dataset['value'] as WeatherChoice;
+        if (name === 'goal') {
+          choice.goal = target.dataset['value'] as Goal;
+          (sheet.querySelector('.goalAbout') as HTMLElement).style.display = choice.goal === 'land' ? '' : 'none';
+        }
         if (name === 'mode') choice.mode = target.dataset['value'] as GameMode;
         if (name === 'character') choice.character = target.dataset['value'] as AiCharacter;
         if (name === 'age') choice.age = Number(target.dataset['value']);
         if (name === 'mode') {
           if (choice.mode === 'battle' && choice.map === 'triangle') choice.map = 'field';
-          const shown = { '.skirmishOnly': choice.mode !== 'campaign' && choice.mode !== 'battle', '.campaignBox': choice.mode === 'campaign', '.battleBox': choice.mode === 'battle' };
+          const shown = { '.skirmishOnly': choice.mode !== 'campaign' && choice.mode !== 'battle', '.campaignBox': choice.mode === 'campaign', '.battleBox': choice.mode === 'battle', '.goalRow': choice.mode === 'skirmish' };
           for (const [box, on] of Object.entries(shown)) (sheet.querySelector(box) as HTMLElement).style.display = on ? '' : 'none';
         }
         const fighting = (): void => {
           (sheet.querySelector('.battleBox') as HTMLElement).innerHTML = battleHtml(choice);
           (sheet.querySelector('[data-go]') as HTMLButtonElement).disabled = choice.mode === 'battle' && choice.battle.army.length === 0;
         };
-        if (name && ['bsize', 'bage', 'bmap', 'bfoe', 'bstyle', 'badd', 'btake'].includes(name)) {
+        if (name && ['bsize', 'bage', 'bmap', 'bweather', 'bfoe', 'bstyle', 'badd', 'btake'].includes(name)) {
           battlePress(choice, name, target.dataset['value'] ?? '');
           fighting();
           return;
@@ -240,7 +256,7 @@ export class Menu {
         // The age and the map are shared with the other modes' rows: shown there as chosen here.
         if (name === 'mode' || name === 'age' || name === 'map') {
           if (name === 'age') battlePress(choice, 'bage', String(choice.age));
-          for (const [row, value] of [['age', String(choice.age)], ['map', choice.map]] as const) for (const other of sheet.querySelectorAll<HTMLElement>(`[data-name="${row}"]`)) other.classList.toggle('on', other.dataset['value'] === value);
+          for (const [row, value] of [['age', String(choice.age)], ['map', choice.map], ['weather', choice.weather]] as const) for (const other of sheet.querySelectorAll<HTMLElement>(`[data-name="${row}"]`)) other.classList.toggle('on', other.dataset['value'] === value);
           (sheet.querySelector('.siteMapBox') as HTMLElement).innerHTML = siteMap(choice.start, choice.map);
           fighting();
         }
@@ -294,6 +310,7 @@ export class Menu {
       const name = target.dataset['name'];
       if (name === 'volume') settings.volume = Number(target.dataset['value']);
       if (name === 'edge') settings.edgeScroll = target.dataset['value'] === '1';
+      if (name === 'light') settings.light = target.dataset['value'] as LightChoice;
       if (name) {
         for (const other of sheet.querySelectorAll(`[data-name="${name}"]`)) other.classList.toggle('on', other === target);
         actions.changed({ ...settings });
@@ -352,7 +369,7 @@ export class Menu {
     const won = winner === PLAYER;
     const minutes = Math.floor(world.timeS / 60);
     const sheet = this.show(
-      `<h1 class="${won ? 'won' : 'lost'}">${won ? T.victory : T.defeat}</h1><p class="sub">${won ? T.victoryText : T.defeatText}</p>` +
+      `<h1 class="${won ? 'won' : 'lost'}">${won ? T.victory : T.defeat}</h1><p class="sub">${world.wonBy === 'reign' ? (won ? T.reign.won : T.reign.lost) : won ? T.victoryText : T.defeatText}</p>` +
         `<table><tr><td>${T.time}</td><td>${minutes}:${String(Math.floor(world.timeS % 60)).padStart(2, '0')}</td></tr>` +
         `<tr><td>${T.kills}</td><td>${world.kills[0]}</td></tr><tr><td>${T.losses}</td><td>${world.kills[1]}</td></tr></table>` +
         `<button class="primary" data-do="restart">${T.restart}</button>`,

@@ -5,6 +5,50 @@ Najnowsze na górze. Liczby z `tools/measure` na programowym GPU (SwiftShader):
 porównują przebiegi** na tej samej maszynie — telefonu ani karty graficznej
 jeszcze nie mierzyłem.
 
+## 2026-12-25 · Pożary i studnie
+
+- **Budynek zbity poniżej połowy zajmuje się ogniem** (`src/sim/fires.ts`, liczby w `config.ts` FIRE, MANUAL §6.9). Dotąd dym i żar były tylko
+  ozdobą. Teraz dom płonie i wali się po około 70 s, a ogień przeskakuje na sąsiadów.
+- **Studnia gasi:** pełny ogień w 58 s, dom zostaje z 82% wytrzymałości. Zmierzone rozchodzenie się na 24 sąsiadów: 10 bez studni, 16 w wichurę,
+  0 ze studnią. Deszcz gasi wszystko, a wróg stojący obok nie daje gasić nikomu.
+- **Naprawa:** budynek zostawiony w spokoju ludzie powoli naprawiają. Wcześniej szkody zostawały na zawsze.
+- **Obraz** (`flamesView.ts`): płomienie stoją na prawdziwym dachu, gnie je wiatr, a po zmroku ogień oświetla ziemię wokół. Dwa wywołania na wszystkie pożary.
+- **Panel budynku** pokazuje stan i kto gasi; komunikat „Pożar w mieście!” prowadzi do miejsca.
+- **Testy:** 5 nowych (`tests/fires.test.ts`).
+
+## 2026-12-25 · Pogoda, która zmienia walkę
+
+- **Deszcz, mgła i wichura** (`src/sim/weather.ts`, liczby w `config.ts` WEATHER, MANUAL §1.2). Deszcz: łuki −15% zasięgu, broń palna ładuje
+  o połowę dłużej, błoto poza drogami, szarża −40%. Mgła: strzały na 60% zasięgu. Wichura: strzały mniej celne, z wiatrem dalej, pod wiatr bliżej.
+- **Tak samo dla obu stron**, z własnymi losowaniami: gra pod czystym niebem toczy się co do kroku tak jak dotąd. Kampania i samouczek: zawsze pogodnie.
+- **Obraz** na wszystkich trzech ustawieniach: smugi deszczu (`rainView.ts`, jedno wywołanie), mokra ziemia i dachy, zamknięte chmury, mgła,
+  która z wysoka nie zakrywa pola, a w wichurę pochylona trawa i trzciny, leżący dym i szybsze śmigła wiatraków.
+- **Znak przy zegarze** mówi, jaka jest pogoda i co zmienia (dymek, a na dotyku naciśnięcie).
+- **Testy:** 5 nowych (`tests/weather.test.ts`).
+
+## 2026-12-25 · Wygrana przez trzymanie ziem
+
+- **Nowy cel potyczki** (`src/sim/points.ts`, MANUAL §1.2): „Zamek lub ziemie”. Kto łącznie 12 minut trzyma 2 z 3 punktów na środku,
+  wygrywa; z trzema zegar biegnie dwa razy szybciej. Domyślnie zostaje „Zamek”, więc dotychczasowa gra się nie zmienia.
+- **Komputer odpowiada:** gdy gracz ma ćwierć potrzebnego czasu, rzuca wojsko z domu na najbliższy punkt i go odbija (w teście w około
+  4 minuty). Sam też może tak wygrać. Pierwsza wersja wygrywała walkę, ale goniła uciekinierów zamiast stanąć na punkcie.
+- **Pasek u góry** pokazuje oba zegary i liczbę punktów, a gra ostrzega na 5, 2 i 1 minutę przed końcem.
+- **Testy:** 4 nowe (`tests/reign.test.ts`).
+
+## 2026-12-25 · Łąka bez wzorów, pory dnia, brzeg jeziora, domy bez płyt
+
+- **Regularne wzory na ziemi zniknęły** (`terrainView.ts`). Przyczyna to stary błąd: szum, który ma rozbijać powtórzenia tekstur,
+  miał średnią 0,74 zamiast 0,5, więc suma dwóch odczytów wychodziła prawie wszędzie równa 1 (zmierzone: średnia 0,99, odchylenie
+  0,03). Każda tekstura leżała więc raz, jak kafelki co 2 m. Teraz szum jest mierzony i ustawiany na 0,5, trawa bierze ze zdjęcia
+  tylko drobne ziarno, a kępy i przebarwienia łąki pochodzą z szumu bez powtórzeń.
+- **Bardzo niska** nie kładzie już zdjęcia łąki (jasne „kamienie” w tych samych miejscach co 90 m). Każda tekstura jest tam teraz
+  czytana dwa razy, a szum rzadziej: razem nadal około 18 odczytów na piksel. Wysoka i Niska: około 45 zamiast 55.
+- **Pory dnia** (`daylight.ts`, MANUAL §2): od świtu do nocy z księżycem, na wszystkich trzech ustawieniach, z oknami świecącymi po zmroku.
+  Domyślnie dzień mija razem z grą (45 min dnia, 4 min nocy); w menu gry można zatrzymać jedną porę. Zasad gry to nie zmienia.
+- **Domy bez płaskich płyt** (`mounds.ts`): pod domem na stoku jest nasyp z tej samej ziemi co teren, a cienie przy ścianach układają się na gruncie.
+- **Brzeg jeziora i rzeki** (`reedsView.ts`): trzciny, pałki, turzyca i grzybienie, ciemny mokry pas przy wodzie, mniej piany.
+- **Testy:** 4 nowe (`tests/daylight.test.ts`).
+
 ## 2026-12-25 · Droga wytycza się sama
 
 - **Dwa kliknięcia** (`src/sim/roadPlan.ts`, MANUAL §4.1): przy włączonej siatce końce drogi łapią drzwi budynku, istniejącą

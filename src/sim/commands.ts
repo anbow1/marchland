@@ -549,7 +549,7 @@ export function cmdAttackRegiment(world: World, regimentId: number, targetId: nu
   const target = findRegiment(world, targetId);
   if (!target || target.aliveMen === 0 || target.side === r.side) return 'noSuchRegiment';
   // Shooters on the wall take what is in reach for their mark and stay up.
-  if (isOnWall(r) && isArcher(r) && hypot2(target.centreX - r.centreX, target.centreZ - r.centreZ) <= reachM(r, target.centreX, target.centreZ)) {
+  if (isOnWall(r) && isArcher(r) && hypot2(target.centreX - r.centreX, target.centreZ - r.centreZ) <= reachM(world, r, target.centreX, target.centreZ)) {
     r.targetRegimentId = targetId;
     r.fireSearchS = 0;
     return 'ok';

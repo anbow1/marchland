@@ -1,21 +1,35 @@
-// The player's settings, kept in the browser between games: how loud the game is and whether the map
-// moves when the mouse touches the screen's edge. Storage may be missing (private windows): the
+// The player's settings, kept in the browser between games: how loud the game is, whether the map
+// moves when the mouse touches the screen's edge, and the time of day. Storage may be missing (private windows): the
 // defaults stand then.
+
+import { WEATHER_CHOICES, type WeatherChoice } from '../sim/weather.ts';
+import type { Goal } from '../sim/world.ts';
+import { LIGHT_CHOICES, type LightChoice } from '../render/daylight.ts';
 
 export interface Settings {
   volume: number;
   edgeScroll: boolean;
   /** The graphics preset last chosen in the menu on this device (null: none chosen yet). */
   quality: 'high' | 'low' | 'minimal' | null;
+  /** The time of day the picture shows: passing with the game, or held at one. */
+  light: LightChoice;
+  /** What the last skirmish was played for. */
+  goal: Goal;
+  /** And the weather it was played in. */
+  weather: WeatherChoice;
 }
 
 const KEY = 'marchland.settings';
-const DEFAULTS: Settings = { volume: 0.6, edgeScroll: true, quality: null };
+const DEFAULTS: Settings = { volume: 0.6, edgeScroll: true, quality: null, light: 'passing', goal: 'keep', weather: 'changing' };
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) } : { ...DEFAULTS };
+    const kept = raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) } : { ...DEFAULTS };
+    if (!LIGHT_CHOICES.includes(kept.light)) kept.light = DEFAULTS.light;
+    if (!WEATHER_CHOICES.includes(kept.weather)) kept.weather = DEFAULTS.weather;
+    if (kept.goal !== 'land') kept.goal = 'keep';
+    return kept;
   } catch {
     return { ...DEFAULTS };
   }

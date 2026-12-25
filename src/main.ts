@@ -1,8 +1,10 @@
 import { townX, townZ } from './sim/terrain.ts';
 import { LAYOUT, START } from './sim/layout.ts';
-import type { GameMode } from './sim/world.ts';
+import type { GameMode, Goal } from './sim/world.ts';
+import { WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import type { AiCharacter } from './config.ts';
 import { loadWorld, saveHeader, saveWorld } from './sim/save.ts';
+import { BATTLE_HOURS, FOUNDING_HOUR, MISSION_HOURS } from './render/daylight.ts';
 import { loadSettings, readSave, storeSettings, writeSave } from './ui/settings.ts';
 import { T } from './ui/strings.ts';
 import { Game } from './app/game.ts';
@@ -14,7 +16,7 @@ import { doorX, doorZ, KEEP } from './sim/people.ts';
 import { cmdManWall, cmdStorm } from './sim/siege.ts';
 import { planSite } from './sim/sitePlanner.ts';
 import { BUILDING_KINDS, type BuildingKind, COMPUTER, type Difficulty, PLAYER, UNIT_KINDS } from './sim/types.ts';
-import { spawnRegiment, stepWorld } from './sim/world.ts';
+import { spawnRegiment, stepWorld, type World } from './sim/world.ts';
 import type { Quality } from './render/stage.ts';
 import { type BattleChoice, Menu } from './ui/menu.ts';
 import { Sound } from './ui/sound.ts';
@@ -72,6 +74,13 @@ if (previousErrors && !autostart) {
     showLastErrors(document.body, previousErrors);
   });
   document.body.appendChild(button);
+}
+
+/** The hour a game begins at: a town in the morning, each mission at its own, a quick battle at any. */
+function startHourOf(world: World): number {
+  if (world.campaign) return MISSION_HOURS[world.campaign.mission - 1] ?? FOUNDING_HOUR;
+  if (world.battle) return BATTLE_HOURS[Math.floor(Math.random() * BATTLE_HOURS.length)] ?? FOUNDING_HOUR;
+  return FOUNDING_HOUR;
 }
 
 /** The preset the game is loading with, for the message when loading fails. */
@@ -217,6 +226,10 @@ async function run(): Promise<void> {
   const askedCharacter = params.get('ai');
   let character: AiCharacter = askedCharacter === 'builder' || askedCharacter === 'raider' ? askedCharacter : 'balanced';
   // The age a skirmish begins in (1–3), kept in the address across a reload.
+  /** What a skirmish is played for: kept in the address across a reload, else as chosen last on this device. */
+  const askedGoal = params.get('goal');
+  let goal: Goal = askedGoal === 'land' || askedGoal === 'keep' ? askedGoal : autostart ? 'keep' : loadSettings().goal;
+  let weather: WeatherChoice = WEATHER_CHOICES.find((w) => w === params.get('weather')) ?? (autostart ? 'clear' : loadSettings().weather);
   let age = Math.min(3, Math.max(1, Number(params.get('age') ?? 1) || 1));
   // The quick battle's size and armies, kept in the address too (a battle once more is a reload).
   const askedSize = params.get('size');
@@ -233,14 +246,21 @@ async function run(): Promise<void> {
   const savedText = readSave();
   const saved = savedText ? saveHeader(savedText) : null;
   if (!autostart && !chosenAlready && !loadSave && !kept) {
-    const choice = await menu.start({ difficulty, quality, start: START, map: LAYOUT, mode, character, age, mission, battle }, saved, loadProgress());
+    const choice = await menu.start({ difficulty, quality, start: START, map: LAYOUT, mode, character, goal, weather, age, mission, battle }, saved, loadProgress());
     difficulty = choice.difficulty;
     // The menu's choice wins over a `q` left in the address by an earlier start (it was ignored before, so
     // Minimal chosen on a tablet still loaded Low or High), and is kept for the next start.
     quality = choice.quality;
     params.set('q', quality);
     history.replaceState(null, '', `${location.pathname}?${params.toString()}`);
+    goal = choice.goal;
+    if (goal === 'land') params.set('goal', goal);
+    else params.delete('goal');
     settings.quality = quality;
+    settings.goal = goal;
+    weather = choice.weather;
+    params.set('weather', weather);
+    settings.weather = weather;
     storeSettings(settings);
     mode = choice.mode;
     character = choice.character;
@@ -310,6 +330,9 @@ async function run(): Promise<void> {
     difficulty,
     mode,
     character,
+    goal,
+    // The tutorial and the campaign's missions are laid out for a clear sky.
+    weather: mode === 'tutorial' || mode === 'campaign' ? 'clear' : weather,
     startAge: mode === 'skirmish' || mode === 'battle' ? age : 1,
     battle: mode === 'battle' ? { player: battle.army, enemy: armyOf(battle.foe === 'any' ? (BATTLE_STYLES[Math.floor(Math.random() * BATTLE_STYLES.length)] ?? 'balanced') : battle.foe, age, Math.round(BATTLE.budget[battle.size] * BATTLE.foeBudget[difficulty])) } : undefined,
     // A mission starts from what the one before it carried out (none when it is played anew from the list).
@@ -324,6 +347,13 @@ async function run(): Promise<void> {
     game.loadSaved(loadWorld(kept.text));
     game.showView(kept.view);
   } else if (loadSave && savedText) game.loadSaved(loadWorld(savedText));
+  // The hour the game began at (daylight.ts): the picture's only, the rules know no clock. Measurements and captures
+  // hold the afternoon the materials were tuned in, or the hour asked for.
+  view.lightChoice = settings.light;
+  view.startHour = startHourOf(game.world);
+  const askedHour = Number(params.get('hour'));
+  if (params.has('hour') && Number.isFinite(askedHour)) view.fixedHour = askedHour;
+  else if (autostart) view.fixedHour = 16;
   // The picture taken away in play: the game is kept, the page loaded again and the game goes on from there.
   view.stage.onLost = () => {
     game.loop.paused = true;
@@ -388,6 +418,7 @@ async function run(): Promise<void> {
         storeSettings(settings);
         sound.setVolume(settings.volume);
         game.setEdgeScroll(settings.edgeScroll);
+        view.lightChoice = settings.light;
       },
     });
   };

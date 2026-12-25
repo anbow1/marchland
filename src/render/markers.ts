@@ -7,7 +7,7 @@ import { heightAtM, townX, townZ } from '../sim/terrain.ts';
 import { type BuildingKind, PLAYER } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 import { MeshBuilder } from './meshBuilder.ts';
-import { WIND_X, WIND_Z } from './wind.ts';
+import { gale, WIND_X, WIND_Z } from './wind.ts';
 import { TEAM_HEX } from './palette.ts';
 
 // What the player reads the field by: a banner over every regiment, rings
@@ -351,7 +351,7 @@ export class Markers {
       if (n >= MAX_FLAGS) continue;
       this.p.set(spots[i] as number, (spots[i + 1] as number) - 0.15, spots[i + 2] as number);
       // Local +X (the fly) turned onto the wind's way, give or take a gust.
-      const gust = Math.sin(seconds * 0.21 + i * 1.3) * 0.12 + Math.sin(seconds * 0.53 + i * 0.7) * 0.05;
+      const gust = Math.sin(seconds * 0.21 + i * 1.3) * 0.12 + Math.sin(seconds * 0.53 + i * 0.7) * 0.05 + Math.sin(seconds * 3.1 + i) * 0.09 * gale.value;
       this.q.setFromAxisAngle(this.up, WIND_YAW + gust);
       const size = spots[i + 4] as number;
       this.s.set(size, size, size);

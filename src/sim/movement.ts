@@ -1,3 +1,4 @@
+import { mudFactor } from './weather.ts';
 import { cellX, cellZ, findRoute, NAV_CELLS_PER_SIDE, freeCellBeside, nearBuilt, blockedBetween, wallCellAt, wallStops } from './nav.ts';
 import { reachM } from './missiles.ts';
 import { woodStands } from './trees.ts';
@@ -92,8 +93,9 @@ export class SpatialGrid {
 function terrainSpeedFactor(world: World, r: Regiment, x: number, z: number): number {
   if (onLadder(world, r, x, z)) return SIEGE.climbFactor;
   // The wood slows men only where it still stands: a felled stretch is open ground.
-  if (!isForest(x, z) || !woodStands(world.stand, x, z)) return 1;
-  return r.def.cavalry ? ARMY.forestHorseSpeedFactor : ARMY.forestFootSpeedFactor;
+  const mud = mudFactor(world, r.def.cavalry, r.def.engine, x, z);
+  if (!isForest(x, z) || !woodStands(world.stand, x, z)) return mud;
+  return mud * (r.def.cavalry ? ARMY.forestHorseSpeedFactor : ARMY.forestFootSpeedFactor);
 }
 
 /** On a stretch of enemy wall that ladders of its side stand against. */
@@ -154,14 +156,14 @@ function updateFatigue(r: Regiment, running: boolean, dtSeconds: number): void {
  * A gun's limber: whether it wants to move (beyond a step, and not while its mark is still in reach), and the
  * hitching or unhitching that takes `limberS` either way. True while the team is being put to or taken off.
  */
-function stepLimber(r: Regiment, onLeg: boolean, faceGoal: boolean, goalX: number, goalZ: number, distanceM: number, stopDistanceM: number, dtSeconds: number): boolean {
+function stepLimber(world: World, r: Regiment, onLeg: boolean, faceGoal: boolean, goalX: number, goalZ: number, distanceM: number, stopDistanceM: number, dtSeconds: number): boolean {
   const limberS = r.def.limberS ?? 0;
   if (limberS <= 0) return false;
   let wants = distanceM > stopDistanceM + 0.05;
   if (wants && !r.limbered && !onLeg) {
     // Unhitched, it shifts for nothing short of a couple of metres, nor for a mark still within its reach.
     if (distanceM - stopDistanceM < LIMBER_SLACK_M) wants = false;
-    else if (faceGoal && r.order !== 'move' && distanceM <= reachM(r, goalX, goalZ) * 0.97) wants = false;
+    else if (faceGoal && r.order !== 'move' && distanceM <= reachM(world, r, goalX, goalZ) * 0.97) wants = false;
   }
   if (wants === (r.limbered === true)) {
     r.limberLeftS = 0;
@@ -234,7 +236,7 @@ function stepAnchor(world: World, r: Regiment, dtSeconds: number): void {
       const distanceM = hypot2(goalX - r.anchorX, goalZ - r.anchorZ);
       // Archers stop inside range and shoot; everyone else presses into the enemy's ranks.
       // Shooters stop inside their range and shoot: they never close to fight hand to hand (they defend themselves when caught).
-      stopDistanceM = isArcher(r) ? reachM(r, target.centreX, target.centreZ) * 0.85 : target.radiusM * 0.4 + 1;
+      stopDistanceM = isArcher(r) ? reachM(world, r, target.centreX, target.centreZ) * 0.85 : target.radiusM * 0.4 + 1;
       // Sent to attack, they go at the run (engines cannot); shooters run only to their range.
       run = !r.def.engine;
       void distanceM;
@@ -249,7 +251,7 @@ function stepAnchor(world: World, r: Regiment, dtSeconds: number): void {
       goalX = buildingX(world, r.targetSide, r.targetPlot);
       goalZ = buildingZ(world, r.targetSide, r.targetPlot);
       faceGoal = true;
-      stopDistanceM = isArcher(r) ? reachM(r, goalX, goalZ) * 0.8 : buildingRadiusM(r.targetPlot) + 1.5;
+      stopDistanceM = isArcher(r) ? reachM(world, r, goalX, goalZ) * 0.8 : buildingRadiusM(r.targetPlot) + 1.5;
     }
   } else if (r.order === 'bombard') {
     if (!wallStandsAt(world, r)) {
@@ -261,7 +263,7 @@ function stepAnchor(world: World, r: Regiment, dtSeconds: number): void {
       goalX = r.bombardX;
       goalZ = r.bombardZ;
       faceGoal = true;
-      stopDistanceM = reachM(r, goalX, goalZ) * 0.8;
+      stopDistanceM = reachM(world, r, goalX, goalZ) * 0.8;
     }
   } else if (r.order === 'storm') {
     // To its place before the wall (destX, destZ); the work there is siege.ts's.
@@ -333,7 +335,7 @@ function stepAnchor(world: World, r: Regiment, dtSeconds: number): void {
   // A pike wall stands where it is: it only turns to face.
   if (r.stance === 'pikeWall') stopDistanceM = Math.max(stopDistanceM, distanceM + 1);
   // A gun moves only hitched to its team and fires only unhitched: putting the team to, or taking it off, it stands.
-  const hitching = stepLimber(r, leg !== null, faceGoal, goalX, goalZ, distanceM, stopDistanceM, dtSeconds);
+  const hitching = stepLimber(world, r, leg !== null, faceGoal, goalX, goalZ, distanceM, stopDistanceM, dtSeconds);
   // Unlimbered and still in reach of its mark, or a step off its place: it stays and fires rather than hitch up.
   if (r.def.limberS && !r.limbered && !hitching) stopDistanceM = Math.max(stopDistanceM, distanceM);
   // Hitching up it stands as it is; unhitching, the team first swings it round to bear (the halt below).

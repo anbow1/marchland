@@ -1,5 +1,5 @@
 import { attribute, cameraPosition, clamp, dot, exp, float, length, max, mix, normalize, positionWorld, pow, screenUV, smoothstep, sqrt, texture, time, transformNormalToView, varying, vec2, vec3, viewportSharedTexture } from 'three/tsl';
-import { BufferAttribute, BufferGeometry, Color, DataTexture, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalNodeMaterial, NoColorSpace, type Object3D, Quaternion, RedFormat, RepeatWrapping, UnsignedByteType, Vector3 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Color, DataTexture, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalNodeMaterial, type Node, NoColorSpace, type Object3D, Quaternion, RedFormat, RepeatWrapping, UnsignedByteType, Vector3 } from 'three/webgpu';
 import { MAP, TOWN } from '../config.ts';
 import { tileFbm } from '../core/noise.ts';
 import { Rng } from '../core/rng.ts';
@@ -58,9 +58,6 @@ function rippleTexture(): DataTexture {
   return tex;
 }
 
-/** Sky radiance (pre-exposed) the water's in-scattered light is lit by; set by buildLand. */
-let skyRadiance = 0.1;
-
 /**
  * The lakes' water, after Field Line's lake (itself after Castaway Lagoon's), without its shore waves,
  * rings and screen reflections, which a strategy camera never sees: a physical surface (ior 1.333, so
@@ -69,18 +66,18 @@ let skyRadiance = 0.1;
  * along the path down and back (Beer–Lambert), and the light the water itself scatters. The shallows
  * show their bed; the deep middle goes dark peaty green.
  */
-/** The line of foam where water meets the bank: from this depth to that one (m), and how white it gets. */
-const FOAM_FROM_M = 0.02;
-const FOAM_FULL_M = 0.09;
-const FOAM_GONE_M = 0.34;
-const FOAM_SHARE = 0.26;
+/** The thin line of scum where water meets the bank: from this depth to that one (m), and how white it gets. A lake has no surf: a wide band of it read as a ring of snow. */
+const FOAM_FROM_M = 0.01;
+const FOAM_FULL_M = 0.04;
+const FOAM_GONE_M = 0.12;
+const FOAM_SHARE = 0.1;
 
 /**
  * `cheap` (Very low): the bed is not seen through the water. Reading the picture behind the surface makes the
  * renderer copy the whole frame before the water is drawn, on a tablet's tiled GPU a full write and read of its
  * memory. The water's own colour by its depth, thinning at the bank, does instead.
  */
-function lakeMaterial(cheap: boolean): MeshPhysicalNodeMaterial {
+function lakeMaterial(cheap: boolean, skyRadiance: Node<'float'>): MeshPhysicalNodeMaterial {
   const ripples = rippleTexture();
   const m = new MeshPhysicalNodeMaterial({ name: 'water', transparent: true, depthWrite: true, metalness: 0, ior: 1.333 });
   const depth = max(varying(attribute('depth', 'float'), 'vLakeDepth'), 0);
@@ -243,8 +240,8 @@ function causeway(lib: SurfaceLibrary): Mesh {
   return mesh;
 }
 
-function buildWater(lib: SurfaceLibrary, cheap: boolean): Mesh[] {
-  const material = lakeMaterial(cheap);
+function buildWater(lib: SurfaceLibrary, cheap: boolean, skyRadiance: Node<'float'>): Mesh[] {
+  const material = lakeMaterial(cheap, skyRadiance);
   const meshes: Mesh[] = [];
   for (const side of LAKE_SIDES) {
     const mesh = new Mesh(lakeGrid(side), material);
@@ -332,12 +329,11 @@ export interface Land {
   scattered: { mesh: InstancedMesh; reachM: number }[];
 }
 
-/** Lakes and rocks (the bushes are leaf cards, with the trees: forestView.ts). `skyRadiancePreExposed` lights the light the water scatters (Lighting: sky lux / π × exposure). */
-export function buildLand(lib: SurfaceLibrary, skyRadiancePreExposed: number, cheap = false): Land {
-  skyRadiance = skyRadiancePreExposed;
+/** Lakes and rocks (the bushes are leaf cards, with the trees: forestView.ts). `skyRadiance` lights the light the water scatters (Lighting: sky lux / π × exposure). */
+export function buildLand(lib: SurfaceLibrary, skyRadiance: Node<'float'>, cheap = false): Land {
   const rocks = buildRocks(lib);
   return {
-    parts: [...buildWater(lib, cheap), ...rocks],
+    parts: [...buildWater(lib, cheap, skyRadiance), ...rocks],
     scattered: rocks.map((mesh) => ({ mesh, reachM: 0.8 })),
   };
 }

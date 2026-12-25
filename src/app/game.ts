@@ -1,4 +1,4 @@
-import { AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POINTS, ROADS, TOWN, WALLS } from '../config.ts';
+import { AI, type AiCharacter, CAMERA, CAMPAIGN, DEFENCE, FIELDS, GATE, MAP, POINTS, REIGN, ROADS, TOWN, WALLS } from '../config.ts';
 import { streetYaw } from '../sim/streets.ts';
 import { FixedLoop } from '../core/loop.ts';
 import { BenchRecorder, formatBench } from '../render/benchRecorder.ts';
@@ -11,7 +11,9 @@ import { checkSite, mayLayRoadAt, nearestOwnBuildingM, reachOf, yawToKeep } from
 import { cliffKind, DEPOSITS, forestCoverAt, facingToEnemy, heightAtM, isWater, rallyX, rallyZ, SIDES, townX, townZ } from '../sim/terrain.ts';
 import { type BuildingKind, type CommandResult, COMPUTER, type Difficulty, NOWHERE, PLAYER, RESOURCE_IDS, type ResourceId, type Side, type UnitKind } from '../sim/types.ts';
 import { type CampaignSetup, type CampaignState, canPayTribute, payTribute, playerArmy, settlement } from '../sim/campaign.ts';
-import { createWorld, findRegiment, type GameMode, stepWorld, type World } from '../sim/world.ts';
+import type { WeatherChoice } from '../sim/weather.ts';
+import type { Reign } from '../sim/points.ts';
+import { createWorld, findRegiment, type GameMode, type Goal, stepWorld, type World } from '../sim/world.ts';
 import { cmdDropGear, cmdMakeGear, cmdManWall, cmdStorm, mayCarry } from '../sim/siege.ts';
 import { workState } from '../sim/economy.ts';
 import { type BattleSetup, battleMen, type BattleState, cmdBeginBattle, deployMiddle } from '../sim/battle.ts';
@@ -43,6 +45,9 @@ export interface GameOptions {
   battle?: BattleSetup;
   /** The age a skirmish begins in (1–3). */
   startAge?: number;
+  /** What a skirmish is played for (world.ts). */
+  goal?: Goal;
+  weather?: WeatherChoice;
   /** Lets the frame governor trade resolution for frame rate. Off for measurements. */
   governor: boolean;
   edgeScroll: boolean;
@@ -123,7 +128,7 @@ export class Game implements ControlTarget {
     private readonly sound: Sound,
     options: GameOptions,
   ) {
-    this.world = createWorld({ seed: options.seed, difficulty: options.difficulty, computerPlays: true, mode: options.mode ?? 'skirmish', character: options.character ?? 'balanced', campaign: options.campaign, battle: options.battle, startAge: options.startAge });
+    this.world = createWorld({ seed: options.seed, difficulty: options.difficulty, computerPlays: true, mode: options.mode ?? 'skirmish', character: options.character ?? 'balanced', campaign: options.campaign, battle: options.battle, startAge: options.startAge, goal: options.goal, weather: options.weather });
     if (this.world.mode === 'tutorial') {
       // Enough in the keep to follow every step without waiting on the economy.
       const stock = this.world.towns[PLAYER].stock;
@@ -359,6 +364,7 @@ export class Game implements ControlTarget {
       this.hud.setBanner(this.campaignBanner(world, world.campaign), true);
       return;
     }
+    if (world.reign) this.hud.setBanner(this.reignBanner(world, world.reign), true);
     if (world.mode !== 'tutorial') return;
     const town = world.towns[PLAYER];
     const has = (kind: BuildingKind): boolean => town.plots.some((b) => b !== null && b.kind === kind);
@@ -382,6 +388,18 @@ export class Game implements ControlTarget {
         ? `<b>${T.tutorialTitle}</b> · ${T.tutorialDone}`
         : `<b>${T.tutorialTitle} ${this.tutorialStep + 1}/${steps.length}</b> · ${steps[this.tutorialStep]}`,
     );
+  }
+
+  /** Played for the land: both clocks, and who holds how many of the places. */
+  private reignBanner(world: World, reign: Reign): string {
+    const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const held = (side: Side): number => world.points.filter((p) => p.owner === side).length;
+    const foes = world.towns.map((t) => t.side).filter((s) => s !== PLAYER && !world.towns[s].absent);
+    const part = (side: Side, name: string): string => {
+      const text = `${name} ${'⚑'.repeat(held(side))} ${clock(Math.min(REIGN.seconds, reign.s[side]))}/${clock(REIGN.seconds)}`;
+      return reign.lord === side ? `<b class="${side === PLAYER ? 'ok' : 'short'}">${text} ▶</b>` : `<span>${text}</span>`;
+    };
+    return `<span title="${T.reign.held}"><b>${T.reign.title}</b> · ${part(PLAYER, T.reign.ours)} · ${foes.map((s) => part(s, foes.length > 1 ? `${T.reign.theirs} ${s}` : T.reign.theirs)).join(' · ')}</span>`;
   }
 
   /** What the panel's hint says with nothing in hand. */
@@ -447,6 +465,7 @@ export class Game implements ControlTarget {
 
   /** When ladders were last reported thrown down: several go over together. */
   private ladderToastS = -99;
+  private fireToastS = -99;
 
   private distanceFromCamera(x: number, z: number): number {
     const cam = this.view.stage.camera.position;
@@ -621,6 +640,34 @@ export class Game implements ControlTarget {
       case 'pointTaken': {
         const p = this.world.points.find((q) => Math.hypot(q.x - e.x, q.z - e.z) < 1);
         if (p) this.hud.toast(`${mine ? T.pointTaken : T.pointLost} ${T.points[p.kind]}`, mine ? 'good' : 'bad', [p.x, p.z]);
+        break;
+      }
+      case 'weatherTurned': {
+        const w = this.world.weather;
+        if (w) this.hud.toast(w.on && w.kind !== 'clear' ? T.weatherAbout[w.kind] : T.weatherOver);
+        break;
+      }
+      case 'fireStarted':
+        this.sound.play('thud', distanceM);
+        if (mine && this.world.timeS - this.fireToastS > 25) {
+          this.fireToastS = this.world.timeS;
+          this.hud.toast(T.fire.broke, 'bad', [e.x, e.z]);
+        }
+        break;
+      case 'fireOut':
+        if (mine) this.hud.toast(T.fire.out, 'good');
+        break;
+      case 'reignBegun':
+      case 'reignEnded': {
+        const began = e.kind === 'reignBegun';
+        this.hud.toast(began ? (mine ? T.reign.begun : T.reign.begunFoe) : mine ? T.reign.ended : T.reign.endedFoe, began === mine ? 'good' : 'bad');
+        if (began) this.sound.play(mine ? 'horn' : 'hornLow');
+        break;
+      }
+      case 'reignNear': {
+        const left = Math.ceil((REIGN.seconds - (this.world.reign?.s[e.side] ?? 0)) / 60);
+        this.hud.toast(`${mine ? T.reign.near : T.reign.nearFoe} ${left} min`, mine ? 'good' : 'bad');
+        this.sound.play(mine ? 'horn' : 'hornLow');
         break;
       }
       case 'gameOver':

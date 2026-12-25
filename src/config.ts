@@ -509,7 +509,7 @@ export const BUILDINGS: Record<BuildingKind, BuildingDef> = {
   tavern: { cost: { gold: 80, wood: 30, stone: 10 }, buildSeconds: 12, hp: 300, recipe: { inputs: { ale: 1 }, outputs: { gold: 2 }, cycleSeconds: 5 } },
   // Raises the heart of every regiment of the side while one stands (CHAPEL).
   chapel: { cost: { gold: 120, wood: 20, stone: 50 }, buildSeconds: 18, hp: 450, recipe: null },
-  // Houses round a well take in newcomers sooner (WELL); it will put out fires once buildings can burn.
+  // Houses round a well take in newcomers sooner (WELL), and its water puts out their fires (FIRE).
   well: { cost: { gold: 25, stone: 15 }, buildSeconds: 6, hp: 200, recipe: null },
   // Sells what the town has too much of and buys what it lacks, at a poor rate (MARKET).
   market: { cost: { gold: 80, wood: 40, stone: 20 }, buildSeconds: 14, hp: 400, recipe: null },
@@ -1209,6 +1209,38 @@ export const STOREHOUSE = { handlingPerLevel: 0.15, pullPerLevelM: 10 } as const
 /** A well: houses within `reachM` of one take in newcomers this much sooner (their wait times `growFactor`). */
 export const WELL = { reachM: 40, reachPerLevelM: 10, growFactor: 0.75 } as const;
 
+/**
+ * Fires in the towns (sim/fires.ts). `fire` is 0–1 of how well alight a building is. One left alone goes from its first
+ * flames to a blaze in under half a minute, and a blaze eats the whole of a building's strength in `burnsDownS`.
+ */
+export const FIRE = {
+  /** Struck by an enemy when below this share of its strength, a building catches; how well alight it is at first. */
+  catchesBelow: 0.5,
+  startsAt: 0.2,
+  growsPerSecond: 0.033,
+  burnsDownS: 160,
+  /** What a well in reach takes off a second (each level above the first a little more): a level 1 well has a blaze out in a minute. */
+  wellPerSecond: 0.05,
+  wellPerLevel: 0.012,
+  rainPerSecond: 0.06,
+  /** Nobody carries buckets with the enemy's men this near the building (m, beyond the regiment's own reach). */
+  enemyM: 14,
+  /** Above this it throws sparks: to buildings within `leapM` (the next square of the grid is 16 m off), by this chance a second each. */
+  leapsAbove: 0.5,
+  leapM: 18,
+  leapPerSecond: 0.006,
+  /** Straight downwind in a full gale: so many times as far, so many times as often. */
+  galeLeap: 1.8,
+  galeChance: 2.5,
+  /** Sparks on a roof with a well in reach: this share of them catch. */
+  wellGuards: 0.4,
+  /** Left alone this long, a building is mended: from nothing to whole in `mendS`. */
+  mendAfterS: 45,
+  mendS: 420,
+  /** Built of stone: these do not burn. */
+  stone: ['tower', 'well', 'chapel', 'cathedral'] as readonly BuildingKind[],
+} as const;
+
 export const ARMS_GOODS = ['weapon', 'bow', 'leatherArmor', 'mailArmor', 'horse', 'musket', 'powder'] as const;
 
 /** How much a carrier's choice of errand leans towards (or away from) a good the player marked high (or low). */
@@ -1231,7 +1263,45 @@ export const POINTS = {
   ],
 } as const;
 
+/**
+ * A skirmish played for the land as well (the menu's „goal"): a side that holds at least `places` of the places in the
+ * middle reigns, and its clock runs (twice as fast with all of them, `allRate`); it stands while it does not reign, and
+ * never runs back. The first to reign `seconds` in all wins, as if the other keep had fallen. `warnLeftS`: the seconds
+ * left at which both are told.
+ */
+export const REIGN = { places: 2, seconds: 720, allRate: 2, warnLeftS: [300, 120, 60] } as const;
+
+/**
+ * The weather (sim/weather.ts), the same for both sides. Times in game seconds: the first turn, a clear spell, a foul one,
+ * how long each takes to come on or go over. `odds`: how often each comes. Everything else is a factor at its full.
+ */
+export const WEATHER = {
+  firstS: [240, 420],
+  /** A quick battle is short: it turns sooner. */
+  firstInBattleS: [15, 180],
+  clearS: [300, 540],
+  foulS: [150, 270],
+  comesOnS: 40,
+  odds: { rain: 4, fog: 2.5, gale: 3 },
+  /** The way the wind blows (a unit direction on the ground), always the same: smoke, flags and clouds show it. */
+  windX: 0.6,
+  windZ: 0.8,
+  /** Wet strings and damp powder, mud off the roads, and a charge that slips. */
+  rain: { bowRange: 0.85, bowSpread: 1.25, powderReload: 1.5, footMarch: 0.88, horseMarch: 0.8, engineMarch: 0.65, charge: 0.6 },
+  /** Nobody shoots at what he cannot see; gunners fire at where it should be. */
+  fog: { range: 0.6, gunRange: 0.75, spread: 1.2 },
+  /** Arrows thrown wide, and carried by this share farther straight downwind (as much shorter against it); mills run faster. */
+  gale: { spread: 1.7, carry: 0.15, mill: 1.35 },
+} as const;
+
 export const AI = {
+  /** Played for the land: from this share of a foe's reign the computer sends its army to the places, not to the keep… */
+  reignAnswerShare: 0.25,
+  /** …if it has this share of the men standing there; past `reignDesperateShare` whatever it has. */
+  reignOddsShare: 0.7,
+  reignDesperateShare: 0.7,
+  /** And it looks at the places this often (s), not every `pointsLookS`. */
+  reignLookS: 6,
   /** A part of the foe's army (horse, shooters, heavy armour) this large is answered in the call-ups (ai.ts counterKinds). */
   counterShare: 0.35,
   /** A war of three: after this long, two computers no longer split their foes but fall on the same one. */

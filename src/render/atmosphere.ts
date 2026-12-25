@@ -1,7 +1,7 @@
-import { cameraPosition, float, mix, positionWorld, renderGroup, smoothstep, texture, uniform, varying, vec2 } from 'three/tsl';
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, type Node, NoColorSpace, RedFormat, RepeatWrapping, UnsignedByteType, Vector2, type Vector3 } from 'three/webgpu';
+import { cameraPosition, float, mix, positionWorld, renderGroup, smoothstep, texture, uniform, varying } from 'three/tsl';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, type Node, NoColorSpace, RedFormat, RepeatWrapping, UnsignedByteType, Vector2 } from 'three/webgpu';
 import { tileFbm } from '../core/noise.ts';
-import { WIND_X, WIND_Z } from './wind.ts';
+import { gale, WIND_X, WIND_Z } from './wind.ts';
 
 // Broken cloud drifting over the land. One field of cloud, read twice: the sky draws it on a deck high over
 // the map, and the sun's light on the ground is read through the same field along the sun's direction, so a
@@ -20,11 +20,23 @@ const COVER_FULL = 0.68;
 /** The share of the sun a cloud keeps off the ground, and how much brighter the sun is between clouds, so the land as a whole is lit as under the clear sky the light was tuned for. */
 const SHADE = 0.36;
 const BETWEEN = 1.1;
+/** Added to the noise under a closed sky: nearly all of it is cloud then. */
+const CLOSED = 0.36;
+/** The sine of the lowest sun the clouds' shadows are laid out by. */
+const LOWEST_SLANT = 0.5;
 /** How fast the clouds go (m/s), with the wind the smoke and the flags show. */
 const DRIFT_MS = 6;
 /** Towards the horizon the deck thins into the haze: none below this height of the eye's ray, whole above that one. */
 const SKY_FROM = 0.02;
 const SKY_FULL = 0.16;
+
+/** The haze per metre of air (Lighting sets it: less of it the higher the camera). */
+export const haze = uniform(0).setGroup(renderGroup);
+/** What is left of a thing's own light through the haze: for what is laid over the ground without the fog's own colour (painted shadows). */
+export const throughHaze = (): Node<'float'> => positionWorld.sub(cameraPosition).length().mul(haze).negate().exp();
+
+/** How bright windows, ovens and forges stand out against the hour's light: 1 by day (Lighting sets it, surfaces.ts reads it). */
+export const lamps = uniform(1).setGroup(renderGroup);
 
 function cloudTexture(): DataTexture {
   const data = new Uint8Array(NOISE_PX * NOISE_PX);
@@ -49,22 +61,41 @@ export class Clouds {
   /** In the render group: as an object's own it would stand still on meshes that never change (see Lighting's hazeShare). */
   private readonly drift = uniform(new Vector2()).setGroup(renderGroup);
 
+  /** How much less noise it takes to make cloud: 0 broken cloud, up to a closed deck. */
+  private readonly closed = uniform(0).setGroup(renderGroup);
+  /** Which way the shadows of the clouds are off from them. */
+  private readonly slant: Node<'vec2'>;
+  private readonly sunward: Node<'vec2'>;
+
+  /** How far they have gone, in repeats, and when they were last moved on. */
+  private gone = 0;
+  private lastS = 0;
+
   /** `sunDir`: towards the sun (unit). */
-  constructor(private readonly sunDir: Vector3) {}
+  constructor(sunDir: Node<'vec3'>) {
+    // Never as far off as a low sun throws them: kilometres away, they would leap a field's length with each step of the sun.
+    this.slant = sunDir.xz.div(sunDir.y.max(LOWEST_SLANT));
+    this.sunward = sunDir.xz.normalize();
+  }
+
+  /** `overcast` 0–1: from broken cloud to a closed deck. */
+  setCover(overcast: number): void {
+    this.closed.value = overcast * CLOSED;
+  }
 
   /** Moves the clouds on: `timeS` is the picture's own clock. */
   update(timeS: number): void {
-    // Kept within one repeat: a large offset would lose the texture's fine steps.
-    const m = (timeS * DRIFT_MS) / PERIOD_M;
-    this.drift.value.set((m * WIND_X) % 1, (m * WIND_Z) % 1);
+    // Kept within one repeat: a large offset would lose the texture's fine steps. In a gale they race.
+    this.gone = (this.gone + (Math.max(0, timeS - this.lastS) * DRIFT_MS * (1 + 2.5 * gale.value)) / PERIOD_M) % 1000;
+    this.lastS = timeS;
+    this.drift.value.set((this.gone * WIND_X) % 1, (this.gone * WIND_Z) % 1);
   }
 
   /** Up to BETWEEN: the share of the sun that reaches the ground here, worked out at each vertex of what is lit. */
   sunShare(): Node<'float'> {
-    const slant = vec2(this.sunDir.x / this.sunDir.y, this.sunDir.z / this.sunDir.y);
-    const deck = positionWorld.xz.add(slant.mul(float(DECK_M).sub(positionWorld.y)));
+    const deck = positionWorld.xz.add(this.slant.mul(float(DECK_M).sub(positionWorld.y)));
     const n = texture(this.noise, deck.div(PERIOD_M).sub(this.drift)).level(float(0)).r;
-    return varying(float(1).sub(smoothstep(COVER_FROM, COVER_FULL, n).mul(SHADE)).mul(BETWEEN), 'vSunShare');
+    return varying(float(1).sub(smoothstep(COVER_FROM, COVER_FULL, n.add(this.closed)).mul(SHADE)).mul(BETWEEN), 'vSunShare');
   }
 
   /** The sky with its clouds: `clear` is its colour without them, `direction` the way the eye looks (unit), `lit` and `dark` a cloud's sunny and shaded side. */
@@ -74,10 +105,9 @@ export class Clouds {
     const at = deck.div(PERIOD_M).sub(this.drift);
     // The same field as the ground's, with a finer reading over it that frays the edges.
     const field = (p: Node<'vec2'>): Node<'float'> => texture(this.noise, p).r.add(texture(this.noise, p.mul(4.3)).r.sub(0.5).mul(0.22));
-    const here = smoothstep(COVER_FROM, COVER_FULL, field(at));
+    const here = smoothstep(COVER_FROM, COVER_FULL, field(at).add(this.closed));
     // More cloud on the sun's side of this spot: it is in the cloud's own shade.
-    const flat = Math.hypot(this.sunDir.x, this.sunDir.z);
-    const sunward = smoothstep(COVER_FROM, COVER_FULL + 0.1, field(at.add(vec2(this.sunDir.x / flat, this.sunDir.z / flat).mul(110 / PERIOD_M))));
+    const sunward = smoothstep(COVER_FROM, COVER_FULL + 0.1, field(at.add(this.sunward.mul(110 / PERIOD_M))));
     const colour = mix(lit, dark, sunward.mul(0.75).mul(here));
     return mix(clear, colour, here.mul(smoothstep(SKY_FROM, SKY_FULL, direction.y)).mul(0.92));
   }

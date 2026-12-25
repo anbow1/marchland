@@ -1,4 +1,4 @@
-import { AI, AI_CHARACTERS, BUILDINGS, MARKET, type AiCharacter, AI_TUNING, DEFENCE, GATE, KEEP_LEVELS, POINTS, REARM, ROADS, SIEGE, UNITS } from '../config.ts';
+import { AI, AI_CHARACTERS, BUILDINGS, MARKET, type AiCharacter, AI_TUNING, DEFENCE, GATE, KEEP_LEVELS, POINTS, REIGN, REARM, ROADS, SIEGE, UNITS } from '../config.ts';
 import { squareAt } from './streets.ts';
 import { layTrack, pruneTracks, streetLaid, streetPlan, trackCells, trackFor } from './streetNet.ts';
 import { battleLineSpots, cmdAttackBuilding, cmdAttackRegiment, cmdBombard, cmdBuild, cmdBuildStreet, streetCost, cmdTrade, cmdBuildGate, cmdBuildWall, cmdGarrison, cmdHalt, cmdMove, cmdMoveGroup, cmdRearm, cmdRecruit, cmdReinforce, cmdStance, cmdUpgrade, cmdUpgradeKeep, cmdUpgradeTransport, lotPrice, missingMen, rearmCost, reinforceCost } from './commands.ts';
@@ -842,7 +842,7 @@ function reinforceHome(world: World, ai: AiState, home: readonly Regiment[]): vo
 function seizePoints(world: World, ai: AiState, home: readonly Regiment[]): void {
   ai.pointsS -= AI.thinkIntervalS;
   if (ai.pointsS > 0) return;
-  ai.pointsS = AI.pointsLookS;
+  ai.pointsS = world.reign ? AI.reignLookS : AI.pointsLookS;
   const free = home.filter((r) => !r.def.defenceOnly && !r.def.engine && r.garrisonPlot < 0);
   if (free.length < 2) return;
   for (const p of world.points) {
@@ -861,6 +861,57 @@ function seizePoints(world: World, ai: AiState, home: readonly Regiment[]): void
     }
     if (best && cmdMove(world, best.id, p.x, p.z, null, false) === 'ok') return;
   }
+}
+
+/** The army sent against a reign fights whatever stands this near the place it goes for (m). */
+const REIGN_FIGHT_M = 85;
+
+/**
+ * Played for the land, with a foe reigning: the army at home goes and throws it off the nearest place it holds, if it
+ * has the numbers for it (or if there is no more time to wait for them). True while it is at that: no wave sets out.
+ */
+function answerReign(world: World, ai: AiState, home: readonly Regiment[]): boolean {
+  const reign = world.reign;
+  if (!reign || reign.lord === -1 || reign.lord === ai.side) return false;
+  const lord = reign.lord;
+  const share = reign.s[lord] / REIGN.seconds;
+  if (share < AI.reignAnswerShare) return false;
+  const army = home.filter((r) => !r.def.defenceOnly && !r.def.engine && r.garrisonPlot < 0 && r.order !== 'man');
+  if (army.length === 0) return false;
+  const men = army.reduce((n, r) => n + r.aliveMen, 0);
+  const x = army.reduce((n, r) => n + r.centreX * r.aliveMen, 0) / men;
+  const z = army.reduce((n, r) => n + r.centreZ * r.aliveMen, 0) / men;
+  let goal: { x: number; z: number } | null = null;
+  let best = Number.POSITIVE_INFINITY;
+  for (const p of world.points) {
+    if (p.owner !== lord) continue;
+    let guards = 0;
+    for (const r of world.regiments) if (r.side !== ai.side && hypot2(r.centreX - p.x, r.centreZ - p.z) < POINTS.clearM * 2) guards += r.aliveMen;
+    if (men < guards * AI.reignOddsShare && share < AI.reignDesperateShare) continue;
+    const d = hypot2(p.x - x, p.z - z) + guards;
+    if (d < best) {
+      best = d;
+      goal = p;
+    }
+  }
+  if (!goal) return false;
+  const to = goal;
+  const near = army.filter((r) => hypot2(r.centreX - to.x, r.centreZ - to.z) < REIGN_FIGHT_M);
+  const contested = enemyWithin(world, ai.side, to.x, to.z, POINTS.clearM * 2);
+  if (contested && near.length > 0) {
+    // All of it at once: those still on the road close up first.
+    if (near.length >= army.length * 0.6) {
+      fight(world, near, REIGN_FIGHT_M, false, lord);
+      return true;
+    }
+  }
+  for (const r of army) {
+    // There, or on the way there. One still running after those it beat is called back to stand on the place.
+    if (hypot2(r.centreX - to.x, r.centreZ - to.z) < POINTS.radiusM) continue;
+    if (r.order === 'move' && hypot2(r.destX - to.x, r.destZ - to.z) < POINTS.radiusM) continue;
+    if (!isEngaged(r) || !contested) cmdMove(world, r.id, to.x, to.z, null, false);
+  }
+  return true;
 }
 
 /**
@@ -1048,8 +1099,12 @@ function command(world: World, ai: AiState): void {
     modernise(world, ai, free);
     reinforceHome(world, ai, free);
     manTowers(world, ai, free);
-    seizePoints(world, ai, free);
-    raid(world, ai, free);
+    if (answerReign(world, ai, free)) {
+      if (ai.mode === 'gather') return;
+    } else {
+      seizePoints(world, ai, free);
+      raid(world, ai, free);
+    }
   }
 
   if (ai.mode === 'gather') {

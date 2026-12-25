@@ -1,6 +1,6 @@
 // blueprint/RULES.md: every rule of the game in one place (Polish), the numbers read from src/config.ts so the
 // document cannot drift from the game. Written by tools/docs.ts (npm run docs).
-import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, BATTLE, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FOOD, FORMATION, GATE, GENERAL, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REINFORCE, SIEGE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WELL } from '../src/config.ts';
+import { AI, AI_CHARACTERS, ERAS, START_AGE, MAP, AI_TUNING, ARMY, BATTLE, CAMPAIGN, CAPTAIN, CARTS, CHAPEL, COMBAT, DEFENCE, GUNS, ELEVATION, FATIGUE, FIRE, FOOD, FORMATION, GATE, GENERAL, GREAT, KEEP_BAYS, KEEP_LEVELS, KEEP_UPGRADE_SECONDS_BY_LEVEL, LEVEL_SPEED, MARKET, MISSILE, MORALE, PAY, POINTS, REARM, REIGN, REINFORCE, SIEGE, STOREHOUSE, TOWER, TOWN, UNITS, VETERANS, WALLS, WEATHER, WELL } from '../src/config.ts';
 import { type ResourceId, UNIT_KINDS, type UnitKind } from '../src/sim/types.ts';
 import { GOOD_PL, UNIT_PL } from './docs.ts';
 
@@ -53,6 +53,15 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
   przez ${POINTS.holdS} s, a w promieniu ${POINTS.clearM} m nie ma wroga — punkt przechodzi na jego stronę i daje co minutę:
   ${POINTS.list.map((p) => `${POINT_PL[p.kind]} — ${goods(p.perMinute)}`).join('; ')}.
   Punkt zostaje przy właścicielu, aż zajmie go przeciwnik; dwie strony naraz — nikt nie zyskuje.
+- **Władza nad ziemiami** (potyczka z celem „Zamek lub ziemie”): strona z co najmniej ${REIGN.places} punktami włada; łącznie
+  ${REIGN.seconds / 60} min władzy wygrywa grę. Wszystkie punkty: zegar biegnie ${REIGN.allRate}× szybciej. Komputer odpowiada wojskiem
+  z domu, gdy wróg ma ${Math.round(AI.reignAnswerShare * 100)}% tego czasu.
+- **Pogoda** (potyczka, obrona, szybka bitwa; kampania i samouczek zawsze pogodnie), ta sama dla obu stron. „Zmienna”: pierwsza
+  zmiana po ${WEATHER.firstS[0] / 60}–${WEATHER.firstS[1] / 60} min (w szybkiej bitwie do ${WEATHER.firstInBattleS[1] / 60} min), niepogoda trwa ${WEATHER.foulS[0] / 60}–${WEATHER.foulS[1] / 60} min, potem ${WEATHER.clearS[0] / 60}–${WEATHER.clearS[1] / 60} min spokoju; nadchodzi i mija przez ${WEATHER.comesOnS} s.
+  - *Deszcz:* zasięg łuków i kusz ×${WEATHER.rain.bowRange}, rozrzut ×${WEATHER.rain.bowSpread}, ładowanie broni palnej i dział ×${WEATHER.rain.powderReload}; poza drogami piechota ×${WEATHER.rain.footMarch},
+    konnica ×${WEATHER.rain.horseMarch}, działa i machiny ×${WEATHER.rain.engineMarch} prędkości; premia szarży ×${WEATHER.rain.charge}.
+  - *Mgła:* zasięg ×${WEATHER.fog.range} (działa ×${WEATHER.fog.gunRange}), rozrzut ×${WEATHER.fog.spread}.
+  - *Wichura:* rozrzut łuków i kusz ×${WEATHER.gale.spread}, zasięg z wiatrem i pod wiatr ±${Math.round(WEATHER.gale.carry * 100)}%, wiatraki ×${WEATHER.gale.mill}. Kule nie dbają o wiatr.
 
 ## 3. Miasto (skrót; szczegóły w ECONOMY.md i BUILDINGS.md)
 
@@ -227,6 +236,11 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na ${AI.pikeWallAtM}
   manufaktura +${pct(GREAT.manufactoryPerLevel)} szybkości, a przy składzie tragarze ładują i rozładowują o ${pct(STOREHOUSE.handlingPerLevel)} szybciej i wybierają
   go, jakby był bliżej o ${STOREHOUSE.pullPerLevelM} m — na każdy poziom powyżej pierwszego. Panel budynku pokazuje, co da następny poziom.
 - **Budynki** wróg niszczy wręcz (${pct(COMBAT.siegeDamageFactor)} obrażeń ciosu) albo z machin; zburzony budynek znika (z załogą wieży).
+- **Pożar:** budynek uderzony, gdy ma mniej niż ${pct(FIRE.catchesBelow)} wytrzymałości, zajmuje się ogniem i nikt w nim nie pracuje. Pełny ogień zabiera
+  całą wytrzymałość w ${FIRE.burnsDownS} s i przeskakuje na budynki do ${FIRE.leapM} m (${pct(FIRE.leapPerSecond * 60)} szans na minutę; z wichurą do ${(FIRE.leapM * FIRE.galeLeap).toFixed(0)} m i ${FIRE.galeChance}× częściej).
+  Studnia w zasięgu gasi go w około minutę (wyższy poziom szybciej) i zatrzymuje ${pct(1 - FIRE.wellGuards)} iskier; deszcz gasi wszędzie; nikt nie gasi, gdy wróg
+  stoi do ${FIRE.enemyM} m od budynku. Wieża, studnia, kaplica, katedra i zamek się nie palą.
+- **Naprawa:** budynek zostawiony w spokoju przez ${FIRE.mendAfterS} s ludzie naprawiają za darmo (od zera do pełna w ${FIRE.mendS / 60} min).
 - Machiny (armata, moździerz) strzelają z miejsca; rozkaz ostrzału muru (prawy klik w mur) trwa, aż powstanie wyłom.
 
 ## 13. Komputer (potyczka)

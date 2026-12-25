@@ -120,6 +120,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sheet h2 { margin: 0; font: 600 24px/1.1 Georgia, serif; color: #e9d9a2; }
 .sub { margin: 0; color: #b9b29c; }
 .choiceRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; align-items: center; }
+.skirmishOnly .choiceRow { margin: 6px 0; }
+.goalAbout { max-width: 560px; margin: 0 auto 6px; }
 .choiceRow span { width: 96px; text-align: right; color: #b9b29c; }
 .siteMapBox { display: flex; justify-content: center; margin: 2px 0 4px; }
 .siteMap { border-radius: 6px; box-shadow: 0 1px 4px #0008; }

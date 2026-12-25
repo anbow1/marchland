@@ -1,3 +1,4 @@
+import { throughHaze } from './atmosphere.ts';
 import { float, length, smoothstep, uv, vec3 } from 'three/tsl';
 import { DynamicDrawUsage, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry, type Scene } from 'three/webgpu';
 import { ARMY, CAMPAIGN, PEOPLE } from '../config.ts';
@@ -15,18 +16,20 @@ const LIFT_M = 0.05;
 const AWAY = 0.28;
 
 export class FigureShadows {
+  /** The ground's height with the banks under the buildings on it (mounds.ts); set by WorldView. */
+  groundAt: (x: number, z: number) => number = heightAtM;
   private readonly mesh: InstancedMesh;
   private count = 0;
 
   /** `awayX`, `awayZ`: the way shadows fall on the ground (unit), from the sun. */
   constructor(
     scene: Scene,
-    private readonly awayX: number,
-    private readonly awayZ: number,
+    public awayX: number,
+    public awayZ: number,
   ) {
     const material = new MeshBasicNodeMaterial({ name: 'figure shadow', transparent: true, depthWrite: false, fog: false });
     material.colorNode = vec3(0, 0, 0);
-    material.opacityNode = float(STRENGTH).mul(float(1).sub(smoothstep(0.15, 1, length(uv().mul(2).sub(1)))));
+    material.opacityNode = float(STRENGTH).mul(float(1).sub(smoothstep(0.15, 1, length(uv().mul(2).sub(1))))).mul(throughHaze());
     material.polygonOffset = true;
     material.polygonOffsetFactor = -2;
     material.polygonOffsetUnits = -2;
@@ -49,7 +52,7 @@ export class FigureShadows {
     if (this.count >= CAPACITY) return;
     const cx = x + this.awayX * AWAY * across;
     const cz = z + this.awayZ * AWAY * across;
-    const y = heightAtM(cx, cz);
+    const y = this.groundAt(cx, cz);
     const s = Math.sin(yaw);
     const c = Math.cos(yaw);
     // Twice the size: the outer half is the fade.
@@ -59,7 +62,7 @@ export class FigureShadows {
     const o = this.count++ * 16;
     // The quad's two sides follow the ground's slope under them, so its edges neither sink nor hover.
     e[o] = c * w;
-    e[o + 1] = heightAtM(cx + (c * w) / 2, cz - (s * w) / 2) - heightAtM(cx - (c * w) / 2, cz + (s * w) / 2);
+    e[o + 1] = this.groundAt(cx + (c * w) / 2, cz - (s * w) / 2) - this.groundAt(cx - (c * w) / 2, cz + (s * w) / 2);
     e[o + 2] = -s * w;
     e[o + 3] = 0;
     e[o + 4] = 0;
@@ -67,7 +70,7 @@ export class FigureShadows {
     e[o + 6] = 0;
     e[o + 7] = 0;
     e[o + 8] = s * l;
-    e[o + 9] = heightAtM(cx + (s * l) / 2, cz + (c * l) / 2) - heightAtM(cx - (s * l) / 2, cz - (c * l) / 2);
+    e[o + 9] = this.groundAt(cx + (s * l) / 2, cz + (c * l) / 2) - this.groundAt(cx - (s * l) / 2, cz - (c * l) / 2);
     e[o + 10] = c * l;
     e[o + 11] = 0;
     e[o + 12] = cx;

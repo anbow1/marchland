@@ -6,7 +6,7 @@ import { RtsCamera } from '../app/rtsCamera.ts';
 import { ArmyView } from '../render/armyView.ts';
 import { buildingGeometry } from '../render/buildingGeometry.ts';
 import { addHorizon } from '../render/horizonView.ts';
-import { AFTERNOON, Lighting } from '../render/lighting.ts';
+import { Lighting } from '../render/lighting.ts';
 import { TEAM_HEX } from '../render/palette.ts';
 import { Stage } from '../render/stage.ts';
 import { loadSurfaces, surfaceMaterial } from '../render/surfaces.ts';
@@ -101,7 +101,7 @@ function mergeByMaterial(root: Object3D): { group: Group; triangles: number; dra
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const stage = new Stage(canvas, { quality: 'high', maxPixelRatio: 1 });
 await stage.init();
-const lighting = new Lighting(stage.renderer, stage.scene, AFTERNOON, 'high');
+const lighting = new Lighting(stage.renderer, stage.scene, 'high');
 const surfaces = await loadSurfaces(stage.renderer, 'high', () => {});
 // The game's own ground as it looks once people have built: a road between the rows, worn yards under the
 // buildings, and the land's rocks, bushes and trees, cleared where a building stands.
@@ -113,7 +113,7 @@ const works = new GroundWorks();
 works.update(world, 1);
 stage.scene.add(buildTerrain(surfaces, works.texture));
 addHorizon(stage.scene);
-const land = buildLand(surfaces, (AFTERNOON.skyIlluminanceLux / Math.PI) * lighting.exposure);
+const land = buildLand(surfaces, lighting.skyRadiance);
 for (const part of land.parts) stage.scene.add(part);
 const trees = buildForest('high', surfaces).meshes;
 for (const mesh of trees) stage.scene.add(mesh);

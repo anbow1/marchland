@@ -1,7 +1,7 @@
 import { type ResourceId, RESOURCE_IDS, type Side, type CommandResult } from './types.ts';
 import { ARMY, REINFORCE, SIEGE, type SiegeGear } from '../config.ts';
 import { cmdMove, commandable } from './commands.ts';
-import { damageBuilding, wound } from './combat.ts';
+import { strikeBuilding, wound } from './combat.ts';
 import { cellX, cellZ, damageWall, firstWall, freeCellBeside, isOpenGround, type Nav, wallCellAt, wallLine, type WallLine, wallRun } from './nav.ts';
 import { climbs, isEngaged, isOnWall, type Regiment, type WallPosts } from './regiment.ts';
 import { buildingRadiusM, buildingStands, buildingX, buildingZ, holdHere } from './movement.ts';
@@ -252,7 +252,7 @@ function stepRamAtBuilding(world: World, r: Regiment, dtSeconds: number): void {
   if (r.wallWorkS < SIEGE.ramEveryS) return;
   r.wallWorkS = 0;
   world.events.push('ramHit', x, z, r.side);
-  damageBuilding(world, r.targetSide, r.targetPlot, SIEGE.ramBuilding);
+  strikeBuilding(world, r.targetSide, r.targetPlot, SIEGE.ramBuilding);
 }
 
 /** Ladders pushed over by whoever of the other side stands by them unoccupied, fallen with their wall, or left behind. */

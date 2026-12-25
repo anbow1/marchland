@@ -33,6 +33,15 @@ misje: [CAMPAIGN.md](CAMPAIGN.md).*
   przez 20 s, a w promieniu 30 m nie ma wroga — punkt przechodzi na jego stronę i daje co minutę:
   bogata kopalnia — 8 ruda żelaza; kamieniołom w polu — 10 kamień; wieś — 15 złoto, 6 zboże.
   Punkt zostaje przy właścicielu, aż zajmie go przeciwnik; dwie strony naraz — nikt nie zyskuje.
+- **Władza nad ziemiami** (potyczka z celem „Zamek lub ziemie”): strona z co najmniej 2 punktami włada; łącznie
+  12 min władzy wygrywa grę. Wszystkie punkty: zegar biegnie 2× szybciej. Komputer odpowiada wojskiem
+  z domu, gdy wróg ma 25% tego czasu.
+- **Pogoda** (potyczka, obrona, szybka bitwa; kampania i samouczek zawsze pogodnie), ta sama dla obu stron. „Zmienna”: pierwsza
+  zmiana po 4–7 min (w szybkiej bitwie do 3 min), niepogoda trwa 2.5–4.5 min, potem 5–9 min spokoju; nadchodzi i mija przez 40 s.
+  - *Deszcz:* zasięg łuków i kusz ×0.85, rozrzut ×1.25, ładowanie broni palnej i dział ×1.5; poza drogami piechota ×0.88,
+    konnica ×0.8, działa i machiny ×0.65 prędkości; premia szarży ×0.6.
+  - *Mgła:* zasięg ×0.6 (działa ×0.75), rozrzut ×1.2.
+  - *Wichura:* rozrzut łuków i kusz ×1.7, zasięg z wiatrem i pod wiatr ±15%, wiatraki ×1.35. Kule nie dbają o wiatr.
 
 ## 3. Miasto (skrót; szczegóły w ECONOMY.md i BUILDINGS.md)
 
@@ -207,6 +216,11 @@ Komputer sam stawia ścianę pik, gdy wroga jazda podejdzie na 55 m, i podnosi t
   manufaktura +5 % szybkości, a przy składzie tragarze ładują i rozładowują o 15 % szybciej i wybierają
   go, jakby był bliżej o 10 m — na każdy poziom powyżej pierwszego. Panel budynku pokazuje, co da następny poziom.
 - **Budynki** wróg niszczy wręcz (50 % obrażeń ciosu) albo z machin; zburzony budynek znika (z załogą wieży).
+- **Pożar:** budynek uderzony, gdy ma mniej niż 50 % wytrzymałości, zajmuje się ogniem i nikt w nim nie pracuje. Pełny ogień zabiera
+  całą wytrzymałość w 160 s i przeskakuje na budynki do 18 m (36 % szans na minutę; z wichurą do 32 m i 2.5× częściej).
+  Studnia w zasięgu gasi go w około minutę (wyższy poziom szybciej) i zatrzymuje 60 % iskier; deszcz gasi wszędzie; nikt nie gasi, gdy wróg
+  stoi do 14 m od budynku. Wieża, studnia, kaplica, katedra i zamek się nie palą.
+- **Naprawa:** budynek zostawiony w spokoju przez 45 s ludzie naprawiają za darmo (od zera do pełna w 7 min).
 - Machiny (armata, moździerz) strzelają z miejsca; rozkaz ostrzału muru (prawy klik w mur) trwa, aż powstanie wyłom.
 
 ## 13. Komputer (potyczka)

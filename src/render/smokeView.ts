@@ -1,6 +1,6 @@
 import { abs, dot, normalView, pow, vec3 } from 'three/tsl';
 import { nearFade } from './atmosphere.ts';
-import { WIND_X, WIND_Z } from './wind.ts';
+import { gale, WIND_X, WIND_Z } from './wind.ts';
 import { Color, DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardNodeMaterial, Quaternion, type Scene, Vector3 } from 'three/webgpu';
 
 // Smoke from the chimneys of houses with people in them and of workshops at work, from the smelter's
@@ -67,13 +67,13 @@ export class SmokeView {
       const puffs = fire < 0 ? PUFFS_PER_SOURCE : Math.round(PUFFS_PER_SOURCE * (1 + (PUFFS_WHEN_BURNING - 1) * burns));
       for (let k = 0; k < puffs; k++) {
         const t = (((this.timeS + offset) / LIFE_S + k / puffs) % 1 + 1) % 1;
-        const drift = DRIFT_M * t * t;
+        const drift = DRIFT_M * t * t * (1 + 1.9 * gale.value);
         // Each puff wanders a little sideways on its own beat, so the column is ragged, not a stack of balls.
         const seed = own * 73.1 + k * 3.17;
         const wobble = 0.25 + 0.6 * t;
         const wx = Math.sin(this.timeS * 0.7 + seed) * wobble;
         const wz = Math.cos(this.timeS * 0.53 + seed * 1.7) * wobble;
-        this.p.set(sx + WIND_X * drift + wx, sy + RISE_M * t, sz + WIND_Z * drift + wz);
+        this.p.set(sx + WIND_X * drift + wx, sy + RISE_M * t * (1 - 0.45 * gale.value), sz + WIND_Z * drift + wz);
         // Swells as it rises, then shrinks away at the top in place of fading.
         const size = (0.22 + 1.15 * t) * (0.8 + 0.4 * Math.abs(Math.sin(seed))) * (t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1);
         const swell = fire < 0 ? size : size * (1.7 + burns);

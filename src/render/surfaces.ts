@@ -1,3 +1,5 @@
+import { lamps } from './atmosphere.ts';
+import { wetness } from './wind.ts';
 import { abs, attribute, float, fract, int, mix, modelWorldMatrix, normalLocal, positionLocal, positionWorld, select, sin, smoothstep, step, texture, transformNormalToView, vec2, vec3, vec4 } from 'three/tsl';
 import { CompressedArrayTexture, type CompressedTexture, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, type Node, NoColorSpace, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, type WebGPURenderer } from 'three/webgpu';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
@@ -228,16 +230,21 @@ export function surfaceMaterial(lib: SurfaceLibrary, name: string, weathered = f
     own = own.mul(mix(vec3(1), soil, foot.mul(patch.mul(0.25).add(0.45)).mul(scanned).mul(0.4)));
     // What glows shines by itself: the sun on top of it would bleach it pink
     own = own.mul(mix(float(1), float(0.3), ember));
-    m.emissiveNode = tint.mul(vec3(0.95, 0.62, 0.2)).mul(ember).add(vec3(0.05, 0.04, 0.02).mul(glass));
+    // The panes: by day a glimmer, by night the light of the hearth and candles behind them, though not in every house.
+    const awake = step(0.3, fract(sin(modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xz.dot(vec2(41.3, 289.1))).mul(43758.5453)));
+    const panes = vec3(0.05, 0.04, 0.02).add(vec3(0.95, 0.52, 0.16).mul(lamps.sub(1).max(0)).mul(awake.mul(0.8).add(0.05)));
+    m.emissiveNode = tint.mul(vec3(0.95, 0.62, 0.2)).mul(ember).mul(lamps).add(panes.mul(glass));
   }
-  m.colorNode = own;
+  // Out in the rain wood, thatch and stone go dark, and shine.
+  const wet = wetness.mul(scanned);
+  m.colorNode = own.mul(float(1).sub(wet.mul(0.2)));
   if (lib.detailed) {
     const t = texture(lib.normal, uv).depth(layer).rgb.mul(2).sub(1).mul(NORMAL_STRENGTH);
     // Add the map's sideways lean to the face's own normal, in the plane the texture lies in.
     const lean = select(alongX, vec3(0, t.y, t.x), select(alongY, vec3(t.x, 0, t.y), vec3(t.x, t.y, 0)));
     m.normalNode = transformNormalToView(normalLocal.add(lean.mul(scanned)).normalize());
     const orm = texture(lib.orm, uv).depth(layer).rgb;
-    m.roughnessNode = mix(mix(float(0.85), float(0.12), glass), orm.y, scanned);
+    m.roughnessNode = mix(mix(float(0.85), float(0.12), glass), orm.y, scanned).mul(float(1).sub(wet.mul(0.4)));
     // Half the scan's occlusion: at full strength every shaded wall went black.
     m.aoNode = mix(float(1), orm.x, scanned.mul(AO_STRENGTH));
   } else {

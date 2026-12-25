@@ -456,8 +456,8 @@ describe('high ground and the computer\'s formations', () => {
     const up = spawnRegiment(world, PLAYER, 'archers', kx, kz, 0);
     const down = spawnRegiment(world, PLAYER, 'archers', 0, 0, 0);
     expect(heightAtM(kx, kz) - heightAtM(0, 0)).toBeGreaterThan(ELEVATION.fullRiseM);
-    expect(reachM(up, 0, 0)).toBeCloseTo(UNITS.archers.missileRangeM * (1 + ELEVATION.rangeBonus), 5);
-    expect(reachM(down, kx, kz)).toBe(UNITS.archers.missileRangeM);
+    expect(reachM(world, up, 0, 0)).toBeCloseTo(UNITS.archers.missileRangeM * (1 + ELEVATION.rangeBonus), 5);
+    expect(reachM(world, down, kx, kz)).toBe(UNITS.archers.missileRangeM);
   });
 
   it('the computer\'s pikes form a wall when horse come near, and its horse charge in a wedge', () => {

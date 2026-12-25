@@ -76,6 +76,25 @@ Na każdej mapie są trzy **punkty do zajęcia** w środku: bogata kopalnia (rud
 wieś (złoto i zboże). Oddział postawiony przy punkcie na 20 s, bez wroga w promieniu 30 m, zajmuje go; punkt
 daje towary co minutę, dopóki nie zajmie go przeciwnik. Maszt nad punktem ma barwę właściciela.
 
+**Cel potyczki** (wiersz „Cel” w menu, zapamiętany): **Zamek** (wygrywa ten, kto zburzy zamek wroga) albo **Zamek lub
+ziemie**: wygrywa też ten, kto łącznie przez 12 minut trzyma co najmniej 2 z 3 punktów. Z wszystkimi trzema zegar biegnie
+dwa razy szybciej, bez dwóch stoi, ale nigdy się nie cofa. Zegary obu stron są w pasku u góry; na 5, 2 i 1 minutę przed końcem
+gra ostrzega. Komputer też tak wygrywa, a gdy ty władasz dłużej niż ćwierć potrzebnego czasu, rzuca wojsko z domu na
+najbliższy punkt, zamiast czekać na następną falę. W adresie: `&goal=land`.
+
+**Pogoda** (wiersz „Pogoda” w menu, też w obronie i szybkiej bitwie): **Zmienna** (domyślnie: pogodnie i niepogoda na zmianę),
+**Pogodnie**, **Deszcz**, **Mgła**, **Wichura**. Działa tak samo na obie strony. Co się dzieje, pokazuje znak przy zegarze
+(dotknij go, a gra powie, co zmienia):
+
+| Pogoda | Co zmienia |
+|---|---|
+| **Deszcz** | łuki i kusze niosą o 15% bliżej i mniej celnie; broń palna i działa ładują o połowę dłużej; poza drogami błoto: piechota −12%, konnica −20%, działa −35% prędkości; szarża słabsza o 40% |
+| **Mgła** | strzela się na 60% zasięgu (działa na 75%) |
+| **Wichura** | strzały mniej celne; z wiatrem niosą o 15% dalej, pod wiatr o 15% bliżej; wiatraki mielą o 35% szybciej |
+
+Wiatr wieje zawsze w tę samą stronę: pokazują go dym i chorągwie. Kampania i samouczek mają zawsze pogodne niebo.
+W adresie: `&weather=changing|clear|rain|fog|gale`.
+
 ### 1.3 Szybka bitwa
 
 W menu wybierasz wielkość (mała 500, średnia 900, duża 1500 złota na armię), epokę, mapę (każdą poza Trzema
@@ -96,7 +115,7 @@ Nie ma towarów, żołdu, głodu, punktów ani zamków. Generał, morale, zmęcz
 ### 1.4 Adres strony (dla zaawansowanych)
 
 `?map=field|river|forest|valley|fortress`, `&start=0|1|2`, `&mode=campaign&mission=N`, `&mode=battle&size=small|medium|large&army=pikemen.2-archers.3&foe=any|balanced|foot|shot|horse&age=1|2|3`, `&q=high|low|minimal`,
-`&lang=pl|en`, `&gl` (wymusza WebGL2), `&seed=N` (te same losowania), `&autostart` (bez menu), `&debug`
+`&lang=pl|en`, `&gl` (wymusza WebGL2), `&seed=N` (te same losowania), `&hour=0–24` (stała pora dnia), `&autostart` (bez menu), `&debug`
 (okno `window.__debug` do pomiarów), `&scene=battle|town` (gotowa sytuacja do zrzutów).
 
 ## 2. Menu w czasie gry (przycisk „Menu” albo Esc bez zaznaczenia)
@@ -111,6 +130,7 @@ robi adres `?bench`, np. `?autostart&scene=battle&q=low&bench`), a w ustawieniac
 |---|---|
 | **Głośność** | 0 · 30% · 60% · 100% |
 | **Krawędź ekranu** | przesuwa · nie (czy mapa jedzie, gdy mysz dotknie brzegu ekranu; na dotyku zawsze wyłączone) |
+| **Pora dnia** | Zmienna · Rano · Południe · Popołudnie · Wieczór · Noc. „Zmienna”: dzień mija razem z grą (45 min dnia, 4 min nocy, liczone w czasie gry). Zmienia tylko obraz, nie zasady |
 
 Na dole: wersja, czas wczytania i bieżąca grafika. Ustawienia zostają w przeglądarce.
 
@@ -465,6 +485,19 @@ przeciwnik podejdzie z boku, warto więc ustawić baterię przodem do niego. Dzi
 w zasięgu, ani o mniej niż 2 m: nie traci czasu na zaprzęganie.
 
 ---
+
+### 6.9 Pożary
+
+Budynek, który wróg zbije poniżej połowy wytrzymałości, **zaczyna płonąć**: nikt w nim nie pracuje, traci wytrzymałość i po minucie, dwóch
+się wali. Większy ogień przeskakuje na sąsiadów, a w wichurę dalej i częściej, z wiatrem.
+
+- **Studnia** (Osada, 25 złota i 15 kamienia) w zasięgu 40 m gasi pożar w około minutę i chroni dachy obok. Każdy poziom: 10 m dalej i szybciej.
+- **Deszcz** gasi wszystko.
+- **Wróg stojący przy budynku** nie daje gasić: najpierw go odpędź. Działa to też w drugą stronę, gdy ty palisz jego miasto.
+- Wieża, studnia, kaplica, katedra i zamek są z kamienia i się nie palą.
+- Uszkodzony budynek, zostawiony w spokoju na 45 s, ludzie sami **naprawiają** (do pełna w kilka minut, za darmo).
+
+Gra mówi „Pożar w mieście!” z przyciskiem do miejsca, a panel budynku pokazuje jego stan i kto gasi.
 
 ## 7. Gospodarka w skrócie
 

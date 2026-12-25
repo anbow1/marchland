@@ -359,6 +359,8 @@ const WOMEN = ['people/townswoman.json', 'people/townswoman-dress.json', 'people
 const FOLK_CLIPS = ['boxwalk', 'boxidle', 'walk', 'idle', 'pickup', 'putdown', 'digging', 'fishing', 'chop', 'swing', 'harvest'] as const;
 
 export class PeopleView {
+  /** The ground's height with the banks under the buildings on it (mounds.ts); set by WorldView. */
+  groundAt: (x: number, z: number) => number = heightAtM;
   private readonly poses: Record<Pose, InstancedMesh>[] = [];
   private readonly loads: InstancedMesh;
   /** Handcarts and wagons, by transport level 2 and 3. */
@@ -610,7 +612,7 @@ export class PeopleView {
             const x = b.x + lx * c + lz * sn;
             const z = b.z - lx * sn + lz * c;
             if (Number.isNaN(floorY)) floorY = groundUnder(b.x, b.z, b.yawRad)[1];
-            this.p.set(x, Math.max(floorY, heightAtM(x, z)), z);
+            this.p.set(x, Math.max(floorY, this.groundAt(x, z)), z);
             this.q.setFromAxisAngle(this.up, b.yawRad + (piece % 3) * 0.35);
             this.m.compose(this.p, this.q, this.s);
             mesh.setMatrixAt(at, this.m);
@@ -649,7 +651,7 @@ export class PeopleView {
       const level = world.towns[person.side].transportLevel;
       const carted = person.role === 'carrier' && person.errand !== 'none' && level >= 2;
       const pose = this.poseOf(person, world.timeS, i);
-      const ground = heightAtM(person.x, person.z);
+      const ground = this.groundAt(person.x, person.z);
       // He, his cart and its horse: all within a few metres of him.
       if (!cull.sees(person.x, ground, person.z, carted || person.load === 'horse' ? REACH_CARTED_M : REACH_M)) continue;
       shades?.add(person.x, person.z, person.headingRad, ...SHADE_MAN);
@@ -710,7 +712,7 @@ export class PeopleView {
             const sn = Math.sin(person.headingRad);
             h.x = person.x + DRAFT_HORSE_X * c + DRAFT_HORSE_Z * sn;
             h.z = person.z - DRAFT_HORSE_X * sn + DRAFT_HORSE_Z * c;
-            h.y = heightAtM(h.x, h.z);
+            h.y = this.groundAt(h.x, h.z);
             h.headingRad = person.headingRad;
             h.strideM = person.strideM;
             h.moving = person.speedMs > 0;
@@ -725,7 +727,7 @@ export class PeopleView {
           const sn = Math.sin(person.headingRad);
           h.x = person.x + LED_HORSE_X * c + LED_HORSE_Z * sn;
           h.z = person.z - LED_HORSE_X * sn + LED_HORSE_Z * c;
-          h.y = heightAtM(h.x, h.z);
+          h.y = this.groundAt(h.x, h.z);
           h.headingRad = person.headingRad;
           h.strideM = person.strideM;
           h.moving = person.speedMs > 0;
@@ -741,7 +743,7 @@ export class PeopleView {
           const dy = level >= 3 ? -0.55 : this.modelled ? BARROW_LOAD.y - lift[1] : -0.85;
           const c = Math.cos(person.headingRad);
           const sn = Math.sin(person.headingRad);
-          this.p.set(person.x + c * dx + sn * dz - 0.1 * c, heightAtM(person.x, person.z) + dy, person.z - sn * dx + c * dz + 0.1 * sn);
+          this.p.set(person.x + c * dx + sn * dz - 0.1 * c, this.groundAt(person.x, person.z) + dy, person.z - sn * dx + c * dz + 0.1 * sn);
           this.m.compose(this.p, this.q, this.s);
         }
         const kind = (GOOD_SHAPE[person.load] as [LoadShape, number])[0];

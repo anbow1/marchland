@@ -173,6 +173,13 @@ na prawdziwe czasy dostaw. Przełącznik w `config.ts`, oba tryby pod testami.
   właściciela, dopóki wróg nie zajmie punktu. Komputer wysyła wolny oddział po punkt.
   Widać: maszt z chorągwią w barwie właściciela, pierścień na ziemi, zabudowa, romb na
   minimapie, postęp zajmowania pod kursorem, komunikat z „pokaż”.
+- **Wygrana przez ziemie** (zrobione, wiersz „Cel” w menu): kto łącznie 12 minut trzyma 2 z 3 punktów, wygrywa bez
+  burzenia zamku. Daje sens walce o środek i kończy partie, w których obie strony siedzą za murami.
+- **Pogoda** (zrobione, `src/sim/weather.ts`, wiersz „Pogoda” w menu): deszcz, mgła i wichura zmieniają, które wojsko jest teraz
+  mocne. Deszcz to chwila piechoty (słabsze łuki, muszkiety i szarża), mgła pozwala podejść pod strzelców, wichura karze łuczników.
+  Kilka minut niepogody na przemian z dłuższym spokojem, więc warto poczekać z atakiem albo go przyspieszyć.
+- **Pożary i studnie** (zrobione, `src/sim/fires.ts`): najazd na skraj miasta naprawdę boli, bo ogień idzie dalej sam. Studnia wreszcie ma
+  poważne zadanie, ciasna zabudowa ma cenę, a obrońca musi najpierw odpędzić wroga od płonącego domu.
 - **Trzy układy mapy** (zrobione, wybór w menu „Mapa”): *Otwarte pole* (dotychczasowa);
   *Przeprawa* — rzeka przez środek, nie do przejścia poza groblą z kamiennymi balustradami
   na środku i dwoma brodami na wysokości wzgórz (tam stoją kopalnia i kamieniołom; wieś na
