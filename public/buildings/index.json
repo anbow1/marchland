@@ -479,11 +479,11 @@
  },
  "keepkit:1": {
   "file": "keepkit_1.glb",
-  "triangles": 3316
+  "triangles": 7676
  },
  "keepkit:2": {
   "file": "keepkit_2.glb",
-  "triangles": 2952
+  "triangles": 3860
  },
  "keepkit:4": {
   "file": "keepkit_4.glb",

@@ -1140,31 +1140,44 @@ def keepkit(k, level):
     # castle from Buckstone Castle (keep_1.glb). Levels 4 and 5 are what is added round that castle: the early modern
     # age's round gun towers and a curtain with a gatehouse in front, then the full ring with its bastion points.
     # The gate is on -Y (the game's +Z, towards the enemy as the keep is turned).
-    def palisade(radius, height, gap_from, gap_to, step_deg=7):
-        a = 0
-        while a < 360:
-            if not (gap_from <= a <= gap_to):
-                r = math.radians(a)
-                k.cylinder(math.sin(r) * radius, -math.cos(r) * radius, 0, 0.22, 0.16, height + 0.25 * ((a // step_deg) % 2), 6, BARK)
-            a += step_deg
+    def palisade(radius, z0, height, gate_deg, step_deg=3):
+        # Trunks side by side, their tops cut to points; none within `gate_deg` either side of the gate.
+        for i, a in enumerate(range(0, 360, step_deg)):
+            if min(a, 360 - a) <= gate_deg:
+                continue
+            r = math.radians(a)
+            x, y, h = math.sin(r) * radius, -math.cos(r) * radius, height + 0.18 * (i * 7 % 3)
+            k.cylinder(x, y, z0, 0.23, 0.21, h, 6, BARK)
+            k.cylinder(x, y, z0 + h, 0.21, 0.03, 0.45, 6, BARK)
+
+    def hall(sx, sy, x, y, z, turn, height, pitch, surface):
+        # The lord's hall: framed walls, gables, a door in the gable towards the gate, windows on the yard.
+        m = k.mark()
+        block(k, sx, sy, z, height, PLASTER, True)
+        end = k.mark()
+        door(k, 0, 0, z, w=1.0, h=1.9, step=False)
+        k.move_since(end, at(-sx / 2, 0, 0, -math.pi / 2))
+        for wx in (-sx / 4, sx / 4):
+            window(k, wx, -sy / 2, z + 0.9, w=0.6, h=0.7)
+        ridge = roof(k, sx, sy, z + height, pitch, 0.35, 0.25, 0.22, surface)
+        gables(k, sx, sy, z + height, ridge, PLASTER)
+        k.move_since(m, at(x, y, 0, turn))
 
     if level == 1:
         # The mound, the palisade round its top with a gate, a log tower and a hall.
         k.cylinder(0, 0, -0.6, 10.5, 8.2, 2.2, 24, "dirt")
-        palisade(8.0, 2.6, -14, 14)
+        palisade(7.9, 1.0, 2.5, 11)
         for x in (-1.4, 1.4):
-            k.box(x, -8.0, 1.6, 0.4, 0.4, 3.8, BEAM)
-        k.box(0, -8.0, 5.2, 3.4, 0.5, 0.4, BEAM)
-        k.box(0, 0.5, 1.6, 4.6, 4.6, 6.8, BOARDS, bevel=0.03)
-        k.box(0, 0.5, 8.4, 5.6, 5.6, 1.2, BOARDS_DARK, bevel=0.03)
+            k.box(x, -7.9, 1.0, 0.4, 0.4, 4.4, BEAM)
+        k.box(0, -7.9, 5.2, 3.4, 0.5, 0.4, BEAM)
+        # The tower a step to the right, so that the hall has room beside it: all of it, eaves and corners, stays
+        # within 7.6 m of the middle, inside the trunks.
+        k.box(1.4, 0.5, 1.6, 4.6, 4.6, 6.8, BOARDS, bevel=0.03)
+        k.box(1.4, 0.5, 8.4, 5.6, 5.6, 1.2, BOARDS_DARK, bevel=0.03)
         m = k.mark()
         roof(k, 5.8, 5.8, 0, 48, 0.3, 0.3, 0.2, SHINGLES, hip=2.6)
-        k.move_since(m, Matrix.Translation((0, 0.5, 9.6)))
-        k.box(-4.4, 3.2, 1.6, 6.0, 3.8, 2.6, PLASTER)
-        block(k, 6.0, 3.8, 1.6, 2.6, PLASTER, True)
-        m = k.mark()
-        ridge = roof(k, 6.0, 3.8, 0, 45, 0.4, 0.3, 0.22, THATCH)
-        k.move_since(m, Matrix.Translation((-4.4, 3.2, 4.2)))
+        k.move_since(m, Matrix.Translation((1.4, 0.5, 9.6)))
+        hall(4.8, 3.2, -4.6, 0.6, 1.6, math.pi / 2, 2.4, 45, THATCH)
         return {}
     if level == 2:
         # A ring of rubble wall with a gate tower, a stone keep with a timber gallery under its roof, a hall.
@@ -1188,11 +1201,7 @@ def keepkit(k, level):
         for x, y in ((1.0, -2.05), (-2.55, 1.5)):
             for z in (6.0, 10.0):
                 k.box(x, y, z, 0.25 if y != -2.05 else 0.8, 0.8 if y != -2.05 else 0.25, 1.1, SOOT)
-        k.box(-5.0, 4.6, 0, 5.4, 4.2, 4.0, PLASTER)
-        block(k, 5.4, 4.2, 0, 4.0, PLASTER, True)
-        m = k.mark()
-        roof(k, 5.4, 4.2, 0, 50, 0.4, 0.3, 0.22, SHINGLES)
-        k.move_since(m, Matrix.Translation((-5.0, 4.6, 4.0)))
+        hall(5.6, 3.8, -5.6, 4.4, 0, math.pi / 2, 3.6, 50, SHINGLES)
         return {}
     # Levels 4 and 5: round gun towers and curtain walls round the castle (which the view draws with them).
     def roundel(x, y, r, h):

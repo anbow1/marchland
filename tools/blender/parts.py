@@ -140,17 +140,23 @@ def roof(k, sx, sy, eave_z, pitch_deg=52, overhang=0.5, gable_overhang=0.4, thic
         for end, sign in ((x0, -1), (x1, 1)):
             r = rx0 if sign < 0 else rx1
             tri = [(end, -half, eave_z - drop), (end, half, eave_z - drop), (r, 0, ridge_z)]
-            if sign > 0:
+            if sign < 0:
                 tri = tri[::-1]
-            # a hip end: a sloped triangle slab, made as a degenerate quad
+            # a hip end: a sloped triangle slab, made as a degenerate quad, its covering outward as on the long sides
             k.slab([tri[0], tri[1], tri[2], tri[2]], thick, surface, edge)
     if surface == THATCH:
         k.beam((rx0 - 0.1, 0, ridge_z + thick * 0.7), (rx1 + 0.1, 0, ridge_z + thick * 0.7), 0.5, 0.35, THATCH, bevel=0.08)
     else:
-        k.beam((x0 - 0.1, 0, ridge_z + thick * 0.9), (x1 + 0.1, 0, ridge_z + thick * 0.9), 0.32, 0.22, BOARDS_DARK if surface == SHINGLES else surface, bevel=0.03)
-        for x in (x0 + 0.02, x1 - 0.02):
+        capping = BOARDS_DARK if surface == SHINGLES else surface
+        k.beam((rx0 - 0.1, 0, ridge_z + thick * 0.9), (rx1 + 0.1, 0, ridge_z + thick * 0.9), 0.32, 0.22, capping, bevel=0.03)
+        for end, r in ((x0, rx0), (x1, rx1)):
             for side in (-1, 1):
-                k.beam((x, side * half, eave_z - drop - 0.05), (x, 0, ridge_z + 0.05), 0.08, 0.26, BOARDS, bevel=0.01)
+                if hip > 0:
+                    # Down the hips; a hipped roof has no gable for barge boards.
+                    k.beam((end, side * half, eave_z - drop + thick * 0.8), (r, 0, ridge_z + thick * 0.8), 0.2, 0.14, capping, bevel=0.02)
+                else:
+                    x = end + (0.02 if end < 0 else -0.02)
+                    k.beam((x, side * half, eave_z - drop - 0.05), (x, 0, ridge_z + 0.05), 0.08, 0.26, BOARDS, bevel=0.01)
     return ridge_z
 
 
